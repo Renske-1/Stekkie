@@ -1,0 +1,207 @@
+-- Mijn huisje — database schema
+-- Voer dit één keer uit in de Supabase SQL editor van je project.
+
+-- 1. Maandelijkse inkomsten & uitgaven (huishoudboekje)
+create table if not exists transactions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  date date not null,
+  type text not null check (type in ('inkomsten', 'uitgaven')),
+  category text not null,
+  description text,
+  amount numeric(10, 2) not null check (amount >= 0),
+  created_at timestamptz not null default now()
+);
+
+alter table transactions enable row level security;
+
+create policy "eigen transacties" on transactions
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 2. Gemaakte kosten rond de (ver)bouw van het huis
+create table if not exists build_costs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  date date not null,
+  category text not null,
+  description text,
+  amount numeric(10, 2) not null check (amount >= 0),
+  status text not null default 'betaald' check (status in ('gepland', 'betaald')),
+  receipt_path text,
+  created_at timestamptz not null default now()
+);
+
+alter table build_costs enable row level security;
+
+create policy "eigen bouwkosten" on build_costs
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 3. Bouwfoto's (metadata; bestanden staan in storage bucket 'bouwfotos')
+create table if not exists photos (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  storage_path text not null,
+  caption text,
+  taken_on date,
+  folder text,
+  created_at timestamptz not null default now()
+);
+
+alter table photos enable row level security;
+
+create policy "eigen fotos" on photos
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 4. Documenten (metadata; bestanden staan in storage bucket 'documenten')
+create table if not exists documents (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  storage_path text not null,
+  name text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table documents enable row level security;
+
+create policy "eigen documenten" on documents
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 5. Storage buckets (privé, alleen ingelogde gebruiker kan bij eigen bestanden)
+insert into storage.buckets (id, name, public)
+values ('bouwfotos', 'bouwfotos', false)
+on conflict (id) do nothing;
+
+insert into storage.buckets (id, name, public)
+values ('documenten', 'documenten', false)
+on conflict (id) do nothing;
+
+create policy "eigen fotobestanden" on storage.objects
+  for all using (bucket_id = 'bouwfotos' and auth.uid()::text = (storage.foldername(name))[1])
+  with check (bucket_id = 'bouwfotos' and auth.uid()::text = (storage.foldername(name))[1]);
+
+create policy "eigen documentbestanden" on storage.objects
+  for all using (bucket_id = 'documenten' and auth.uid()::text = (storage.foldername(name))[1])
+  with check (bucket_id = 'documenten' and auth.uid()::text = (storage.foldername(name))[1]);
+
+-- 6. Vast maandelijks budget (terugkerende inkomsten/uitgaven met frequentie)
+create table if not exists budget_items (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  section text not null check (
+    section in ('inkomen', 'sparen', 'huishouden', 'wonen', 'vervoer', 'verzekeringen', 'persoonlijk', 'reservering')
+  ),
+  name text not null,
+  amount numeric(10, 2) not null check (amount >= 0),
+  frequency text not null check (frequency in ('week', 'tweeweken', 'vierweken', 'maand', 'kwartaal', 'jaar')),
+  created_at timestamptz not null default now()
+);
+
+alter table budget_items enable row level security;
+
+create policy "eigen budgetposten" on budget_items
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 7. Aankopen (inrichting per verdieping/kamer)
+create table if not exists purchases (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  floor text,
+  room text,
+  category text not null check (
+    category in ('Algemeen', 'Electronica', 'Meubilair', 'Accessoires', 'Tuin', 'Meerwerk')
+  ),
+  item text not null,
+  amount_now numeric(10, 2) not null default 0,
+  amount_later numeric(10, 2) not null default 0,
+  paid_amount numeric(10, 2) not null default 0,
+  receipt_path text,
+  created_at timestamptz not null default now()
+);
+
+alter table purchases enable row level security;
+
+create policy "eigen aankopen" on purchases
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 8. Gekregen schenkingen
+create table if not exists gifts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  date date not null,
+  amount numeric(10, 2) not null,
+  status text not null default 'open' check (status in ('open', 'ontvangen')),
+  arranged_by text,
+  created_at timestamptz not null default now()
+);
+
+alter table gifts enable row level security;
+
+create policy "eigen schenkingen" on gifts
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 9. Eenmalige kosten (notaris, NHG e.d.)
+create table if not exists one_time_costs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  description text not null,
+  amount numeric(10, 2) not null,
+  status text not null default 'open' check (status in ('open', 'betaald')),
+  paid_by text,
+  created_at timestamptz not null default now()
+);
+
+alter table one_time_costs enable row level security;
+
+create policy "eigen eenmalige kosten" on one_time_costs
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 10. Spaardoelen (maandelijkse spaartracker)
+create table if not exists savings_goals (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  month date not null,
+  start_balance numeric(10, 2),
+  monthly_goal numeric(10, 2) not null,
+  end_balance numeric(10, 2),
+  created_at timestamptz not null default now(),
+  unique (user_id, month)
+);
+
+alter table savings_goals enable row level security;
+
+create policy "eigen spaardoelen" on savings_goals
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 11. Instellingen voor het huis (bijv. verhuisdatum), één rij per gebruiker
+create table if not exists house_settings (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  move_in_date date,
+  updated_at timestamptz not null default now()
+);
+
+alter table house_settings enable row level security;
+
+create policy "eigen instellingen" on house_settings
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 12. Planning (klussen/vakmensen inplannen)
+create table if not exists planning_tasks (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name text not null,
+  contractor text,
+  start_date date,
+  end_date date,
+  status text not null default 'gepland' check (status in ('gepland', 'bezig', 'klaar')),
+  notes text,
+  created_at timestamptz not null default now()
+);
+
+alter table planning_tasks enable row level security;
+
+create policy "eigen planning" on planning_tasks
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 13. Koppeling: een aankoop kan aan een planningstaak hangen (bv. "Keuken" -> "Keuken plaatsen")
+alter table purchases
+  add column if not exists planning_task_id uuid references planning_tasks (id) on delete set null;

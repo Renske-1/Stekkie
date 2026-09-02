@@ -1,0 +1,54 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+
+export async function addBuildCost(formData: FormData) {
+  const supabase = await createClient();
+
+  const { error } = await supabase.from("build_costs").insert({
+    date: String(formData.get("date")),
+    category: String(formData.get("category")),
+    description: String(formData.get("description") ?? "") || null,
+    amount: Number(formData.get("amount")),
+    status: String(formData.get("status")),
+    receipt_path: String(formData.get("receipt_path") ?? "") || null,
+  });
+
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/dashboard/kosten");
+}
+
+export async function updateBuildCost(id: string, formData: FormData) {
+  const supabase = await createClient();
+
+  const update: Record<string, unknown> = {
+    date: String(formData.get("date")),
+    category: String(formData.get("category")),
+    description: String(formData.get("description") ?? "") || null,
+    amount: Number(formData.get("amount")),
+    status: String(formData.get("status")),
+  };
+
+  const receiptPath = String(formData.get("receipt_path") ?? "");
+  if (receiptPath) update.receipt_path = receiptPath;
+
+  const { error } = await supabase.from("build_costs").update(update).eq("id", id);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/dashboard/kosten");
+}
+
+export async function deleteBuildCost(id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("build_costs").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath("/dashboard/kosten");
+}
+
+export async function getReceiptUrl(path: string) {
+  const supabase = await createClient();
+  const { data } = await supabase.storage.from("documenten").createSignedUrl(path, 60 * 5);
+  return data?.signedUrl ?? null;
+}

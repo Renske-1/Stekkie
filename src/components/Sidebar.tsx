@@ -1,0 +1,131 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { logout } from "@/app/actions/auth";
+
+const topLink = { href: "/dashboard", label: "Overzicht" };
+
+const groups = [
+  {
+    label: "Financieel",
+    links: [
+      { href: "/dashboard/budget", label: "Vast budget" },
+      { href: "/dashboard/kosten", label: "Gemaakte kosten" },
+      { href: "/dashboard/eenmalige-kosten", label: "Eenmalige kosten" },
+      { href: "/dashboard/schenkingen", label: "Schenkingen" },
+      { href: "/dashboard/spaardoelen", label: "Spaardoelen" },
+    ],
+  },
+  {
+    label: "Huis",
+    links: [
+      { href: "/dashboard/planning", label: "Planning" },
+      { href: "/dashboard/aankopen", label: "Aankopen" },
+      { href: "/dashboard/fotos", label: "Bouwfoto's" },
+      { href: "/dashboard/documenten", label: "Documenten" },
+    ],
+  },
+];
+
+export default function Sidebar() {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between bg-[var(--huis-donker)] px-4 py-3 text-white md:hidden">
+        <span className="text-lg font-semibold">Mijn huisje</span>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Menu openen"
+          className="rounded-lg p-2 hover:bg-white/10"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path strokeLinecap="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+
+      {open && (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 md:hidden"
+          onClick={() => setOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 -translate-x-full flex-col justify-between overflow-y-auto bg-[var(--huis-donker)] text-white transition-transform duration-200 md:static md:z-auto md:w-56 md:translate-x-0 ${
+          open ? "translate-x-0" : ""
+        }`}
+      >
+        <div>
+          <div className="flex items-center justify-between px-5 py-6">
+            <span className="text-lg font-semibold">Mijn huisje</span>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Menu sluiten"
+              className="rounded-lg p-1 hover:bg-white/10 md:hidden"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </div>
+          <nav className="flex flex-col gap-4 px-3">
+            <Link
+              href={topLink.href}
+              onClick={() => setOpen(false)}
+              className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
+                pathname === topLink.href
+                  ? "bg-[var(--huis-accent)] text-white"
+                  : "text-gray-200 hover:bg-white/10"
+              }`}
+            >
+              {topLink.label}
+            </Link>
+            {groups.map((group) => (
+              <div key={group.label}>
+                <p className="px-3 pb-1 text-xs font-semibold tracking-wide text-gray-400 uppercase">
+                  {group.label}
+                </p>
+                <div className="flex flex-col gap-1">
+                  {group.links.map((link) => {
+                    const active = pathname === link.href;
+                    return (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        onClick={() => setOpen(false)}
+                        className={`rounded-lg px-3 py-2 text-sm transition ${
+                          active
+                            ? "bg-[var(--huis-accent)] text-white"
+                            : "text-gray-200 hover:bg-white/10"
+                        }`}
+                      >
+                        {link.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
+        </div>
+
+        <form action={logout} className="px-3 pb-6">
+          <button
+            type="submit"
+            className="w-full rounded-lg px-3 py-2 text-left text-sm text-gray-300 transition hover:bg-white/10"
+          >
+            Uitloggen
+          </button>
+        </form>
+      </aside>
+    </>
+  );
+}

@@ -1,0 +1,22 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+
+export async function updateMoveInDate(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Niet ingelogd.");
+
+  const value = String(formData.get("move_in_date") ?? "");
+
+  const { error } = await supabase
+    .from("house_settings")
+    .upsert({ user_id: user.id, move_in_date: value || null, updated_at: new Date().toISOString() });
+
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/dashboard");
+}
