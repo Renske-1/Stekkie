@@ -53,7 +53,7 @@ export async function signUp(_prevState: AuthFormState, formData: FormData) {
   const { error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${siteUrl()}/auth/confirm` },
+    options: { emailRedirectTo: `${siteUrl()}/auth/confirm?next=/dashboard` },
   });
 
   if (error) {
@@ -77,7 +77,7 @@ export async function requestPasswordReset(_prevState: ResetRequestState, formDa
 
   const supabase = await createClient();
   await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${siteUrl()}/auth/confirm`,
+    redirectTo: `${siteUrl()}/auth/confirm?next=/reset-wachtwoord`,
   });
 
   return neutral;
