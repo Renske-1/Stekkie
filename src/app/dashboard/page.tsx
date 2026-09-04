@@ -1,21 +1,48 @@
 import Image from "next/image";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { daysBetween, formatCurrency, formatDate } from "@/lib/format";
+import { daysBetween, formatCurrency, formatDate, monthYearShort } from "@/lib/format";
+import { EXPENSE_SECTIONS, BUDGET_SECTION_LABEL, monthlyAmount } from "@/lib/budget";
+import { knownSavingsBalanceSeries } from "@/lib/savings";
 import Card from "@/components/ui/Card";
+import DonutChart from "@/components/charts/DonutChart";
+import LineChart from "@/components/charts/LineChart";
 import { updateMoveInDate } from "./actions";
+
+const SECTION_COLORS: Record<string, string> = {
+  huishouden: "#b5651d",
+  wonen: "#3b6ea5",
+  vervoer: "#4a7c59",
+  verzekeringen: "#a5473b",
+  persoonlijk: "#8a5fb5",
+  reservering: "#c99a3b",
+};
 
 export default async function OverzichtPage() {
   const supabase = await createClient();
 
-  const [buildCosts, oneTimeCosts, purchases, gifts, savingsGoals, houseSettings] = await Promise.all([
+  const [buildCosts, oneTimeCosts, purchases, gifts, savingsGoals, houseSettings, budgetItems] = await Promise.all([
     supabase.from("build_costs").select("amount"),
     supabase.from("one_time_costs").select("amount"),
     supabase.from("purchases").select("amount_now"),
     supabase.from("gifts").select("amount, status"),
     supabase.from("savings_goals").select("month, end_balance").order("month", { ascending: true }),
     supabase.from("house_settings").select("move_in_date").maybeSingle(),
+    supabase.from("budget_items").select("section, amount, frequency"),
   ]);
+
+  const lastenPerSectie = EXPENSE_SECTIONS.map((section) => ({
+    label: BUDGET_SECTION_LABEL[section],
+    value: (budgetItems.data ?? [])
+      .filter((item) => item.section === section)
+      .reduce((sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency), 0),
+    color: SECTION_COLORS[section],
+  })).filter((s) => s.value > 0);
+
+  const spaarsaldoTrend = knownSavingsBalanceSeries(savingsGoals.data ?? []).map((p) => ({
+    label: monthYearShort(p.month),
+    value: p.balance,
+  }));
 
   const totaalBouwkosten =
     (buildCosts.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0) +
@@ -100,6 +127,27 @@ export default async function OverzichtPage() {
             {formatCurrency(verschil)}
           </p>
           <p className="mt-1 text-xs text-muted">Beschikbaar minus kosten tot nu toe</p>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card>
+          <h2 className="mb-4 text-sm font-medium text-foreground">Vaste lasten per categorie</h2>
+          {lastenPerSectie.length > 0 ? (
+            <DonutChart data={lastenPerSectie} />
+          ) : (
+            <p className="text-sm text-muted">
+              Nog geen posten in{" "}
+              <Link href="/dashboard/budget" className="underline hover:text-[var(--huis-accent)]">
+                Vast budget
+              </Link>
+              .
+            </p>
+          )}
+        </Card>
+        <Card>
+          <h2 className="mb-4 text-sm font-medium text-foreground">Spaarsaldo per maand</h2>
+          <LineChart data={spaarsaldoTrend} />
         </Card>
       </div>
 
