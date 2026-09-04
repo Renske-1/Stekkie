@@ -42,3 +42,20 @@ export async function deleteBudgetItem(id: string) {
   if (error) throw new Error(error.message);
   revalidatePath("/dashboard/budget");
 }
+
+export async function updateHouseholdSplit(formData: FormData) {
+  const supabase = await createClient();
+
+  const { error } = await supabase.from("household_split").upsert({
+    person1_name: String(formData.get("person1_name") ?? "").trim() || "Persoon 1",
+    person1_income: Number(formData.get("person1_income") ?? 0),
+    person2_name: String(formData.get("person2_name") ?? "").trim() || "Persoon 2",
+    person2_income: Number(formData.get("person2_income") ?? 0),
+    method: String(formData.get("method") ?? "inkomen"),
+    updated_at: new Date().toISOString(),
+  });
+
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/dashboard/budget");
+}

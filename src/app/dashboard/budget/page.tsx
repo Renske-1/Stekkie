@@ -12,6 +12,7 @@ import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import { addBudgetItem } from "./actions";
 import BudgetList from "./BudgetList";
+import CostSplitCard from "./CostSplitCard";
 
 type BudgetItem = {
   id: string;
@@ -23,12 +24,19 @@ type BudgetItem = {
 
 export default async function BudgetPage() {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("budget_items")
-    .select("*")
-    .order("created_at", { ascending: true });
+  const [{ data }, { data: splitData }] = await Promise.all([
+    supabase.from("budget_items").select("*").order("created_at", { ascending: true }),
+    supabase.from("household_split").select("*").maybeSingle(),
+  ]);
 
   const items = (data ?? []) as BudgetItem[];
+  const split = {
+    person1_name: splitData?.person1_name ?? "Persoon 1",
+    person1_income: splitData?.person1_income ?? 0,
+    person2_name: splitData?.person2_name ?? "Persoon 2",
+    person2_income: splitData?.person2_income ?? 0,
+    method: (splitData?.method ?? "inkomen") as "inkomen" | "gelijk",
+  };
 
   const sectionTotal = (section: string) =>
     items
@@ -104,6 +112,8 @@ export default async function BudgetPage() {
       </div>
 
       <BudgetList items={items} />
+
+      <CostSplitCard totaalUitgaven={totaalUitgaven} split={split} />
     </div>
   );
 }
