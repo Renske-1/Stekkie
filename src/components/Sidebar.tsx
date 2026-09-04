@@ -140,6 +140,15 @@ export default function Sidebar() {
         </div>
 
         <div className="flex flex-col gap-1 px-3 pb-6">
+          <Link
+            href="/dashboard/export"
+            onClick={() => setOpen(false)}
+            className={`rounded-lg px-3 py-2 text-sm transition ${
+              pathname === "/dashboard/export" ? "bg-accent text-white" : "text-gray-200 hover:bg-white/10"
+            }`}
+          >
+            Exporteren
+          </Link>
           <div className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-gray-300">
             <span>Thema</span>
             <ThemeToggle className="text-gray-300 hover:bg-white/10" />

@@ -1,0 +1,175 @@
+import { createClient } from "@/lib/supabase/server";
+
+export type ColumnType = "text" | "currency" | "date";
+
+export type ExportColumn = { key: string; label: string; type: ColumnType };
+
+export type ExportSection = {
+  key: string;
+  label: string;
+  columns: ExportColumn[];
+  rows: Record<string, unknown>[];
+};
+
+type SectionDef = {
+  label: string;
+  table: string;
+  select: string;
+  orderBy: string;
+  columns: ExportColumn[];
+};
+
+const SECTION_DEFS: Record<string, SectionDef> = {
+  kosten: {
+    label: "Gemaakte kosten",
+    table: "build_costs",
+    select: "date, category, description, amount, status",
+    orderBy: "date",
+    columns: [
+      { key: "date", label: "Datum", type: "date" },
+      { key: "category", label: "Categorie", type: "text" },
+      { key: "description", label: "Omschrijving", type: "text" },
+      { key: "amount", label: "Bedrag", type: "currency" },
+      { key: "status", label: "Status", type: "text" },
+    ],
+  },
+  "eenmalige-kosten": {
+    label: "Eenmalige kosten",
+    table: "one_time_costs",
+    select: "description, amount, status, paid_by",
+    orderBy: "created_at",
+    columns: [
+      { key: "description", label: "Omschrijving", type: "text" },
+      { key: "amount", label: "Bedrag", type: "currency" },
+      { key: "status", label: "Status", type: "text" },
+      { key: "paid_by", label: "Betaald door", type: "text" },
+    ],
+  },
+  aankopen: {
+    label: "Aankopen",
+    table: "purchases",
+    select: "floor, room, category, item, amount_now, amount_later, paid_amount",
+    orderBy: "created_at",
+    columns: [
+      { key: "floor", label: "Verdieping", type: "text" },
+      { key: "room", label: "Kamer", type: "text" },
+      { key: "category", label: "Categorie", type: "text" },
+      { key: "item", label: "Item", type: "text" },
+      { key: "amount_now", label: "Nu", type: "currency" },
+      { key: "amount_later", label: "Later", type: "currency" },
+      { key: "paid_amount", label: "Betaald", type: "currency" },
+    ],
+  },
+  schenkingen: {
+    label: "Schenkingen",
+    table: "gifts",
+    select: "date, amount, status, arranged_by",
+    orderBy: "date",
+    columns: [
+      { key: "date", label: "Datum", type: "date" },
+      { key: "amount", label: "Bedrag", type: "currency" },
+      { key: "status", label: "Status", type: "text" },
+      { key: "arranged_by", label: "Geregeld door", type: "text" },
+    ],
+  },
+  spaardoelen: {
+    label: "Spaardoelen",
+    table: "savings_goals",
+    select: "month, start_balance, monthly_goal, end_balance",
+    orderBy: "month",
+    columns: [
+      { key: "month", label: "Maand", type: "date" },
+      { key: "start_balance", label: "Beginsaldo", type: "currency" },
+      { key: "monthly_goal", label: "Doel per maand", type: "currency" },
+      { key: "end_balance", label: "Eindsaldo", type: "currency" },
+    ],
+  },
+  loon: {
+    label: "Kantineloon",
+    table: "canteen_wages",
+    select: "week_start, amount, hours, note",
+    orderBy: "week_start",
+    columns: [
+      { key: "week_start", label: "Week van", type: "date" },
+      { key: "amount", label: "Bedrag", type: "currency" },
+      { key: "hours", label: "Uren", type: "text" },
+      { key: "note", label: "Notitie", type: "text" },
+    ],
+  },
+  planning: {
+    label: "Planning",
+    table: "planning_tasks",
+    select: "name, contractor, start_date, end_date, status, notes",
+    orderBy: "start_date",
+    columns: [
+      { key: "name", label: "Naam", type: "text" },
+      { key: "contractor", label: "Vakman / bedrijf", type: "text" },
+      { key: "start_date", label: "Startdatum", type: "date" },
+      { key: "end_date", label: "Einddatum", type: "date" },
+      { key: "status", label: "Status", type: "text" },
+      { key: "notes", label: "Notities", type: "text" },
+    ],
+  },
+  budget: {
+    label: "Vast budget",
+    table: "budget_items",
+    select: "section, name, amount, frequency",
+    orderBy: "created_at",
+    columns: [
+      { key: "section", label: "Categorie", type: "text" },
+      { key: "name", label: "Naam", type: "text" },
+      { key: "amount", label: "Bedrag", type: "currency" },
+      { key: "frequency", label: "Frequentie", type: "text" },
+    ],
+  },
+  documenten: {
+    label: "Documenten",
+    table: "documents",
+    select: "name, created_at",
+    orderBy: "created_at",
+    columns: [
+      { key: "name", label: "Bestand", type: "text" },
+      { key: "created_at", label: "Toegevoegd op", type: "date" },
+    ],
+  },
+  inspiratie: {
+    label: "Inspiratie",
+    table: "inspirations",
+    select: "platform, url, category, note, created_at",
+    orderBy: "created_at",
+    columns: [
+      { key: "platform", label: "Platform", type: "text" },
+      { key: "url", label: "Link", type: "text" },
+      { key: "category", label: "Categorie", type: "text" },
+      { key: "note", label: "Notitie", type: "text" },
+      { key: "created_at", label: "Toegevoegd op", type: "date" },
+    ],
+  },
+};
+
+export const EXPORT_SECTIONS = Object.entries(SECTION_DEFS).map(([key, def]) => ({
+  key,
+  label: def.label,
+}));
+
+export async function getExportData(sectionKeys: string[]): Promise<ExportSection[]> {
+  const validKeys = sectionKeys.filter((key) => key in SECTION_DEFS);
+  const supabase = await createClient();
+
+  const results = await Promise.all(
+    validKeys.map((key) => {
+      const def = SECTION_DEFS[key];
+      return supabase.from(def.table).select(def.select).order(def.orderBy, { ascending: true });
+    }),
+  );
+
+  return validKeys.map((key, i) => {
+    const def = SECTION_DEFS[key];
+    return {
+      key,
+      label: def.label,
+      columns: def.columns,
+      rows: (results[i].data ?? []) as unknown as Record<string, unknown>[],
+    };
+  });
+}
