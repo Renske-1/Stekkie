@@ -11,6 +11,16 @@ export function currentMonth() {
   return new Date().toISOString().slice(0, 7);
 }
 
+/** Geeft de maandag van de huidige week als "YYYY-MM-DD". */
+export function currentWeekStart() {
+  const now = new Date();
+  const day = now.getDay();
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() + diffToMonday);
+  return monday.toISOString().slice(0, 10);
+}
+
 /** Geeft start- en einddatum (YYYY-MM-DD) van een maand "YYYY-MM". */
 export function monthRange(month: string) {
   const [year, monthNum] = month.split("-").map(Number);

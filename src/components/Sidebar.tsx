@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { logout } from "@/app/actions/auth";
 import ThemeToggle from "@/components/ThemeToggle";
+import NotificationBell from "@/components/NotificationBell";
+import type { Reminder } from "@/lib/notifications";
 
 const topLink = { href: "/dashboard", label: "Overzicht" };
 
@@ -32,7 +34,7 @@ const groups = [
   },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ reminders = [] }: { reminders?: Reminder[] }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -40,16 +42,19 @@ export default function Sidebar() {
     <>
       <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between bg-[var(--color-sidebar-bg)] px-4 py-3 text-white md:hidden">
         <span className="text-lg font-semibold">Mijn huisje</span>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Menu openen"
-          className="rounded-lg p-2 hover:bg-white/10"
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path strokeLinecap="round" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
+        <div className="flex items-center gap-1">
+          <NotificationBell reminders={reminders} />
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label="Menu openen"
+            className="rounded-lg p-2 hover:bg-white/10"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       {open && (
@@ -68,16 +73,19 @@ export default function Sidebar() {
         <div>
           <div className="flex items-center justify-between px-5 py-6">
             <span className="text-lg font-semibold">Mijn huisje</span>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Menu sluiten"
-              className="rounded-lg p-1 hover:bg-white/10 md:hidden"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
+            <div className="flex items-center gap-1">
+              <NotificationBell reminders={reminders} />
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Menu sluiten"
+                className="rounded-lg p-1 hover:bg-white/10 md:hidden"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </div>
           </div>
           <div className="px-3 pb-4">
             <button
