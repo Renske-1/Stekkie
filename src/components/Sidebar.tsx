@@ -79,6 +79,25 @@ export default function Sidebar() {
               </svg>
             </button>
           </div>
+          <div className="px-3 pb-4">
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                window.dispatchEvent(new Event("mijnhuisje:open-search"));
+              }}
+              className="flex w-full items-center justify-between rounded-lg bg-white/10 px-3 py-2 text-sm text-gray-300 hover:bg-white/20"
+            >
+              <span className="flex items-center gap-2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="11" cy="11" r="7" />
+                  <path strokeLinecap="round" d="M21 21l-4.3-4.3" />
+                </svg>
+                Zoeken
+              </span>
+              <span className="text-xs text-gray-400">Ctrl+K</span>
+            </button>
+          </div>
           <nav className="flex flex-col gap-4 px-3">
             <Link
               href={topLink.href}

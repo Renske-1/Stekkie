@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { formatCurrency } from "@/lib/format";
 import { uploadFile } from "@/lib/supabase/upload";
@@ -36,7 +36,8 @@ export default function AankopenBoard({
   receiptUrls: Record<string, string>;
 }) {
   const router = useRouter();
-  const [search, setSearch] = useState("");
+  const searchParams = useSearchParams();
+  const [search, setSearch] = useState(searchParams.get("q") ?? "");
   const [filter, setFilter] = useState<"alles" | "nu" | "later">("alles");
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [savingEdit, setSavingEdit] = useState(false);
