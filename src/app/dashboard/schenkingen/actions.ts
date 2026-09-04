@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export async function addGift(formData: FormData) {
@@ -35,7 +34,6 @@ export async function updateGift(id: string, formData: FormData) {
   if (error) throw new Error(error.message);
 
   revalidatePath("/dashboard/schenkingen");
-  redirect("/dashboard/schenkingen");
 }
 
 export async function deleteGift(id: string) {

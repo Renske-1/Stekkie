@@ -3,15 +3,15 @@ import { formatCurrency } from "@/lib/format";
 import {
   BUDGET_SECTIONS,
   BUDGET_SECTION_LABEL,
-  EXPENSE_SECTIONS,
   FREQUENTIE_LABEL,
+  EXPENSE_SECTIONS,
   monthlyAmount,
 } from "@/lib/budget";
-import Link from "next/link";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
-import { addBudgetItem, deleteBudgetItem, updateBudgetItem } from "./actions";
+import { addBudgetItem } from "./actions";
+import BudgetList from "./BudgetList";
 
 type BudgetItem = {
   id: string;
@@ -21,12 +21,7 @@ type BudgetItem = {
   frequency: string;
 };
 
-export default async function BudgetPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ edit?: string }>;
-}) {
-  const { edit: editId } = await searchParams;
+export default async function BudgetPage() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("budget_items")
@@ -35,18 +30,10 @@ export default async function BudgetPage({
 
   const items = (data ?? []) as BudgetItem[];
 
-  const bySection = new Map<string, BudgetItem[]>();
-  for (const item of items) {
-    const list = bySection.get(item.section) ?? [];
-    list.push(item);
-    bySection.set(item.section, list);
-  }
-
   const sectionTotal = (section: string) =>
-    (bySection.get(section) ?? []).reduce(
-      (sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency),
-      0,
-    );
+    items
+      .filter((item) => item.section === section)
+      .reduce((sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency), 0);
 
   const totaalInkomen = sectionTotal("inkomen");
   const totaalSparen = sectionTotal("sparen");
@@ -116,118 +103,7 @@ export default async function BudgetPage({
         </form>
       </div>
 
-      {BUDGET_SECTIONS.map((section) => {
-        const sectionItems = bySection.get(section) ?? [];
-        return (
-          <div key={section} className="rounded-xl bg-surface shadow-sm">
-            <div className="flex items-center justify-between border-b border-border px-5 py-3">
-              <h3 className="text-sm font-medium text-foreground">{BUDGET_SECTION_LABEL[section]}</h3>
-              <span className="text-sm font-semibold text-foreground">
-                {formatCurrency(sectionTotal(section))} / maand
-              </span>
-            </div>
-            {sectionItems.length === 0 ? (
-              <p className="px-5 py-4 text-sm text-muted">Nog geen posten.</p>
-            ) : (
-              <table className="w-full text-sm">
-                <tbody>
-                  {sectionItems.map((item) =>
-                    item.id === editId ? (
-                      <tr key={item.id} className="border-b border-border bg-black/5 last:border-0">
-                        <td colSpan={4} className="px-5 py-3">
-                          <form
-                            action={updateBudgetItem.bind(null, item.id)}
-                            className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end"
-                          >
-                            <select
-                              name="section"
-                              defaultValue={item.section}
-                              required
-                              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-                            >
-                              {BUDGET_SECTIONS.map((s) => (
-                                <option key={s} value={s}>
-                                  {BUDGET_SECTION_LABEL[s]}
-                                </option>
-                              ))}
-                            </select>
-                            <input
-                              name="name"
-                              defaultValue={item.name}
-                              required
-                              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-                            />
-                            <input
-                              type="number"
-                              name="amount"
-                              step="0.01"
-                              min="0"
-                              defaultValue={item.amount}
-                              required
-                              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-                            />
-                            <select
-                              name="frequency"
-                              defaultValue={item.frequency}
-                              required
-                              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-                            >
-                              {Object.entries(FREQUENTIE_LABEL).map(([value, label]) => (
-                                <option key={value} value={value}>
-                                  {label}
-                                </option>
-                              ))}
-                            </select>
-                            <div className="flex gap-2 sm:col-span-4">
-                              <button
-                                type="submit"
-                                className="rounded-lg bg-[var(--huis-accent)] px-4 py-1.5 text-sm font-medium text-white hover:opacity-90"
-                              >
-                                Opslaan
-                              </button>
-                              <Link
-                                href="/dashboard/budget"
-                                className="rounded-lg border border-border bg-surface px-4 py-1.5 text-sm text-muted hover:bg-black/5"
-                              >
-                                Annuleren
-                              </Link>
-                            </div>
-                          </form>
-                        </td>
-                      </tr>
-                    ) : (
-                      <tr key={item.id} className="border-b border-border last:border-0">
-                        <td className="px-5 py-2.5">{item.name}</td>
-                        <td className="px-5 py-2.5 text-muted">
-                          {formatCurrency(Number(item.amount))} / {FREQUENTIE_LABEL[item.frequency]}
-                        </td>
-                        <td className="px-5 py-2.5 text-right text-foreground">
-                          {item.frequency === "maand"
-                            ? "–"
-                            : `${formatCurrency(monthlyAmount(Number(item.amount), item.frequency))} / maand`}
-                        </td>
-                        <td className="px-5 py-2.5 text-right whitespace-nowrap">
-                          <Link
-                            href={`/dashboard/budget?edit=${item.id}`}
-                            className="mr-3 text-xs text-muted hover:text-[var(--huis-accent)]"
-                          >
-                            Bewerken
-                          </Link>
-                          <form action={deleteBudgetItem.bind(null, item.id)} className="inline">
-                            <button type="submit" className="text-xs text-muted hover:text-danger">
-                              Verwijderen
-                            </button>
-                          </form>
-                        </td>
-                      </tr>
-                    ),
-                  )}
-                </tbody>
-              </table>
-            )}
-          </div>
-        );
-      })}
+      <BudgetList items={items} />
     </div>
   );
 }

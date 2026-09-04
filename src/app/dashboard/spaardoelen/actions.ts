@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export async function addSavingsGoal(formData: FormData) {
@@ -38,7 +37,6 @@ export async function updateSavingsGoal(id: string, formData: FormData) {
   if (error) throw new Error(error.message);
 
   revalidatePath("/dashboard/spaardoelen");
-  redirect("/dashboard/spaardoelen");
 }
 
 export async function deleteSavingsGoal(id: string) {
