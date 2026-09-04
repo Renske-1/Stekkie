@@ -47,23 +47,23 @@ export default function AddInspirationForm() {
   return (
     <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end">
       <div className="flex flex-col gap-1 sm:col-span-2">
-        <label className="text-xs text-gray-500">Link (TikTok / Instagram)</label>
+        <label className="text-xs text-muted">Link (TikTok / Instagram)</label>
         <input
           type="url"
           name="url"
           required
           placeholder="https://..."
           onChange={(e) => setPlatform(detectPlatform(e.target.value))}
-          className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-500">Platform</label>
+        <label className="text-xs text-muted">Platform</label>
         <select
           name="platform"
           value={platform}
           onChange={(e) => setPlatform(e.target.value as typeof platform)}
-          className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
         >
           <option value="tiktok">TikTok</option>
           <option value="instagram">Instagram</option>
@@ -71,23 +71,23 @@ export default function AddInspirationForm() {
         </select>
       </div>
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-500">Categorie (optioneel)</label>
+        <label className="text-xs text-muted">Categorie (optioneel)</label>
         <input
           list="inspiratiecategorieen"
           name="category"
           placeholder="bv. Keuken"
-          className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
         />
       </div>
       <div className="flex flex-col gap-1 sm:col-span-2">
-        <label className="text-xs text-gray-500">Notitie (optioneel)</label>
-        <input name="note" placeholder="Waarom vind je dit leuk?" className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+        <label className="text-xs text-muted">Notitie (optioneel)</label>
+        <input name="note" placeholder="Waarom vind je dit leuk?" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
       </div>
       <div className="flex flex-col gap-1 sm:col-span-2">
-        <label className="text-xs text-gray-500">Screenshot (optioneel)</label>
+        <label className="text-xs text-muted">Screenshot (optioneel)</label>
         <input type="file" name="screenshot" accept="image/*" className="text-sm" />
       </div>
-      {error && <p className="text-xs text-red-600 sm:col-span-4">{error}</p>}
+      {error && <p className="text-xs text-danger sm:col-span-4">{error}</p>}
       <button
         type="submit"
         disabled={uploading}

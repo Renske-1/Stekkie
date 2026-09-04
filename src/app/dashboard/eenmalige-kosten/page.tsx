@@ -25,52 +25,52 @@ export default async function EenmaligeKostenPage({
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="text-2xl font-semibold">Eenmalige kosten</h1>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted">
           Notaris, NHG en andere eenmalige kosten rond de aankoop van het huis.
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="rounded-xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Totaal</p>
+        <div className="rounded-xl bg-surface p-5 shadow-sm">
+          <p className="text-sm text-muted">Totaal</p>
           <p className="mt-1 text-2xl font-semibold text-[var(--huis-accent)]">
             {formatCurrency(totaal)}
           </p>
         </div>
-        <div className="rounded-xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Nog open</p>
-          <p className="mt-1 text-2xl font-semibold text-yellow-700">{formatCurrency(openstaand)}</p>
+        <div className="rounded-xl bg-surface p-5 shadow-sm">
+          <p className="text-sm text-muted">Nog open</p>
+          <p className="mt-1 text-2xl font-semibold text-yellow-600">{formatCurrency(openstaand)}</p>
         </div>
       </div>
 
-      <div className="rounded-xl bg-white p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-medium text-gray-700">Nieuwe post</h2>
+      <div className="rounded-xl bg-surface p-5 shadow-sm">
+        <h2 className="mb-4 text-sm font-medium text-foreground">Nieuwe post</h2>
         <form action={addOneTimeCost} className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end">
           <div className="flex flex-col gap-1 sm:col-span-2">
-            <label className="text-xs text-gray-500">Omschrijving</label>
-            <input name="description" required className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+            <label className="text-xs text-muted">Omschrijving</label>
+            <input name="description" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Bedrag (€)</label>
+            <label className="text-xs text-muted">Bedrag (€)</label>
             <input
               type="number"
               name="amount"
               step="0.01"
               min="0"
               required
-              className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Status</label>
-            <select name="status" required className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm">
+            <label className="text-xs text-muted">Status</label>
+            <select name="status" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm">
               <option value="open">Open</option>
               <option value="betaald">Betaald</option>
             </select>
           </div>
           <div className="flex flex-col gap-1 sm:col-span-3">
-            <label className="text-xs text-gray-500">Betaald door</label>
-            <input name="paid_by" className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+            <label className="text-xs text-muted">Betaald door</label>
+            <input name="paid_by" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
           </div>
           <button
             type="submit"
@@ -81,10 +81,10 @@ export default async function EenmaligeKostenPage({
         </form>
       </div>
 
-      <div className="rounded-xl bg-white shadow-sm">
+      <div className="rounded-xl bg-surface shadow-sm">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-gray-100 text-left text-gray-500">
+            <tr className="border-b border-border text-left text-muted">
               <th className="px-5 py-3 font-medium">Omschrijving</th>
               <th className="px-5 py-3 text-right font-medium">Bedrag</th>
               <th className="px-5 py-3 font-medium">Status</th>
@@ -95,14 +95,14 @@ export default async function EenmaligeKostenPage({
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-5 py-6 text-center text-gray-400">
+                <td colSpan={5} className="px-5 py-6 text-center text-muted">
                   Nog geen eenmalige kosten geregistreerd.
                 </td>
               </tr>
             )}
             {rows.map((r) =>
               r.id === editId ? (
-                <tr key={r.id} className="border-b border-gray-50 bg-gray-50 last:border-0">
+                <tr key={r.id} className="border-b border-border bg-black/5 last:border-0">
                   <td colSpan={5} className="px-5 py-3">
                     <form
                       action={updateOneTimeCost.bind(null, r.id)}
@@ -112,7 +112,7 @@ export default async function EenmaligeKostenPage({
                         name="description"
                         defaultValue={r.description}
                         required
-                        className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm sm:col-span-2"
+                        className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm sm:col-span-2"
                       />
                       <input
                         type="number"
@@ -121,13 +121,13 @@ export default async function EenmaligeKostenPage({
                         min="0"
                         defaultValue={r.amount}
                         required
-                        className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                        className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
                       />
                       <select
                         name="status"
                         defaultValue={r.status}
                         required
-                        className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                        className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
                       >
                         <option value="open">Open</option>
                         <option value="betaald">Betaald</option>
@@ -135,7 +135,7 @@ export default async function EenmaligeKostenPage({
                       <input
                         name="paid_by"
                         defaultValue={r.paid_by ?? ""}
-                        className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm sm:col-span-3"
+                        className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm sm:col-span-3"
                       />
                       <div className="flex gap-2">
                         <button
@@ -146,7 +146,7 @@ export default async function EenmaligeKostenPage({
                         </button>
                         <Link
                           href="/dashboard/eenmalige-kosten"
-                          className="rounded-lg border border-gray-300 px-4 py-1.5 text-sm text-gray-600 hover:bg-gray-50"
+                          className="rounded-lg border border-border bg-surface px-4 py-1.5 text-sm text-muted hover:bg-black/5"
                         >
                           Annuleren
                         </Link>
@@ -155,30 +155,30 @@ export default async function EenmaligeKostenPage({
                   </td>
                 </tr>
               ) : (
-                <tr key={r.id} className="border-b border-gray-50 last:border-0">
+                <tr key={r.id} className="border-b border-border last:border-0">
                   <td className="px-5 py-3">{r.description}</td>
                   <td className="px-5 py-3 text-right">{formatCurrency(Number(r.amount))}</td>
                   <td className="px-5 py-3">
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs ${
                         r.status === "betaald"
-                          ? "bg-green-50 text-[var(--huis-groen)]"
-                          : "bg-yellow-50 text-yellow-700"
+                          ? "bg-success/10 text-[var(--huis-groen)]"
+                          : "bg-yellow-500/10 text-yellow-600"
                       }`}
                     >
                       {r.status === "betaald" ? "Betaald" : "Open"}
                     </span>
                   </td>
-                  <td className="px-5 py-3 text-gray-500">{r.paid_by}</td>
+                  <td className="px-5 py-3 text-muted">{r.paid_by}</td>
                   <td className="px-5 py-3 text-right whitespace-nowrap">
                     <Link
                       href={`/dashboard/eenmalige-kosten?edit=${r.id}`}
-                      className="mr-3 text-xs text-gray-400 hover:text-[var(--huis-accent)]"
+                      className="mr-3 text-xs text-muted hover:text-[var(--huis-accent)]"
                     >
                       Bewerken
                     </Link>
                     <form action={deleteOneTimeCost.bind(null, r.id)} className="inline">
-                      <button type="submit" className="text-xs text-gray-400 hover:text-red-600">
+                      <button type="submit" className="text-xs text-muted hover:text-danger">
                         Verwijderen
                       </button>
                     </form>

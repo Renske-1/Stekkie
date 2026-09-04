@@ -25,20 +25,20 @@ export default async function DocumentenPage({
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="text-2xl font-semibold">Documenten</h1>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted">
           Contracten, garanties, offertes en andere nuttige bestanden op één plek.
         </p>
       </div>
 
-      <div className="rounded-xl bg-white p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-medium text-gray-700">Bestand uploaden</h2>
+      <div className="rounded-xl bg-surface p-5 shadow-sm">
+        <h2 className="mb-4 text-sm font-medium text-foreground">Bestand uploaden</h2>
         <UploadForm />
       </div>
 
-      <div className="rounded-xl bg-white shadow-sm">
+      <div className="rounded-xl bg-surface shadow-sm">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-gray-100 text-left text-gray-500">
+            <tr className="border-b border-border text-left text-muted">
               <th className="px-5 py-3 font-medium">Bestand</th>
               <th className="px-5 py-3 font-medium">Toegevoegd op</th>
               <th className="px-5 py-3" />
@@ -47,14 +47,14 @@ export default async function DocumentenPage({
           <tbody>
             {withUrls.length === 0 && (
               <tr>
-                <td colSpan={3} className="px-5 py-6 text-center text-gray-400">
+                <td colSpan={3} className="px-5 py-6 text-center text-muted">
                   Nog geen documenten geüpload.
                 </td>
               </tr>
             )}
             {withUrls.map((d) =>
               d.id === editId ? (
-                <tr key={d.id} className="border-b border-gray-50 bg-gray-50 last:border-0">
+                <tr key={d.id} className="border-b border-border bg-black/5 last:border-0">
                   <td colSpan={3} className="px-5 py-3">
                     <form
                       action={updateDocument.bind(null, d.id)}
@@ -64,7 +64,7 @@ export default async function DocumentenPage({
                         name="name"
                         defaultValue={d.name}
                         required
-                        className="flex-1 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                        className="flex-1 rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
                       />
                       <div className="flex gap-2">
                         <button
@@ -75,7 +75,7 @@ export default async function DocumentenPage({
                         </button>
                         <Link
                           href="/dashboard/documenten"
-                          className="rounded-lg border border-gray-300 px-4 py-1.5 text-sm text-gray-600 hover:bg-gray-50"
+                          className="rounded-lg border border-border bg-surface px-4 py-1.5 text-sm text-muted hover:bg-black/5"
                         >
                           Annuleren
                         </Link>
@@ -84,7 +84,7 @@ export default async function DocumentenPage({
                   </td>
                 </tr>
               ) : (
-                <tr key={d.id} className="border-b border-gray-50 last:border-0">
+                <tr key={d.id} className="border-b border-border last:border-0">
                   <td className="px-5 py-3">
                     <a
                       href={d.url ?? "#"}
@@ -95,16 +95,16 @@ export default async function DocumentenPage({
                       {d.name}
                     </a>
                   </td>
-                  <td className="px-5 py-3 text-gray-500">{formatDate(d.created_at)}</td>
+                  <td className="px-5 py-3 text-muted">{formatDate(d.created_at)}</td>
                   <td className="px-5 py-3 text-right whitespace-nowrap">
                     <Link
                       href={`/dashboard/documenten?edit=${d.id}`}
-                      className="mr-3 text-xs text-gray-400 hover:text-[var(--huis-accent)]"
+                      className="mr-3 text-xs text-muted hover:text-[var(--huis-accent)]"
                     >
                       Bewerken
                     </Link>
                     <form action={deleteDocument.bind(null, d.id, d.storage_path)} className="inline">
-                      <button type="submit" className="text-xs text-gray-400 hover:text-red-600">
+                      <button type="submit" className="text-xs text-muted hover:text-danger">
                         Verwijderen
                       </button>
                     </form>
