@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { currentMonth, formatCurrency, formatDate, monthLabel } from "@/lib/format";
-import { addWage, deleteWage, updateWage } from "./actions";
+import { addIncome, deleteIncome, updateIncome } from "./actions";
 
-export default async function LoonPage({
+export default async function ExtraInkomstenPage({
   searchParams,
 }: {
   searchParams: Promise<{ edit?: string }>;
@@ -11,7 +11,7 @@ export default async function LoonPage({
   const { edit: editId } = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase
-    .from("canteen_wages")
+    .from("extra_income")
     .select("*")
     .order("week_start", { ascending: false });
 
@@ -34,8 +34,10 @@ export default async function LoonPage({
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-2xl font-semibold">Kantineloon</h1>
-        <p className="text-sm text-muted">Wekelijkse inkomsten uit kantinewerk bijhouden.</p>
+        <h1 className="text-2xl font-semibold">Extra inkomsten</h1>
+        <p className="text-sm text-muted">
+          Bijverdiensten bijhouden — bijbaan, freelance werk, of iets anders.
+        </p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -50,8 +52,8 @@ export default async function LoonPage({
       </div>
 
       <div className="rounded-xl bg-surface p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-medium text-foreground">Loon invullen</h2>
-        <form action={addWage} className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end">
+        <h2 className="mb-4 text-sm font-medium text-foreground">Inkomsten invullen</h2>
+        <form action={addIncome} className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end">
           <div className="flex flex-col gap-1">
             <label className="text-xs text-muted">Week van</label>
             <input
@@ -97,7 +99,7 @@ export default async function LoonPage({
       </div>
 
       {groups.length === 0 ? (
-        <p className="text-sm text-muted">Nog geen loon ingevuld.</p>
+        <p className="text-sm text-muted">Nog geen inkomsten ingevuld.</p>
       ) : (
         groups.map(([month, items]) => {
           const subtotaal = items.reduce((sum, r) => sum + Number(r.amount), 0);
@@ -114,7 +116,7 @@ export default async function LoonPage({
                       <tr key={r.id} className="border-b border-border bg-black/5 last:border-0">
                         <td className="px-5 py-3">
                           <form
-                            action={updateWage.bind(null, r.id)}
+                            action={updateIncome.bind(null, r.id)}
                             className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end"
                           >
                             <input
@@ -154,7 +156,7 @@ export default async function LoonPage({
                                 Opslaan
                               </button>
                               <Link
-                                href="/dashboard/loon"
+                                href="/dashboard/extra-inkomsten"
                                 className="rounded-lg border border-border px-4 py-1.5 text-sm text-muted hover:bg-black/5"
                               >
                                 Annuleren
@@ -171,12 +173,12 @@ export default async function LoonPage({
                         <td className="px-5 py-3 text-muted">{r.note}</td>
                         <td className="px-5 py-3 text-right whitespace-nowrap">
                           <Link
-                            href={`/dashboard/loon?edit=${r.id}`}
+                            href={`/dashboard/extra-inkomsten?edit=${r.id}`}
                             className="mr-3 text-xs text-muted hover:text-[var(--huis-accent)]"
                           >
                             Bewerken
                           </Link>
-                          <form action={deleteWage.bind(null, r.id)} className="inline">
+                          <form action={deleteIncome.bind(null, r.id)} className="inline">
                             <button type="submit" className="text-xs text-muted hover:text-danger">
                               Verwijderen
                             </button>

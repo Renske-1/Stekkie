@@ -246,3 +246,7 @@ alter table canteen_wages enable row level security;
 
 create policy "eigen kantineloon" on canteen_wages
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 16. "Kantineloon" hernoemd naar generieke "extra inkomsten" (voor elke bijverdienste, niet alleen kantinewerk)
+alter table canteen_wages rename to extra_income;
+alter policy "eigen kantineloon" on extra_income rename to "eigen extra inkomsten";

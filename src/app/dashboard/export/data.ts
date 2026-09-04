@@ -84,9 +84,9 @@ const SECTION_DEFS: Record<string, SectionDef> = {
       { key: "end_balance", label: "Eindsaldo", type: "currency" },
     ],
   },
-  loon: {
-    label: "Kantineloon",
-    table: "canteen_wages",
+  "extra-inkomsten": {
+    label: "Extra inkomsten",
+    table: "extra_income",
     select: "week_start, amount, hours, note",
     orderBy: "week_start",
     columns: [

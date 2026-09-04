@@ -21,7 +21,7 @@ export async function searchAll(query: string): Promise<SearchResult[]> {
     planningTasks,
     inspirations,
     budgetItems,
-    canteenWages,
+    extraIncome,
   ] = await Promise.all([
     supabase.from("purchases").select("id, item").ilike("item", like).limit(5),
     supabase.from("build_costs").select("id, description").ilike("description", like).limit(5),
@@ -32,7 +32,7 @@ export async function searchAll(query: string): Promise<SearchResult[]> {
     supabase.from("planning_tasks").select("id, name").ilike("name", like).limit(5),
     supabase.from("inspirations").select("id, note").ilike("note", like).limit(5),
     supabase.from("budget_items").select("id, name").ilike("name", like).limit(5),
-    supabase.from("canteen_wages").select("id, note").ilike("note", like).limit(5),
+    supabase.from("extra_income").select("id, note").ilike("note", like).limit(5),
   ]);
 
   const encodedQ = encodeURIComponent(q);
@@ -73,8 +73,8 @@ export async function searchAll(query: string): Promise<SearchResult[]> {
   for (const row of budgetItems.data ?? []) {
     results.push({ category: "Vast budget", label: row.name, href: "/dashboard/budget" });
   }
-  for (const row of canteenWages.data ?? []) {
-    results.push({ category: "Kantineloon", label: row.note ?? "", href: "/dashboard/loon" });
+  for (const row of extraIncome.data ?? []) {
+    results.push({ category: "Extra inkomsten", label: row.note ?? "", href: "/dashboard/extra-inkomsten" });
   }
 
   return results;

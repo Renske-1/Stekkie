@@ -9,7 +9,7 @@ const FEATURE_GROEPEN = [
     titel: "Financieel",
     items: [
       "Vast budget",
-      "Kantineloon",
+      "Extra inkomsten",
       "Gemaakte kosten",
       "Eenmalige kosten",
       "Schenkingen",

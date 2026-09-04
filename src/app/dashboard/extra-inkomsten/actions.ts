@@ -4,12 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-export async function addWage(formData: FormData) {
+export async function addIncome(formData: FormData) {
   const supabase = await createClient();
 
   const hours = String(formData.get("hours") ?? "").trim();
 
-  const { error } = await supabase.from("canteen_wages").insert({
+  const { error } = await supabase.from("extra_income").insert({
     week_start: String(formData.get("week_start")),
     amount: Number(formData.get("amount")),
     hours: hours ? Number(hours) : null,
@@ -18,16 +18,16 @@ export async function addWage(formData: FormData) {
 
   if (error) throw new Error(error.message);
 
-  revalidatePath("/dashboard/loon");
+  revalidatePath("/dashboard/extra-inkomsten");
 }
 
-export async function updateWage(id: string, formData: FormData) {
+export async function updateIncome(id: string, formData: FormData) {
   const supabase = await createClient();
 
   const hours = String(formData.get("hours") ?? "").trim();
 
   const { error } = await supabase
-    .from("canteen_wages")
+    .from("extra_income")
     .update({
       week_start: String(formData.get("week_start")),
       amount: Number(formData.get("amount")),
@@ -38,13 +38,13 @@ export async function updateWage(id: string, formData: FormData) {
 
   if (error) throw new Error(error.message);
 
-  revalidatePath("/dashboard/loon");
-  redirect("/dashboard/loon");
+  revalidatePath("/dashboard/extra-inkomsten");
+  redirect("/dashboard/extra-inkomsten");
 }
 
-export async function deleteWage(id: string) {
+export async function deleteIncome(id: string) {
   const supabase = await createClient();
-  const { error } = await supabase.from("canteen_wages").delete().eq("id", id);
+  const { error } = await supabase.from("extra_income").delete().eq("id", id);
   if (error) throw new Error(error.message);
-  revalidatePath("/dashboard/loon");
+  revalidatePath("/dashboard/extra-inkomsten");
 }

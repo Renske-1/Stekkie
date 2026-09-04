@@ -48,7 +48,7 @@ een account aan te maken of in te loggen.
   (spaargeld + ontvangen schenkingen) en de voortgang naar de verhuisdatum.
 - **Vast budget** (`/dashboard/budget`) — terugkerende inkomsten/uitgaven per categorie,
   omgerekend naar een maandbedrag.
-- **Kantineloon** (`/dashboard/loon`) — wekelijkse inkomsten uit kantinewerk, met maandtotalen.
+- **Extra inkomsten** (`/dashboard/extra-inkomsten`) — bijverdiensten bijhouden (bijbaan, freelance werk, e.d.), met maandtotalen.
 - **Gemaakte kosten** (`/dashboard/kosten`) — bouw-/verbouwkosten, met optioneel een bonnetje
   of factuur als bijlage.
 - **Eenmalige kosten** (`/dashboard/eenmalige-kosten`) — notaris, NHG en andere eenmalige kosten.
