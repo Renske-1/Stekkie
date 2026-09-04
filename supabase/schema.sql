@@ -250,3 +250,49 @@ create policy "eigen kantineloon" on canteen_wages
 -- 16. "Kantineloon" hernoemd naar generieke "extra inkomsten" (voor elke bijverdienste, niet alleen kantinewerk)
 alter table canteen_wages rename to extra_income;
 alter policy "eigen kantineloon" on extra_income rename to "eigen extra inkomsten";
+
+-- 17. Spaarpotjes (envelope budgeting: los sparen voor specifieke dingen, naast de maandelijkse spaardoelen)
+create table if not exists savings_buckets (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name text not null,
+  target_amount numeric(10, 2),
+  note text,
+  created_at timestamptz not null default now()
+);
+
+alter table savings_buckets enable row level security;
+
+create policy "eigen spaarpotjes" on savings_buckets
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create table if not exists savings_bucket_entries (
+  id uuid primary key default gen_random_uuid(),
+  bucket_id uuid not null references savings_buckets (id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  amount numeric(10, 2) not null,
+  date date not null default current_date,
+  note text,
+  created_at timestamptz not null default now()
+);
+
+alter table savings_bucket_entries enable row level security;
+
+create policy "eigen spaarpotje-mutaties" on savings_bucket_entries
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 18. Kostenverdeler voor stellen (rekenhulp binnen één account, geen gedeeld huishouden)
+create table if not exists household_split (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  person1_name text not null default 'Persoon 1',
+  person1_income numeric(10, 2) not null default 0,
+  person2_name text not null default 'Persoon 2',
+  person2_income numeric(10, 2) not null default 0,
+  method text not null default 'inkomen' check (method in ('inkomen', 'gelijk')),
+  updated_at timestamptz not null default now()
+);
+
+alter table household_split enable row level security;
+
+create policy "eigen verdeling" on household_split
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);

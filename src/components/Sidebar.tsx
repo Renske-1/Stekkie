@@ -35,6 +35,7 @@ const ICON_PATHS = {
   eenmaligeKosten: "M7 3h7l4 4v14H7zM14 3v4h4",
   schenkingen: "M4 9h16v11H4zM4 9h16v4H4zM12 9v11M7.5 9C6 6 9 5.5 12 9c3-3.5 6-3 4.5 0h-9z",
   spaardoelen: "M5 21V4M5 5h13l-3 4 3 4H5",
+  spaarpotjes: "M9 3h6v3.5l2.5 2A5 5 0 0 1 19 12v7H5v-7a5 5 0 0 1 1.5-3.5L9 6.5zM10 13.5h4",
   planning: "M4 5h16v15H4zM4 9h16M8 3v4M16 3v4",
   aankopen: "M6 8h12l-1 12H7zM9 8V6a3 3 0 0 1 6 0v2",
   fotos: "M3 4h18v16H3zM8.5 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3M3 16l5-5 4 4 3-3 6 6",
@@ -55,6 +56,7 @@ const groups = [
       { href: "/dashboard/eenmalige-kosten", label: "Eenmalige kosten", icon: ICON_PATHS.eenmaligeKosten },
       { href: "/dashboard/schenkingen", label: "Schenkingen", icon: ICON_PATHS.schenkingen },
       { href: "/dashboard/spaardoelen", label: "Spaardoelen", icon: ICON_PATHS.spaardoelen },
+      { href: "/dashboard/spaarpotjes", label: "Spaarpotjes", icon: ICON_PATHS.spaarpotjes },
     ],
   },
   {
