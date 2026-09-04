@@ -12,6 +12,7 @@ const groups = [
     label: "Financieel",
     links: [
       { href: "/dashboard/budget", label: "Vast budget" },
+      { href: "/dashboard/loon", label: "Kantineloon" },
       { href: "/dashboard/kosten", label: "Gemaakte kosten" },
       { href: "/dashboard/eenmalige-kosten", label: "Eenmalige kosten" },
       { href: "/dashboard/schenkingen", label: "Schenkingen" },
@@ -25,6 +26,7 @@ const groups = [
       { href: "/dashboard/aankopen", label: "Aankopen" },
       { href: "/dashboard/fotos", label: "Bouwfoto's" },
       { href: "/dashboard/documenten", label: "Documenten" },
+      { href: "/dashboard/inspiratie", label: "Inspiratie" },
     ],
   },
 ];

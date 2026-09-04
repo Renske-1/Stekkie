@@ -205,3 +205,44 @@ create policy "eigen planning" on planning_tasks
 -- 13. Koppeling: een aankoop kan aan een planningstaak hangen (bv. "Keuken" -> "Keuken plaatsen")
 alter table purchases
   add column if not exists planning_task_id uuid references planning_tasks (id) on delete set null;
+
+-- 14. Inspiratie (opgeslagen TikTok/Instagram links, evt. met screenshot)
+create table if not exists inspirations (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  platform text not null default 'anders' check (platform in ('tiktok', 'instagram', 'anders')),
+  url text not null,
+  category text,
+  note text,
+  image_path text,
+  created_at timestamptz not null default now()
+);
+
+alter table inspirations enable row level security;
+
+create policy "eigen inspiratie" on inspirations
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+insert into storage.buckets (id, name, public)
+values ('inspiratie', 'inspiratie', false)
+on conflict (id) do nothing;
+
+create policy "eigen inspiratiebestanden" on storage.objects
+  for all using (bucket_id = 'inspiratie' and auth.uid()::text = (storage.foldername(name))[1])
+  with check (bucket_id = 'inspiratie' and auth.uid()::text = (storage.foldername(name))[1]);
+
+-- 15. Kantineloon (wekelijkse inkomsten uit kantinewerk)
+create table if not exists canteen_wages (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  week_start date not null,
+  amount numeric(10, 2) not null check (amount >= 0),
+  hours numeric(5, 2),
+  note text,
+  created_at timestamptz not null default now()
+);
+
+alter table canteen_wages enable row level security;
+
+create policy "eigen kantineloon" on canteen_wages
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);

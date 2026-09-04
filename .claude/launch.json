@@ -3,7 +3,7 @@
   "configurations": [
     {
       "name": "huisportaal-dev",
-      "runtimeExecutable": "C:\\Users\\Gebruiker\\OneDrive\\Desktop\\koningsspil 4\\dev-server.cmd",
+      "runtimeExecutable": "C:\\Users\\Gebruiker\\OneDrive\\Desktop\\koningsspil 4\\CLAUDE\\dev-server.cmd",
       "runtimeArgs": [],
       "port": 3000
     }
