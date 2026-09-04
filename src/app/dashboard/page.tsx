@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { daysBetween, formatCurrency, formatDate } from "@/lib/format";
+import Card from "@/components/ui/Card";
 import { updateMoveInDate } from "./actions";
 
 export default async function OverzichtPage() {
@@ -59,12 +60,12 @@ export default async function OverzichtPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Totale kosten tot nu toe</p>
+        <Card>
+          <p className="text-sm text-muted">Totale kosten tot nu toe</p>
           <p className="mt-1 text-2xl font-semibold text-[var(--huis-accent)]">
             {formatCurrency(totaalBouwkosten)}
           </p>
-          <p className="mt-1 text-xs text-gray-400">
+          <p className="mt-1 text-xs text-muted">
             <Link href="/dashboard/kosten" className="underline hover:text-[var(--huis-accent)]">
               Bouwkosten
             </Link>{" "}
@@ -77,13 +78,13 @@ export default async function OverzichtPage() {
               aankopen (nu)
             </Link>
           </p>
-        </div>
-        <div className="rounded-xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Beschikbaar</p>
+        </Card>
+        <Card>
+          <p className="text-sm text-muted">Beschikbaar</p>
           <p className="mt-1 text-2xl font-semibold text-[var(--huis-groen)]">
             {formatCurrency(beschikbaar)}
           </p>
-          <p className="mt-1 text-xs text-gray-400">
+          <p className="mt-1 text-xs text-muted">
             <Link href="/dashboard/spaardoelen" className="underline hover:text-[var(--huis-accent)]">
               Spaargeld
             </Link>{" "}
@@ -92,29 +93,29 @@ export default async function OverzichtPage() {
               ontvangen schenkingen
             </Link>
           </p>
-        </div>
-        <div className="rounded-xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">{verschil >= 0 ? "Overschot" : "Tekort"}</p>
-          <p className={`mt-1 text-2xl font-semibold ${verschil >= 0 ? "text-[var(--huis-groen)]" : "text-red-600"}`}>
+        </Card>
+        <Card>
+          <p className="text-sm text-muted">{verschil >= 0 ? "Overschot" : "Tekort"}</p>
+          <p className={`mt-1 text-2xl font-semibold ${verschil >= 0 ? "text-[var(--huis-groen)]" : "text-danger"}`}>
             {formatCurrency(verschil)}
           </p>
-          <p className="mt-1 text-xs text-gray-400">Beschikbaar minus kosten tot nu toe</p>
-        </div>
+          <p className="mt-1 text-xs text-muted">Beschikbaar minus kosten tot nu toe</p>
+        </Card>
       </div>
 
-      <div className="rounded-xl bg-white p-5 shadow-sm">
+      <Card>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-sm font-medium text-gray-700">Verhuizing</h2>
+          <h2 className="text-sm font-medium text-foreground">Verhuizing</h2>
           <form action={updateMoveInDate} className="flex items-center gap-2">
             <input
               type="date"
               name="move_in_date"
               defaultValue={moveInDate ?? ""}
-              className="rounded-lg border border-gray-300 px-2 py-1 text-sm"
+              className="rounded-lg border border-border bg-surface px-2 py-1 text-sm"
             />
             <button
               type="submit"
-              className="rounded-lg border border-gray-300 px-3 py-1 text-xs text-gray-600 hover:bg-gray-50"
+              className="rounded-lg border border-border px-3 py-1 text-xs text-muted hover:bg-black/5"
             >
               Opslaan
             </button>
@@ -123,12 +124,12 @@ export default async function OverzichtPage() {
 
         {moveInDate ? (
           <>
-            <p className="mb-2 text-sm text-gray-600">
+            <p className="mb-2 text-sm text-muted">
               {dagenTotVerhuizing !== null && dagenTotVerhuizing >= 0
                 ? `Nog ${dagenTotVerhuizing} dagen tot ${formatDate(moveInDate)}`
                 : `Verhuisdatum was op ${formatDate(moveInDate)}`}
             </p>
-            <div className="h-3 w-full rounded-full bg-gray-100">
+            <div className="h-3 w-full rounded-full bg-black/10">
               <div
                 className="h-3 rounded-full bg-[var(--huis-accent)] transition-all"
                 style={{ width: `${voortgang}%` }}
@@ -136,11 +137,11 @@ export default async function OverzichtPage() {
             </div>
           </>
         ) : (
-          <p className="text-sm text-gray-400">
+          <p className="text-sm text-muted">
             Vul een verwachte verhuisdatum in om de voortgang te zien.
           </p>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

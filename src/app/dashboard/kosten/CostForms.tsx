@@ -51,18 +51,18 @@ export function AddCostForm() {
   return (
     <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-500">Datum</label>
+        <label className="text-xs text-muted">Datum</label>
         <input
           type="date"
           name="date"
           defaultValue={new Date().toISOString().slice(0, 10)}
           required
-          className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-500">Categorie</label>
-        <select name="category" required className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm">
+        <label className="text-xs text-muted">Categorie</label>
+        <select name="category" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm">
           {CATEGORIEEN.map((c) => (
             <option key={c} value={c}>
               {c}
@@ -71,32 +71,32 @@ export function AddCostForm() {
         </select>
       </div>
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-500">Status</label>
-        <select name="status" required className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm">
+        <label className="text-xs text-muted">Status</label>
+        <select name="status" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm">
           <option value="betaald">Betaald</option>
           <option value="gepland">Gepland</option>
         </select>
       </div>
       <div className="flex flex-col gap-1 sm:col-span-2">
-        <label className="text-xs text-gray-500">Omschrijving</label>
-        <input name="description" className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+        <label className="text-xs text-muted">Omschrijving</label>
+        <input name="description" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
       </div>
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-500">Bedrag (€)</label>
+        <label className="text-xs text-muted">Bedrag (€)</label>
         <input
           type="number"
           name="amount"
           step="0.01"
           min="0"
           required
-          className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
         />
       </div>
       <div className="flex flex-col gap-1 sm:col-span-3">
-        <label className="text-xs text-gray-500">Bonnetje / factuur (optioneel)</label>
+        <label className="text-xs text-muted">Bonnetje / factuur (optioneel)</label>
         <input type="file" name="receipt" accept="image/*,.pdf" className="text-sm" />
       </div>
-      {error && <p className="text-xs text-red-600 sm:col-span-3">{error}</p>}
+      {error && <p className="text-xs text-danger sm:col-span-3">{error}</p>}
       <button
         type="submit"
         disabled={uploading}
@@ -142,7 +142,7 @@ export function EditCostForm({ row }: { row: BuildCost }) {
         name="description"
         defaultValue={row.description ?? ""}
         placeholder="Omschrijving"
-        className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+        className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
       />
       <div className="flex gap-2">
         <input
@@ -150,7 +150,7 @@ export function EditCostForm({ row }: { row: BuildCost }) {
           name="date"
           defaultValue={row.date}
           required
-          className="w-1/2 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+          className="w-1/2 rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
         />
         <input
           type="number"
@@ -159,14 +159,14 @@ export function EditCostForm({ row }: { row: BuildCost }) {
           min="0"
           defaultValue={row.amount}
           required
-          className="w-1/2 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+          className="w-1/2 rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
         />
       </div>
       <select
         name="category"
         defaultValue={row.category}
         required
-        className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+        className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
       >
         {CATEGORIEEN.map((c) => (
           <option key={c} value={c}>
@@ -178,16 +178,16 @@ export function EditCostForm({ row }: { row: BuildCost }) {
         name="status"
         defaultValue={row.status}
         required
-        className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+        className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
       >
         <option value="betaald">Betaald</option>
         <option value="gepland">Gepland</option>
       </select>
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-500">Nieuw bonnetje / factuur (optioneel, vervangt huidige)</label>
+        <label className="text-xs text-muted">Nieuw bonnetje / factuur (optioneel, vervangt huidige)</label>
         <input type="file" name="receipt" accept="image/*,.pdf" className="text-sm" />
       </div>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-xs text-danger">{error}</p>}
       <div className="flex gap-2">
         <button
           type="submit"
@@ -198,7 +198,7 @@ export function EditCostForm({ row }: { row: BuildCost }) {
         </button>
         <Link
           href="/dashboard/kosten"
-          className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-50"
+          className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-muted hover:bg-black/5"
         >
           Annuleren
         </Link>

@@ -1,26 +1,75 @@
 @import "tailwindcss";
 
 :root {
-  --background: #faf7f2;
-  --foreground: #23291f;
-  --huis-donker: #23291f;
-  --huis-accent: #b5651d;
-  --huis-accent-dark: #8f4f16;
-  --huis-groen: #5c7a5a;
+  --color-bg: #faf7f2;
+  --color-surface: #ffffff;
+  --color-fg: #23291f;
+  --color-muted: #6b7280;
+  --color-border: #e5e0d8;
+  --color-accent: #b5651d;
+  --color-accent-dark: #8f4f16;
+  --color-success: #5c7a5a;
+  --color-danger: #dc2626;
+
+  /* Vaste, donkere navigatiebalk — blijft hetzelfde in licht én donker thema. */
+  --color-sidebar-bg: #23291f;
+
+  /* Aliassen voor bestaande code, tot alle pagina's zijn omgebouwd (Fase B2). */
+  --background: var(--color-bg);
+  --foreground: var(--color-fg);
+  --huis-donker: var(--color-fg);
+  --huis-accent: var(--color-accent);
+  --huis-accent-dark: var(--color-accent-dark);
+  --huis-groen: var(--color-success);
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg: #1a1d16;
+    --color-surface: #242820;
+    --color-fg: #f3efe7;
+    --color-muted: #a8a394;
+    --color-border: #3a3f31;
+    --color-accent: #d9812f;
+    --color-accent-dark: #b5651d;
+    --color-success: #7fa07c;
+    --color-danger: #f87171;
+  }
+}
+
+:root[data-theme="dark"] {
+  --color-bg: #1a1d16;
+  --color-surface: #242820;
+  --color-fg: #f3efe7;
+  --color-muted: #a8a394;
+  --color-border: #3a3f31;
+  --color-accent: #d9812f;
+  --color-accent-dark: #b5651d;
+  --color-success: #7fa07c;
+  --color-danger: #f87171;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: var(--color-bg);
+  --color-foreground: var(--color-fg);
+  --color-surface: var(--color-surface);
+  --color-muted: var(--color-muted);
+  --color-border: var(--color-border);
+  --color-accent: var(--color-accent);
+  --color-accent-dark: var(--color-accent-dark);
+  --color-success: var(--color-success);
+  --color-danger: var(--color-danger);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--color-bg);
+  color: var(--color-fg);
   font-family: Arial, Helvetica, sans-serif;
-  color-scheme: light;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 /* Voorkomt dat iOS Safari automatisch inzoomt bij het tikken op een veld. */

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useActionState } from "react";
 import { login } from "@/app/actions/auth";
+import ThemeToggle from "@/components/ThemeToggle";
 
 function ConfirmFailedNotice() {
   const searchParams = useSearchParams();
@@ -12,7 +13,7 @@ function ConfirmFailedNotice() {
   if (!confirmFailed) return null;
 
   return (
-    <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
+    <p className="mb-4 rounded-lg bg-danger/10 p-3 text-sm text-danger">
       Deze link is ongeldig of verlopen. Vraag eventueel een nieuwe aan.
     </p>
   );
@@ -22,10 +23,12 @@ export default function LoginPage() {
   const [state, formAction, pending] = useActionState(login, undefined);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--huis-donker)] px-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-xl">
+    <div className="relative min-h-screen flex items-center justify-center bg-[var(--color-sidebar-bg)] px-4">
+      <ThemeToggle className="absolute top-4 right-4 text-gray-200 hover:bg-white/10" />
+
+      <div className="w-full max-w-sm rounded-2xl bg-surface p-8 shadow-xl">
         <h1 className="text-xl font-semibold text-[var(--huis-donker)]">Mijn huisje</h1>
-        <p className="mt-1 mb-6 text-sm text-gray-500">Log in om verder te gaan.</p>
+        <p className="mt-1 mb-6 text-sm text-muted">Log in om verder te gaan.</p>
 
         <Suspense fallback={null}>
           <ConfirmFailedNotice />
@@ -33,7 +36,7 @@ export default function LoginPage() {
 
         <form action={formAction} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
-            <label htmlFor="email" className="text-sm font-medium text-gray-700">
+            <label htmlFor="email" className="text-sm font-medium text-foreground">
               E-mailadres
             </label>
             <input
@@ -42,18 +45,18 @@ export default function LoginPage() {
               type="email"
               required
               autoComplete="email"
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[var(--huis-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--huis-accent)]"
+              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-[var(--huis-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--huis-accent)]"
             />
           </div>
 
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between">
-              <label htmlFor="password" className="text-sm font-medium text-gray-700">
+              <label htmlFor="password" className="text-sm font-medium text-foreground">
                 Wachtwoord
               </label>
               <Link
                 href="/forgot-wachtwoord"
-                className="text-xs text-gray-400 hover:text-[var(--huis-accent)]"
+                className="text-xs text-muted hover:text-[var(--huis-accent)]"
               >
                 Wachtwoord vergeten?
               </Link>
@@ -64,11 +67,11 @@ export default function LoginPage() {
               type="password"
               required
               autoComplete="current-password"
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[var(--huis-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--huis-accent)]"
+              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-[var(--huis-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--huis-accent)]"
             />
           </div>
 
-          {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
+          {state?.error && <p className="text-sm text-danger">{state.error}</p>}
 
           <button
             type="submit"
@@ -79,7 +82,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-gray-500">
+        <p className="mt-6 text-center text-sm text-muted">
           Nog geen account?{" "}
           <Link href="/signup" className="font-medium text-[var(--huis-accent)] hover:underline">
             Registreren

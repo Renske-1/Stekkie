@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { logout } from "@/app/actions/auth";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const topLink = { href: "/dashboard", label: "Overzicht" };
 
@@ -37,7 +38,7 @@ export default function Sidebar() {
 
   return (
     <>
-      <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between bg-[var(--huis-donker)] px-4 py-3 text-white md:hidden">
+      <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between bg-[var(--color-sidebar-bg)] px-4 py-3 text-white md:hidden">
         <span className="text-lg font-semibold">Mijn huisje</span>
         <button
           type="button"
@@ -60,7 +61,7 @@ export default function Sidebar() {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 -translate-x-full flex-col justify-between overflow-y-auto bg-[var(--huis-donker)] text-white transition-transform duration-200 md:static md:z-auto md:w-56 md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 -translate-x-full flex-col justify-between overflow-y-auto bg-[var(--color-sidebar-bg)] text-white transition-transform duration-200 md:static md:z-auto md:w-56 md:translate-x-0 ${
           open ? "translate-x-0" : ""
         }`}
       >
@@ -84,7 +85,7 @@ export default function Sidebar() {
               onClick={() => setOpen(false)}
               className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
                 pathname === topLink.href
-                  ? "bg-[var(--huis-accent)] text-white"
+                  ? "bg-accent text-white"
                   : "text-gray-200 hover:bg-white/10"
               }`}
             >
@@ -105,7 +106,7 @@ export default function Sidebar() {
                         onClick={() => setOpen(false)}
                         className={`rounded-lg px-3 py-2 text-sm transition ${
                           active
-                            ? "bg-[var(--huis-accent)] text-white"
+                            ? "bg-accent text-white"
                             : "text-gray-200 hover:bg-white/10"
                         }`}
                       >
@@ -119,14 +120,20 @@ export default function Sidebar() {
           </nav>
         </div>
 
-        <form action={logout} className="px-3 pb-6">
-          <button
-            type="submit"
-            className="w-full rounded-lg px-3 py-2 text-left text-sm text-gray-300 transition hover:bg-white/10"
-          >
-            Uitloggen
-          </button>
-        </form>
+        <div className="flex flex-col gap-1 px-3 pb-6">
+          <div className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-gray-300">
+            <span>Thema</span>
+            <ThemeToggle className="text-gray-300 hover:bg-white/10" />
+          </div>
+          <form action={logout}>
+            <button
+              type="submit"
+              className="w-full rounded-lg px-3 py-2 text-left text-sm text-gray-300 transition hover:bg-white/10"
+            >
+              Uitloggen
+            </button>
+          </form>
+        </div>
       </aside>
     </>
   );

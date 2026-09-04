@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const FEATURE_GROEPEN = [
   {
@@ -30,11 +31,12 @@ export default async function Home() {
   if (user) redirect("/dashboard");
 
   return (
-    <div className="min-h-screen bg-[var(--background)]">
+    <div className="min-h-screen bg-background">
       <header className="flex items-center justify-between px-6 py-5 sm:px-10">
         <span className="text-lg font-semibold text-[var(--huis-donker)]">Mijn huisje</span>
         <nav className="flex items-center gap-4 text-sm">
-          <Link href="/login" className="text-gray-600 hover:text-[var(--huis-accent)]">
+          <ThemeToggle className="text-muted hover:bg-black/5" />
+          <Link href="/login" className="text-muted hover:text-[var(--huis-accent)]">
             Inloggen
           </Link>
           <Link
@@ -51,7 +53,7 @@ export default async function Home() {
           <h1 className="text-3xl font-semibold text-[var(--huis-donker)] sm:text-4xl">
             Houd overzicht tijdens de bouw of verbouwing van je huis
           </h1>
-          <p className="mt-4 text-gray-600">
+          <p className="mt-4 text-muted">
             Budget, gemaakte kosten, aankopen per kamer, schenkingen, spaardoelen, planning met
             vakmensen, bouwfoto&apos;s en inspiratie &mdash; allemaal op één plek. Gratis, en alleen
             zichtbaar voor jou.
@@ -65,7 +67,7 @@ export default async function Home() {
             </Link>
             <Link
               href="/login"
-              className="rounded-lg border border-gray-300 px-5 py-2.5 text-sm text-gray-700 hover:bg-white"
+              className="rounded-lg border border-border px-5 py-2.5 text-sm text-foreground hover:bg-surface"
             >
               Ik heb al een account
             </Link>
@@ -84,14 +86,14 @@ export default async function Home() {
       </section>
 
       <section className="mx-auto max-w-5xl px-6 pb-16 sm:px-10">
-        <h2 className="text-center text-sm font-semibold tracking-wide text-gray-400 uppercase">
+        <h2 className="text-center text-sm font-semibold tracking-wide text-muted uppercase">
           Alles wat je nodig hebt
         </h2>
         <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
           {FEATURE_GROEPEN.map((groep) => (
-            <div key={groep.titel} className="rounded-xl bg-white p-6 shadow-sm">
+            <div key={groep.titel} className="rounded-xl bg-surface p-6 shadow-sm">
               <h3 className="text-sm font-semibold text-[var(--huis-donker)]">{groep.titel}</h3>
-              <ul className="mt-3 flex flex-col gap-2 text-sm text-gray-600">
+              <ul className="mt-3 flex flex-col gap-2 text-sm text-muted">
                 {groep.items.map((item) => (
                   <li key={item} className="flex items-center gap-2">
                     <span className="h-1.5 w-1.5 rounded-full bg-[var(--huis-accent)]" />
@@ -103,7 +105,7 @@ export default async function Home() {
           ))}
         </div>
 
-        <div className="mt-10 flex flex-col items-center gap-3 rounded-xl bg-white p-8 text-center shadow-sm">
+        <div className="mt-10 flex flex-col items-center gap-3 rounded-xl bg-surface p-8 text-center shadow-sm">
           <p className="text-lg font-medium text-[var(--huis-donker)]">
             Begin vandaag nog, helemaal gratis.
           </p>
@@ -116,7 +118,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <footer className="border-t border-gray-100 px-6 py-6 text-center text-xs text-gray-400 sm:px-10">
+      <footer className="border-t border-border px-6 py-6 text-center text-xs text-muted sm:px-10">
         Mijn huisje
       </footer>
     </div>

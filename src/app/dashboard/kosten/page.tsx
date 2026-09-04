@@ -34,31 +34,31 @@ export default async function KostenPage({
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="text-2xl font-semibold">Gemaakte kosten</h1>
-        <p className="text-sm text-gray-500">Alle kosten rond de bouw en verbouwing van het huis.</p>
+        <p className="text-sm text-muted">Alle kosten rond de bouw en verbouwing van het huis.</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="rounded-xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Totaal (gepland + betaald)</p>
+        <div className="rounded-xl bg-surface p-5 shadow-sm">
+          <p className="text-sm text-muted">Totaal (gepland + betaald)</p>
           <p className="mt-1 text-2xl font-semibold text-[var(--huis-accent)]">
             {formatCurrency(totaal)}
           </p>
         </div>
-        <div className="rounded-xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Waarvan al betaald</p>
+        <div className="rounded-xl bg-surface p-5 shadow-sm">
+          <p className="text-sm text-muted">Waarvan al betaald</p>
           <p className="mt-1 text-2xl font-semibold text-[var(--huis-groen)]">
             {formatCurrency(betaald)}
           </p>
         </div>
       </div>
 
-      <div className="rounded-xl bg-white p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-medium text-gray-700">Nieuwe kostenpost</h2>
+      <div className="rounded-xl bg-surface p-5 shadow-sm">
+        <h2 className="mb-4 text-sm font-medium text-foreground">Nieuwe kostenpost</h2>
         <AddCostForm />
       </div>
 
       {rows.length === 0 ? (
-        <p className="rounded-xl bg-white p-4 text-sm text-gray-400 shadow-sm">
+        <p className="rounded-xl bg-surface p-4 text-sm text-muted shadow-sm">
           Nog geen kosten geregistreerd.
         </p>
       ) : (
@@ -66,21 +66,21 @@ export default async function KostenPage({
           {rows.map((r) => {
             if (r.id === editId) {
               return (
-                <div key={r.id} className="rounded-xl bg-gray-50 p-4 shadow-sm">
+                <div key={r.id} className="rounded-xl bg-black/5 p-4 shadow-sm">
                   <EditCostForm row={r} />
                 </div>
               );
             }
 
             return (
-              <div key={r.id} className="flex flex-col gap-2 rounded-xl bg-white p-4 shadow-sm">
+              <div key={r.id} className="flex flex-col gap-2 rounded-xl bg-surface p-4 shadow-sm">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="font-medium text-gray-800">{r.description || r.category}</p>
+                  <p className="font-medium text-foreground">{r.description || r.category}</p>
                   <span
                     className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
                       r.status === "betaald"
-                        ? "bg-green-50 text-[var(--huis-groen)]"
-                        : "bg-yellow-50 text-yellow-700"
+                        ? "bg-success/10 text-[var(--huis-groen)]"
+                        : "bg-yellow-500/10 text-yellow-600"
                     }`}
                   >
                     {r.status === "betaald" ? "Betaald" : "Gepland"}
@@ -89,7 +89,7 @@ export default async function KostenPage({
                 <p className="text-xl font-semibold text-[var(--huis-donker)]">
                   {formatCurrency(Number(r.amount))}
                 </p>
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-muted">
                   {r.category} · {formatDate(r.date)}
                   {receiptUrls.has(r.id) && (
                     <>
@@ -105,15 +105,15 @@ export default async function KostenPage({
                     </>
                   )}
                 </p>
-                <div className="mt-1 flex gap-3 border-t border-gray-50 pt-2">
+                <div className="mt-1 flex gap-3 border-t border-border pt-2">
                   <Link
                     href={`/dashboard/kosten?edit=${r.id}`}
-                    className="text-xs text-gray-400 hover:text-[var(--huis-accent)]"
+                    className="text-xs text-muted hover:text-[var(--huis-accent)]"
                   >
                     Bewerken
                   </Link>
                   <form action={deleteBuildCost.bind(null, r.id)}>
-                    <button type="submit" className="text-xs text-gray-400 hover:text-red-600">
+                    <button type="submit" className="text-xs text-muted hover:text-danger">
                       Verwijderen
                     </button>
                   </form>
