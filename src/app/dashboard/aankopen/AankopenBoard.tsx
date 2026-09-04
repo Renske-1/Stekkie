@@ -1,10 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { formatCurrency } from "@/lib/format";
 import { uploadFile } from "@/lib/supabase/upload";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import Button from "@/components/ui/Button";
+import EditDialog from "@/components/ui/EditDialog";
 import { deletePurchase, updatePurchase } from "./actions";
 
 const CATEGORIEEN = ["Algemeen", "Electronica", "Meubilair", "Accessoires", "Tuin", "Meerwerk"];
@@ -26,22 +30,22 @@ type PlanningTask = { id: string; name: string; status: string };
 
 export default function AankopenBoard({
   rows,
-  editId,
   planningTasks,
   receiptUrls,
 }: {
   rows: Purchase[];
-  editId: string | null;
   planningTasks: PlanningTask[];
   receiptUrls: Record<string, string>;
 }) {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [search, setSearch] = useState(searchParams.get("q") ?? "");
   const [filter, setFilter] = useState<"alles" | "nu" | "later">("alles");
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+
+  const editingRow = rows.find((r) => r.id === editingId) ?? null;
 
   async function handleEditSubmit(id: string, e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -56,9 +60,10 @@ export default function AankopenBoard({
       }
       formData.delete("receipt");
       await updatePurchase(id, formData);
-      router.push("/dashboard/aankopen");
+      setEditingId(null);
     } catch (err) {
       setEditError(err instanceof Error ? err.message : "Opslaan mislukt.");
+    } finally {
       setSavingEdit(false);
     }
   }
@@ -174,121 +179,6 @@ export default function AankopenBoard({
                   const plek = [row.floor, row.room].filter(Boolean).join(" · ");
                   const linkedTask = row.planning_task_id ? taskById.get(row.planning_task_id) : null;
 
-                  if (row.id === editId) {
-                    return (
-                      <div key={row.id} className="bg-black/5 p-4">
-                        <form
-                          onSubmit={(e) => handleEditSubmit(row.id, e)}
-                          className="grid grid-cols-1 gap-2 sm:grid-cols-3"
-                        >
-                          <input
-                            name="item"
-                            defaultValue={row.item}
-                            required
-                            className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm sm:col-span-3"
-                          />
-                          <input
-                            list="verdiepingen"
-                            name="floor"
-                            defaultValue={row.floor ?? ""}
-                            placeholder="Verdieping"
-                            className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-                          />
-                          <input
-                            name="room"
-                            defaultValue={row.room ?? ""}
-                            placeholder="Kamer"
-                            className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-                          />
-                          <select
-                            name="category"
-                            defaultValue={row.category}
-                            required
-                            className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-                          >
-                            {CATEGORIEEN.map((c) => (
-                              <option key={c} value={c}>
-                                {c}
-                              </option>
-                            ))}
-                          </select>
-                          <div className="flex flex-col gap-1">
-                            <label className="text-xs text-muted">Nu (€)</label>
-                            <input
-                              type="number"
-                              name="amount_now"
-                              step="0.01"
-                              min="0"
-                              defaultValue={row.amount_now}
-                              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-                            />
-                          </div>
-                          <div className="flex flex-col gap-1">
-                            <label className="text-xs text-muted">Al betaald (€)</label>
-                            <input
-                              type="number"
-                              name="paid_amount"
-                              step="0.01"
-                              min="0"
-                              defaultValue={row.paid_amount}
-                              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-                            />
-                          </div>
-                          <div className="flex flex-col gap-1">
-                            <label className="text-xs text-muted">Later (€)</label>
-                            <input
-                              type="number"
-                              name="amount_later"
-                              step="0.01"
-                              min="0"
-                              defaultValue={row.amount_later}
-                              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-                            />
-                          </div>
-                          <div className="flex flex-col gap-1 sm:col-span-2">
-                            <label className="text-xs text-muted">Gekoppelde klus</label>
-                            <select
-                              name="planning_task_id"
-                              defaultValue={row.planning_task_id ?? ""}
-                              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-                            >
-                              <option value="">Geen</option>
-                              {planningTasks.map((t) => (
-                                <option key={t.id} value={t.id}>
-                                  {t.name}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          <div className="flex flex-col gap-1">
-                            <label className="text-xs text-muted">
-                              {row.receipt_path ? "Vervang bonnetje" : "Bonnetje toevoegen"}
-                            </label>
-                            <input type="file" name="receipt" accept="image/*,.pdf" className="text-sm" />
-                          </div>
-                          {editError && (
-                            <p className="text-xs text-danger sm:col-span-3">{editError}</p>
-                          )}
-                          <div className="flex gap-2 sm:col-span-3">
-                            <button
-                              type="submit"
-                              disabled={savingEdit}
-                              className="rounded-lg bg-[var(--huis-accent)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-60"
-                            >
-                              {savingEdit ? "Bezig…" : "Opslaan"}
-                            </button>
-                            <Link
-                              href="/dashboard/aankopen"
-                              className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-muted hover:bg-black/5"
-                            >
-                              Annuleren
-                            </Link>
-                          </div>
-                        </form>
-                      </div>
-                    );
-                  }
-
                   return (
                     <div key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
                       <div className="min-w-0 flex-1">
@@ -343,12 +233,16 @@ export default function AankopenBoard({
                         )}
                       </div>
                       <div className="flex shrink-0 gap-3">
-                        <Link
-                          href={`/dashboard/aankopen?edit=${row.id}`}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditError(null);
+                            setEditingId(row.id);
+                          }}
                           className="text-xs text-muted hover:text-[var(--huis-accent)]"
                         >
                           Bewerken
-                        </Link>
+                        </button>
                         <form action={deletePurchase.bind(null, row.id)}>
                           <button type="submit" className="text-xs text-muted hover:text-danger">
                             Verwijderen
@@ -369,6 +263,58 @@ export default function AankopenBoard({
           Niets gevonden voor deze zoekopdracht/filter.
         </p>
       )}
+
+      <EditDialog open={editingRow !== null} onClose={() => setEditingId(null)} title="Aankoop bewerken">
+        {editingRow && (
+          <form
+            onSubmit={(e) => handleEditSubmit(editingRow.id, e)}
+            className="grid grid-cols-1 gap-4 sm:grid-cols-3"
+          >
+            <div className="sm:col-span-3">
+              <Input label="Wat" name="item" defaultValue={editingRow.item} required />
+            </div>
+            <Input label="Verdieping" list="verdiepingen" name="floor" defaultValue={editingRow.floor ?? ""} />
+            <Input label="Kamer" name="room" defaultValue={editingRow.room ?? ""} />
+            <Select label="Categorie" name="category" defaultValue={editingRow.category} required>
+              {CATEGORIEEN.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </Select>
+            <Input label="Nu (€)" type="number" name="amount_now" step="0.01" min="0" defaultValue={editingRow.amount_now} />
+            <Input
+              label="Al betaald (€)"
+              type="number"
+              name="paid_amount"
+              step="0.01"
+              min="0"
+              defaultValue={editingRow.paid_amount}
+            />
+            <Input label="Later (€)" type="number" name="amount_later" step="0.01" min="0" defaultValue={editingRow.amount_later} />
+            <div className="sm:col-span-2">
+              <Select label="Gekoppelde klus" name="planning_task_id" defaultValue={editingRow.planning_task_id ?? ""}>
+                <option value="">Geen</option>
+                {planningTasks.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-xs text-muted">
+                {editingRow.receipt_path ? "Vervang bonnetje" : "Bonnetje toevoegen"}
+              </label>
+              <input type="file" name="receipt" accept="image/*,.pdf" className="text-sm" />
+            </div>
+            {editError && <p className="text-xs text-danger sm:col-span-3">{editError}</p>}
+            <Button type="submit" disabled={savingEdit} className="sm:col-span-3 sm:w-fit">
+              {savingEdit ? "Bezig…" : "Opslaan"}
+            </Button>
+          </form>
+        )}
+      </EditDialog>
     </div>
   );
 }

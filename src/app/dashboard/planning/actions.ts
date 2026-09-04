@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export async function addTask(formData: FormData) {
@@ -39,7 +38,6 @@ export async function updateTask(id: string, formData: FormData) {
   if (error) throw new Error(error.message);
 
   revalidatePath("/dashboard/planning");
-  redirect("/dashboard/planning");
 }
 
 export async function updateTaskStatus(id: string, status: string) {

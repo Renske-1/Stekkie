@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { uploadFile } from "@/lib/supabase/upload";
 import Input from "@/components/ui/Input";
@@ -96,8 +94,7 @@ type BuildCost = {
   status: string;
 };
 
-export function EditCostForm({ row }: { row: BuildCost }) {
-  const router = useRouter();
+export function EditCostForm({ row, onSaved }: { row: BuildCost; onSaved: () => void }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -108,80 +105,40 @@ export function EditCostForm({ row }: { row: BuildCost }) {
     try {
       const formData = await withUploadedReceipt(e.currentTarget);
       await updateBuildCost(row.id, formData);
-      router.push("/dashboard/kosten");
+      onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+    } finally {
       setUploading(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-      <input
-        name="description"
-        defaultValue={row.description ?? ""}
-        placeholder="Omschrijving"
-        className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-      />
-      <div className="flex gap-2">
-        <input
-          type="date"
-          name="date"
-          defaultValue={row.date}
-          required
-          className="w-1/2 rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-        />
-        <input
-          type="number"
-          name="amount"
-          step="0.01"
-          min="0"
-          defaultValue={row.amount}
-          required
-          className="w-1/2 rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-        />
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <Input label="Omschrijving" name="description" defaultValue={row.description ?? ""} />
+      <div className="grid grid-cols-2 gap-4">
+        <Input label="Datum" type="date" name="date" defaultValue={row.date} required />
+        <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" defaultValue={row.amount} required />
       </div>
-      <select
-        name="category"
-        defaultValue={row.category}
-        required
-        className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-      >
+      <Select label="Categorie" name="category" defaultValue={row.category} required>
         {CATEGORIEEN.map((c) => (
           <option key={c} value={c}>
             {c}
           </option>
         ))}
-      </select>
-      <select
-        name="status"
-        defaultValue={row.status}
-        required
-        className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-      >
+      </Select>
+      <Select label="Status" name="status" defaultValue={row.status} required>
         <option value="betaald">Betaald</option>
         <option value="gepland">Gepland</option>
-      </select>
+      </Select>
       <div className="flex flex-col gap-1">
         <label className="text-xs text-muted">Nieuw bonnetje / factuur (optioneel, vervangt huidige)</label>
         <input type="file" name="receipt" accept="image/*,.pdf" className="text-sm" />
       </div>
       {error && <p className="text-xs text-danger">{error}</p>}
-      <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={uploading}
-          className="rounded-lg bg-[var(--huis-accent)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-60"
-        >
-          {uploading ? "Bezig…" : "Opslaan"}
-        </button>
-        <Link
-          href="/dashboard/kosten"
-          className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-muted hover:bg-black/5"
-        >
-          Annuleren
-        </Link>
-      </div>
+      <Button type="submit" disabled={uploading} className="w-fit">
+        {uploading ? "Bezig…" : "Opslaan"}
+      </Button>
     </form>
   );
 }

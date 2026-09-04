@@ -4,12 +4,7 @@ import { getReceiptUrl } from "./actions";
 import AankopenBoard from "./AankopenBoard";
 import AddPurchaseForm from "./AddPurchaseForm";
 
-export default async function AankopenPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ edit?: string }>;
-}) {
-  const { edit: editId } = await searchParams;
+export default async function AankopenPage() {
   const supabase = await createClient();
   const [{ data: purchases }, { data: tasks }] = await Promise.all([
     supabase.from("purchases").select("*").order("created_at", { ascending: true }),
@@ -72,12 +67,7 @@ export default async function AankopenPage({
         <AddPurchaseForm planningTasks={planningTasks} />
       </div>
 
-      <AankopenBoard
-        rows={rows}
-        editId={editId ?? null}
-        planningTasks={planningTasks}
-        receiptUrls={receiptUrls}
-      />
+      <AankopenBoard rows={rows} planningTasks={planningTasks} receiptUrls={receiptUrls} />
     </div>
   );
 }

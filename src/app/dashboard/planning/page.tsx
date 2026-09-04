@@ -11,12 +11,7 @@ const STATUSSEN = [
   { value: "klaar", label: "Klaar" },
 ];
 
-export default async function PlanningPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ edit?: string }>;
-}) {
-  const { edit: editId } = await searchParams;
+export default async function PlanningPage() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("planning_tasks")
@@ -56,7 +51,7 @@ export default async function PlanningPage({
         </form>
       </div>
 
-      <PlanningBoard tasks={tasks} editId={editId ?? null} />
+      <PlanningBoard tasks={tasks} />
     </div>
   );
 }
