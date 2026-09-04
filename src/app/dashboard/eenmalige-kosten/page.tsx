@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/format";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import Button from "@/components/ui/Button";
 import { addOneTimeCost, deleteOneTimeCost, updateOneTimeCost } from "./actions";
 
 export default async function EenmaligeKostenPage({
@@ -45,39 +48,21 @@ export default async function EenmaligeKostenPage({
 
       <div className="rounded-xl bg-surface p-5 shadow-sm">
         <h2 className="mb-4 text-sm font-medium text-foreground">Nieuwe post</h2>
-        <form action={addOneTimeCost} className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end">
-          <div className="flex flex-col gap-1 sm:col-span-2">
-            <label className="text-xs text-muted">Omschrijving</label>
-            <input name="description" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
+        <form action={addOneTimeCost} className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end">
+          <div className="sm:col-span-2">
+            <Input label="Omschrijving" name="description" required />
           </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Bedrag (€)</label>
-            <input
-              type="number"
-              name="amount"
-              step="0.01"
-              min="0"
-              required
-              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-            />
+          <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" required />
+          <Select label="Status" name="status" required>
+            <option value="open">Open</option>
+            <option value="betaald">Betaald</option>
+          </Select>
+          <div className="sm:col-span-3">
+            <Input label="Betaald door" name="paid_by" />
           </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Status</label>
-            <select name="status" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm">
-              <option value="open">Open</option>
-              <option value="betaald">Betaald</option>
-            </select>
-          </div>
-          <div className="flex flex-col gap-1 sm:col-span-3">
-            <label className="text-xs text-muted">Betaald door</label>
-            <input name="paid_by" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
-          </div>
-          <button
-            type="submit"
-            className="rounded-lg bg-[var(--huis-accent)] px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 sm:w-fit"
-          >
+          <Button type="submit" className="sm:w-fit">
             Toevoegen
-          </button>
+          </Button>
         </form>
       </div>
 

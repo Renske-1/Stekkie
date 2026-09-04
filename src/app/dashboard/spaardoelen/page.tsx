@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, monthYearShort } from "@/lib/format";
+import Input from "@/components/ui/Input";
+import Button from "@/components/ui/Button";
 import { addSavingsGoal, deleteSavingsGoal, updateSavingsGoal } from "./actions";
 
 type SavingsGoal = {
@@ -80,44 +82,20 @@ export default async function SpaardoelenPage({
 
       <div className="rounded-xl bg-surface p-5 shadow-sm">
         <h2 className="mb-4 text-sm font-medium text-foreground">Nieuwe maand</h2>
-        <form action={addSavingsGoal} className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end">
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Maand</label>
-            <input
-              type="month"
-              name="month"
-              required
-              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Doel per maand (€)</label>
-            <input
-              type="number"
-              name="monthly_goal"
-              step="0.01"
-              min="0"
-              required
-              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-            />
-          </div>
-          <div className="flex flex-col gap-1 sm:col-span-2">
-            <label className="text-xs text-muted">
-              Beginsaldo (alleen invullen bij de allereerste maand)
-            </label>
-            <input
+        <form action={addSavingsGoal} className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end">
+          <Input label="Maand" type="month" name="month" required />
+          <Input label="Doel per maand (€)" type="number" name="monthly_goal" step="0.01" min="0" required />
+          <div className="sm:col-span-2">
+            <Input
+              label="Beginsaldo (alleen invullen bij de allereerste maand)"
               type="number"
               name="start_balance"
               step="0.01"
-              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
             />
           </div>
-          <button
-            type="submit"
-            className="rounded-lg bg-[var(--huis-accent)] px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 sm:col-span-4 sm:w-fit"
-          >
+          <Button type="submit" className="sm:col-span-4 sm:w-fit">
             Toevoegen
-          </button>
+          </Button>
         </form>
       </div>
 

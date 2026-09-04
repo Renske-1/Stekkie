@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { uploadFile } from "@/lib/supabase/upload";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import Button from "@/components/ui/Button";
 import { addInspiration } from "./actions";
 
 function detectPlatform(url: string): "tiktok" | "instagram" | "anders" {
@@ -45,56 +48,39 @@ export default function AddInspirationForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end">
-      <div className="flex flex-col gap-1 sm:col-span-2">
-        <label className="text-xs text-muted">Link (TikTok / Instagram)</label>
-        <input
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end">
+      <div className="sm:col-span-2">
+        <Input
+          label="Link (TikTok / Instagram)"
           type="url"
           name="url"
           required
           placeholder="https://..."
           onChange={(e) => setPlatform(detectPlatform(e.target.value))}
-          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
         />
       </div>
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-muted">Platform</label>
-        <select
-          name="platform"
-          value={platform}
-          onChange={(e) => setPlatform(e.target.value as typeof platform)}
-          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-        >
-          <option value="tiktok">TikTok</option>
-          <option value="instagram">Instagram</option>
-          <option value="anders">Anders</option>
-        </select>
-      </div>
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-muted">Categorie (optioneel)</label>
-        <input
-          list="inspiratiecategorieen"
-          name="category"
-          placeholder="bv. Keuken"
-          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-        />
-      </div>
-      <div className="flex flex-col gap-1 sm:col-span-2">
-        <label className="text-xs text-muted">Notitie (optioneel)</label>
-        <input name="note" placeholder="Waarom vind je dit leuk?" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
+      <Select
+        label="Platform"
+        name="platform"
+        value={platform}
+        onChange={(e) => setPlatform(e.target.value as typeof platform)}
+      >
+        <option value="tiktok">TikTok</option>
+        <option value="instagram">Instagram</option>
+        <option value="anders">Anders</option>
+      </Select>
+      <Input label="Categorie (optioneel)" list="inspiratiecategorieen" name="category" placeholder="bv. Keuken" />
+      <div className="sm:col-span-2">
+        <Input label="Notitie (optioneel)" name="note" placeholder="Waarom vind je dit leuk?" />
       </div>
       <div className="flex flex-col gap-1 sm:col-span-2">
         <label className="text-xs text-muted">Screenshot (optioneel)</label>
         <input type="file" name="screenshot" accept="image/*" className="text-sm" />
       </div>
       {error && <p className="text-xs text-danger sm:col-span-4">{error}</p>}
-      <button
-        type="submit"
-        disabled={uploading}
-        className="rounded-lg bg-[var(--huis-accent)] px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60 sm:col-span-4 sm:w-fit"
-      >
+      <Button type="submit" disabled={uploading} className="sm:col-span-4 sm:w-fit">
         {uploading ? "Opslaan…" : "Opslaan"}
-      </button>
+      </Button>
     </form>
   );
 }

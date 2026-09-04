@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { uploadFile } from "@/lib/supabase/upload";
+import Button from "@/components/ui/Button";
 import { addDocument } from "./actions";
 
 export default function UploadForm() {
@@ -37,13 +38,9 @@ export default function UploadForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
       <input type="file" name="file" required className="text-sm" />
-      <button
-        type="submit"
-        disabled={uploading}
-        className="rounded-lg bg-[var(--huis-accent)] px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60 sm:w-fit"
-      >
+      <Button type="submit" disabled={uploading} className="sm:w-fit">
         {uploading ? "Uploaden…" : "Uploaden"}
-      </button>
+      </Button>
       {error && <p className="text-xs text-danger">{error}</p>}
     </form>
   );

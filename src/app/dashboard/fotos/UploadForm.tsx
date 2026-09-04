@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { uploadFile } from "@/lib/supabase/upload";
+import Input from "@/components/ui/Input";
+import Button from "@/components/ui/Button";
 import { addPhoto } from "./actions";
 
 export default function UploadForm() {
@@ -38,36 +40,18 @@ export default function UploadForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end">
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end">
       <div className="flex flex-col gap-1 sm:col-span-2">
         <label className="text-xs text-muted">Foto&apos;s / pdf&apos;s</label>
         <input type="file" name="photos" accept="image/*,.pdf" multiple required className="text-sm" />
       </div>
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-muted">Map (optioneel)</label>
-        <input
-          list="fotomappen"
-          name="folder"
-          placeholder="bv. Tekeningen"
-          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-        />
-      </div>
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-muted">Datum</label>
-        <input type="date" name="taken_on" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
-      </div>
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-muted">Bijschrift</label>
-        <input name="caption" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
-      </div>
+      <Input label="Map (optioneel)" list="fotomappen" name="folder" placeholder="bv. Tekeningen" />
+      <Input label="Datum" type="date" name="taken_on" />
+      <Input label="Bijschrift" name="caption" />
       {error && <p className="text-xs text-danger sm:col-span-4">{error}</p>}
-      <button
-        type="submit"
-        disabled={uploading}
-        className="rounded-lg bg-[var(--huis-accent)] px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60 sm:col-span-4 sm:w-fit"
-      >
+      <Button type="submit" disabled={uploading} className="sm:col-span-4 sm:w-fit">
         {uploading ? "Uploaden…" : "Uploaden"}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, formatDate } from "@/lib/format";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import Button from "@/components/ui/Button";
 import { addGift, deleteGift, updateGift } from "./actions";
 
 export default async function SchenkingenPage({
@@ -45,45 +48,23 @@ export default async function SchenkingenPage({
 
       <div className="rounded-xl bg-surface p-5 shadow-sm">
         <h2 className="mb-4 text-sm font-medium text-foreground">Nieuwe schenking</h2>
-        <form action={addGift} className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end">
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Datum</label>
-            <input
-              type="date"
-              name="date"
-              defaultValue={new Date().toISOString().slice(0, 10)}
-              required
-              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Bedrag (€)</label>
-            <input
-              type="number"
-              name="amount"
-              step="0.01"
-              min="0"
-              required
-              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Status</label>
-            <select name="status" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm">
-              <option value="open">Open</option>
-              <option value="ontvangen">Ontvangen</option>
-            </select>
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Geregeld door</label>
-            <input name="arranged_by" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
-          </div>
-          <button
-            type="submit"
-            className="rounded-lg bg-[var(--huis-accent)] px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 sm:col-span-4 sm:w-fit"
-          >
+        <form action={addGift} className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end">
+          <Input
+            label="Datum"
+            type="date"
+            name="date"
+            defaultValue={new Date().toISOString().slice(0, 10)}
+            required
+          />
+          <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" required />
+          <Select label="Status" name="status" required>
+            <option value="open">Open</option>
+            <option value="ontvangen">Ontvangen</option>
+          </Select>
+          <Input label="Geregeld door" name="arranged_by" />
+          <Button type="submit" className="sm:col-span-4 sm:w-fit">
             Toevoegen
-          </button>
+          </Button>
         </form>
       </div>
 

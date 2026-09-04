@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { uploadFile } from "@/lib/supabase/upload";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import Button from "@/components/ui/Button";
 import { addBuildCost, updateBuildCost } from "./actions";
 
 const CATEGORIEEN = [
@@ -49,61 +52,37 @@ export function AddCostForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-muted">Datum</label>
-        <input
-          type="date"
-          name="date"
-          defaultValue={new Date().toISOString().slice(0, 10)}
-          required
-          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-        />
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <Input
+        label="Datum"
+        type="date"
+        name="date"
+        defaultValue={new Date().toISOString().slice(0, 10)}
+        required
+      />
+      <Select label="Categorie" name="category" required>
+        {CATEGORIEEN.map((c) => (
+          <option key={c} value={c}>
+            {c}
+          </option>
+        ))}
+      </Select>
+      <Select label="Status" name="status" required>
+        <option value="betaald">Betaald</option>
+        <option value="gepland">Gepland</option>
+      </Select>
+      <div className="sm:col-span-2">
+        <Input label="Omschrijving" name="description" />
       </div>
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-muted">Categorie</label>
-        <select name="category" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm">
-          {CATEGORIEEN.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-muted">Status</label>
-        <select name="status" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm">
-          <option value="betaald">Betaald</option>
-          <option value="gepland">Gepland</option>
-        </select>
-      </div>
-      <div className="flex flex-col gap-1 sm:col-span-2">
-        <label className="text-xs text-muted">Omschrijving</label>
-        <input name="description" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
-      </div>
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-muted">Bedrag (€)</label>
-        <input
-          type="number"
-          name="amount"
-          step="0.01"
-          min="0"
-          required
-          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-        />
-      </div>
+      <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" required />
       <div className="flex flex-col gap-1 sm:col-span-3">
         <label className="text-xs text-muted">Bonnetje / factuur (optioneel)</label>
         <input type="file" name="receipt" accept="image/*,.pdf" className="text-sm" />
       </div>
       {error && <p className="text-xs text-danger sm:col-span-3">{error}</p>}
-      <button
-        type="submit"
-        disabled={uploading}
-        className="rounded-lg bg-[var(--huis-accent)] px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60 sm:col-span-3 sm:w-fit"
-      >
+      <Button type="submit" disabled={uploading} className="sm:col-span-3 sm:w-fit">
         {uploading ? "Bezig…" : "Toevoegen"}
-      </button>
+      </Button>
     </form>
   );
 }

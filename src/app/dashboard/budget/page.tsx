@@ -8,6 +8,9 @@ import {
   monthlyAmount,
 } from "@/lib/budget";
 import Link from "next/link";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import Button from "@/components/ui/Button";
 import { addBudgetItem, deleteBudgetItem, updateBudgetItem } from "./actions";
 
 type BudgetItem = {
@@ -88,48 +91,28 @@ export default async function BudgetPage({
 
       <div className="rounded-xl bg-surface p-5 shadow-sm">
         <h2 className="mb-4 text-sm font-medium text-foreground">Nieuwe post toevoegen</h2>
-        <form action={addBudgetItem} className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Categorie</label>
-            <select name="section" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm">
-              {BUDGET_SECTIONS.map((s) => (
-                <option key={s} value={s}>
-                  {BUDGET_SECTION_LABEL[s]}
-                </option>
-              ))}
-            </select>
+        <form action={addBudgetItem} className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+          <Select label="Categorie" name="section" required>
+            {BUDGET_SECTIONS.map((s) => (
+              <option key={s} value={s}>
+                {BUDGET_SECTION_LABEL[s]}
+              </option>
+            ))}
+          </Select>
+          <div className="sm:col-span-2">
+            <Input label="Naam" name="name" required />
           </div>
-          <div className="flex flex-col gap-1 sm:col-span-2">
-            <label className="text-xs text-muted">Naam</label>
-            <input name="name" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Bedrag (€)</label>
-            <input
-              type="number"
-              name="amount"
-              step="0.01"
-              min="0"
-              required
-              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Frequentie</label>
-            <select name="frequency" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm">
-              {Object.entries(FREQUENTIE_LABEL).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            type="submit"
-            className="rounded-lg bg-[var(--huis-accent)] px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 sm:w-fit"
-          >
+          <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" required />
+          <Select label="Frequentie" name="frequency" required>
+            {Object.entries(FREQUENTIE_LABEL).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
+          <Button type="submit" className="sm:w-fit">
             Toevoegen
-          </button>
+          </Button>
         </form>
       </div>
 
