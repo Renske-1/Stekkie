@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export async function addInspiration(formData: FormData) {
@@ -42,7 +41,6 @@ export async function updateInspiration(id: string, formData: FormData) {
   if (error) throw new Error(error.message);
 
   revalidatePath("/dashboard/inspiratie");
-  redirect("/dashboard/inspiratie");
 }
 
 export async function deleteInspiration(id: string, imagePath: string | null) {

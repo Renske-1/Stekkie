@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export async function addPhoto(formData: FormData) {
@@ -37,7 +36,6 @@ export async function updatePhoto(id: string, formData: FormData) {
   if (error) throw new Error(error.message);
 
   revalidatePath("/dashboard/fotos");
-  redirect("/dashboard/fotos");
 }
 
 export async function deletePhoto(id: string, storagePath: string) {

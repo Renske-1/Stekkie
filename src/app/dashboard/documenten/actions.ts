@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export async function addDocument(formData: FormData) {
@@ -28,7 +27,6 @@ export async function updateDocument(id: string, formData: FormData) {
   if (error) throw new Error(error.message);
 
   revalidatePath("/dashboard/documenten");
-  redirect("/dashboard/documenten");
 }
 
 export async function deleteDocument(id: string, storagePath: string) {
