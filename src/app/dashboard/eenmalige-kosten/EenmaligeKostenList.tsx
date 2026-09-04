@@ -40,6 +40,7 @@ export default function EenmaligeKostenList({ rows }: { rows: OneTimeCost[] }) {
 
   return (
     <div className="rounded-xl bg-surface shadow-sm">
+      <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border text-left text-muted">
@@ -95,6 +96,7 @@ export default function EenmaligeKostenList({ rows }: { rows: OneTimeCost[] }) {
           ))}
         </tbody>
       </table>
+      </div>
 
       <EditDialog open={editingRow !== null} onClose={() => setEditingId(null)} title="Kostenpost bewerken">
         {editingRow && (

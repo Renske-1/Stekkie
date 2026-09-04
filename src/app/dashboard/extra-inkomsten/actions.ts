@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export async function addIncome(formData: FormData) {
@@ -39,7 +38,6 @@ export async function updateIncome(id: string, formData: FormData) {
   if (error) throw new Error(error.message);
 
   revalidatePath("/dashboard/extra-inkomsten");
-  redirect("/dashboard/extra-inkomsten");
 }
 
 export async function deleteIncome(id: string) {

@@ -39,6 +39,7 @@ export default function DocumentenList({ rows }: { rows: DocumentRow[] }) {
 
   return (
     <div className="rounded-xl bg-surface shadow-sm">
+      <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border text-left text-muted">
@@ -89,6 +90,7 @@ export default function DocumentenList({ rows }: { rows: DocumentRow[] }) {
           ))}
         </tbody>
       </table>
+      </div>
 
       <EditDialog open={editingRow !== null} onClose={() => setEditingId(null)} title="Bestand bewerken">
         {editingRow && (

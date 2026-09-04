@@ -72,6 +72,7 @@ export default function BudgetList({ items }: { items: BudgetItem[] }) {
             {sectionItems.length === 0 ? (
               <p className="px-5 py-4 text-sm text-muted">Nog geen posten.</p>
             ) : (
+              <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <tbody>
                   {sectionItems.map((item) => (
@@ -106,6 +107,7 @@ export default function BudgetList({ items }: { items: BudgetItem[] }) {
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
           </div>
         );
