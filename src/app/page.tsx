@@ -1,5 +1,25 @@
+import Image from "next/image";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+
+const FEATURE_GROEPEN = [
+  {
+    titel: "Financieel",
+    items: [
+      "Vast budget",
+      "Kantineloon",
+      "Gemaakte kosten",
+      "Eenmalige kosten",
+      "Schenkingen",
+      "Spaardoelen",
+    ],
+  },
+  {
+    titel: "Huis",
+    items: ["Planning", "Aankopen", "Bouwfoto's", "Documenten", "Inspiratie"],
+  },
+];
 
 export default async function Home() {
   const supabase = await createClient();
@@ -7,5 +27,98 @@ export default async function Home() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  redirect(user ? "/dashboard" : "/login");
+  if (user) redirect("/dashboard");
+
+  return (
+    <div className="min-h-screen bg-[var(--background)]">
+      <header className="flex items-center justify-between px-6 py-5 sm:px-10">
+        <span className="text-lg font-semibold text-[var(--huis-donker)]">Mijn huisje</span>
+        <nav className="flex items-center gap-4 text-sm">
+          <Link href="/login" className="text-gray-600 hover:text-[var(--huis-accent)]">
+            Inloggen
+          </Link>
+          <Link
+            href="/signup"
+            className="rounded-lg bg-[var(--huis-accent)] px-4 py-2 font-medium text-white transition hover:opacity-90"
+          >
+            Gratis account maken
+          </Link>
+        </nav>
+      </header>
+
+      <section className="mx-auto grid max-w-5xl grid-cols-1 items-center gap-8 px-6 py-10 sm:px-10 sm:py-16 md:grid-cols-2">
+        <div>
+          <h1 className="text-3xl font-semibold text-[var(--huis-donker)] sm:text-4xl">
+            Houd overzicht tijdens de bouw of verbouwing van je huis
+          </h1>
+          <p className="mt-4 text-gray-600">
+            Budget, gemaakte kosten, aankopen per kamer, schenkingen, spaardoelen, planning met
+            vakmensen, bouwfoto&apos;s en inspiratie &mdash; allemaal op één plek. Gratis, en alleen
+            zichtbaar voor jou.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link
+              href="/signup"
+              className="rounded-lg bg-[var(--huis-accent)] px-5 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
+            >
+              Gratis account maken
+            </Link>
+            <Link
+              href="/login"
+              className="rounded-lg border border-gray-300 px-5 py-2.5 text-sm text-gray-700 hover:bg-white"
+            >
+              Ik heb al een account
+            </Link>
+          </div>
+        </div>
+        <div className="relative h-56 overflow-hidden rounded-2xl shadow-sm sm:h-72">
+          <Image
+            src="/huis-impressie.jpg"
+            alt="Impressie van een huis"
+            fill
+            priority
+            className="object-cover"
+            sizes="(max-width: 768px) 100vw, 500px"
+          />
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-5xl px-6 pb-16 sm:px-10">
+        <h2 className="text-center text-sm font-semibold tracking-wide text-gray-400 uppercase">
+          Alles wat je nodig hebt
+        </h2>
+        <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
+          {FEATURE_GROEPEN.map((groep) => (
+            <div key={groep.titel} className="rounded-xl bg-white p-6 shadow-sm">
+              <h3 className="text-sm font-semibold text-[var(--huis-donker)]">{groep.titel}</h3>
+              <ul className="mt-3 flex flex-col gap-2 text-sm text-gray-600">
+                {groep.items.map((item) => (
+                  <li key={item} className="flex items-center gap-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--huis-accent)]" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-10 flex flex-col items-center gap-3 rounded-xl bg-white p-8 text-center shadow-sm">
+          <p className="text-lg font-medium text-[var(--huis-donker)]">
+            Begin vandaag nog, helemaal gratis.
+          </p>
+          <Link
+            href="/signup"
+            className="rounded-lg bg-[var(--huis-accent)] px-5 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
+          >
+            Gratis account maken
+          </Link>
+        </div>
+      </section>
+
+      <footer className="border-t border-gray-100 px-6 py-6 text-center text-xs text-gray-400 sm:px-10">
+        Mijn huisje
+      </footer>
+    </div>
+  );
 }

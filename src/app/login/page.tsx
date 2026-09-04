@@ -1,7 +1,22 @@
 "use client";
 
-import { useActionState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useActionState } from "react";
 import { login } from "@/app/actions/auth";
+
+function ConfirmFailedNotice() {
+  const searchParams = useSearchParams();
+  const confirmFailed = searchParams.get("error") === "confirm_failed";
+
+  if (!confirmFailed) return null;
+
+  return (
+    <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
+      Deze link is ongeldig of verlopen. Vraag eventueel een nieuwe aan.
+    </p>
+  );
+}
 
 export default function LoginPage() {
   const [state, formAction, pending] = useActionState(login, undefined);
@@ -11,6 +26,10 @@ export default function LoginPage() {
       <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-xl">
         <h1 className="text-xl font-semibold text-[var(--huis-donker)]">Mijn huisje</h1>
         <p className="mt-1 mb-6 text-sm text-gray-500">Log in om verder te gaan.</p>
+
+        <Suspense fallback={null}>
+          <ConfirmFailedNotice />
+        </Suspense>
 
         <form action={formAction} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
@@ -28,9 +47,17 @@ export default function LoginPage() {
           </div>
 
           <div className="flex flex-col gap-1">
-            <label htmlFor="password" className="text-sm font-medium text-gray-700">
-              Wachtwoord
-            </label>
+            <div className="flex items-center justify-between">
+              <label htmlFor="password" className="text-sm font-medium text-gray-700">
+                Wachtwoord
+              </label>
+              <Link
+                href="/forgot-wachtwoord"
+                className="text-xs text-gray-400 hover:text-[var(--huis-accent)]"
+              >
+                Wachtwoord vergeten?
+              </Link>
+            </div>
             <input
               id="password"
               name="password"
@@ -51,6 +78,13 @@ export default function LoginPage() {
             {pending ? "Bezig..." : "Inloggen"}
           </button>
         </form>
+
+        <p className="mt-6 text-center text-sm text-gray-500">
+          Nog geen account?{" "}
+          <Link href="/signup" className="font-medium text-[var(--huis-accent)] hover:underline">
+            Registreren
+          </Link>
+        </p>
       </div>
     </div>
   );

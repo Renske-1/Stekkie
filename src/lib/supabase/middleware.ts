@@ -35,7 +35,8 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (user && pathname === "/login") {
+  const guestOnlyPaths = ["/login", "/signup", "/forgot-wachtwoord"];
+  if (user && guestOnlyPaths.includes(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     return NextResponse.redirect(url);
