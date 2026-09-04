@@ -37,9 +37,9 @@ function toISODate(year: number, month: number, day: number) {
 }
 
 const STATUS_STYLE: Record<string, string> = {
-  gepland: "bg-gray-100 text-gray-600",
-  bezig: "bg-orange-50 text-[var(--huis-accent)]",
-  klaar: "bg-green-50 text-[var(--huis-groen)]",
+  gepland: "bg-black/10 text-muted",
+  bezig: "bg-accent/10 text-[var(--huis-accent)]",
+  klaar: "bg-success/10 text-[var(--huis-groen)]",
 };
 
 export default function PlanningCalendar({ tasks }: { tasks: Task[] }) {
@@ -77,28 +77,28 @@ export default function PlanningCalendar({ tasks }: { tasks: Task[] }) {
   const todayIso = today.toISOString().slice(0, 10);
 
   return (
-    <div className="rounded-xl bg-white p-4 shadow-sm sm:p-5">
+    <div className="rounded-xl bg-surface p-4 shadow-sm sm:p-5">
       <div className="mb-4 flex items-center justify-between">
         <button
           type="button"
           onClick={() => shift(-1)}
-          className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50"
+          className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-black/5"
         >
           ← Vorige
         </button>
-        <h3 className="text-sm font-medium text-gray-700 capitalize">
+        <h3 className="text-sm font-medium text-foreground capitalize">
           {MAAND_NAMEN[month]} {year}
         </h3>
         <button
           type="button"
           onClick={() => shift(1)}
-          className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50"
+          className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-black/5"
         >
           Volgende →
         </button>
       </div>
 
-      <div className="mb-1 grid grid-cols-7 gap-1 text-center text-xs text-gray-400">
+      <div className="mb-1 grid grid-cols-7 gap-1 text-center text-xs text-muted">
         {WEEKDAGEN.map((w) => (
           <div key={w}>{w}</div>
         ))}
@@ -114,12 +114,12 @@ export default function PlanningCalendar({ tasks }: { tasks: Task[] }) {
             <div
               key={i}
               className={`min-h-16 rounded-lg border p-1 sm:min-h-24 ${
-                isToday ? "border-[var(--huis-accent)]" : "border-gray-100"
+                isToday ? "border-[var(--huis-accent)]" : "border-border"
               }`}
             >
               <p
                 className={`text-xs ${
-                  isToday ? "font-semibold text-[var(--huis-accent)]" : "text-gray-400"
+                  isToday ? "font-semibold text-[var(--huis-accent)]" : "text-muted"
                 }`}
               >
                 {day}

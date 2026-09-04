@@ -55,14 +55,14 @@ export default function PlanningBoard({ tasks, editId }: { tasks: Task[]; editId
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex gap-1 self-start rounded-lg bg-white p-1 shadow-sm">
+      <div className="flex gap-1 self-start rounded-lg bg-surface p-1 shadow-sm">
         {(["bord", "agenda"] as const).map((v) => (
           <button
             key={v}
             type="button"
             onClick={() => setView(v)}
             className={`rounded-md px-3 py-1 text-sm capitalize transition ${
-              view === v ? "bg-[var(--huis-accent)] text-white" : "text-gray-500 hover:bg-gray-50"
+              view === v ? "bg-[var(--huis-accent)] text-white" : "text-muted hover:bg-black/5"
             }`}
           >
             {v}
@@ -86,38 +86,38 @@ export default function PlanningBoard({ tasks, editId }: { tasks: Task[]; editId
             onDragLeave={() => setDragOverStatus(null)}
             onDrop={(e) => handleDrop(status.value, e)}
             className={`flex flex-col gap-3 rounded-xl p-2 transition ${
-              dragOverStatus === status.value ? "bg-orange-50 ring-2 ring-[var(--huis-accent)]" : ""
+              dragOverStatus === status.value ? "bg-accent/10 ring-2 ring-[var(--huis-accent)]" : ""
             }`}
           >
-            <h3 className="text-sm font-medium text-gray-700">
-              {status.label} <span className="text-gray-400">({items.length})</span>
+            <h3 className="text-sm font-medium text-foreground">
+              {status.label} <span className="text-muted">({items.length})</span>
             </h3>
             {items.length === 0 && (
-              <p className="rounded-xl bg-white p-4 text-sm text-gray-400 shadow-sm">
+              <p className="rounded-xl bg-surface p-4 text-sm text-muted shadow-sm">
                 {dragOverStatus === status.value ? "Zet hier neer" : "Geen klussen."}
               </p>
             )}
             {items.map((t) =>
               t.id === editId ? (
-                <div key={t.id} className="rounded-xl bg-gray-50 p-4 shadow-sm">
+                <div key={t.id} className="rounded-xl bg-black/5 p-4 shadow-sm">
                   <form action={updateTask.bind(null, t.id)} className="flex flex-col gap-2">
                     <input
                       name="name"
                       defaultValue={t.name}
                       required
-                      className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                      className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
                     />
                     <input
                       name="contractor"
                       defaultValue={t.contractor ?? ""}
                       placeholder="Vakman / bedrijf"
-                      className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                      className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
                     />
                     <select
                       name="status"
                       defaultValue={t.status}
                       required
-                      className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                      className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
                     >
                       {STATUSSEN.map((s) => (
                         <option key={s.value} value={s.value}>
@@ -130,20 +130,20 @@ export default function PlanningBoard({ tasks, editId }: { tasks: Task[]; editId
                         type="date"
                         name="start_date"
                         defaultValue={t.start_date ?? ""}
-                        className="w-1/2 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                        className="w-1/2 rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
                       />
                       <input
                         type="date"
                         name="end_date"
                         defaultValue={t.end_date ?? ""}
-                        className="w-1/2 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                        className="w-1/2 rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
                       />
                     </div>
                     <input
                       name="notes"
                       defaultValue={t.notes ?? ""}
                       placeholder="Notities"
-                      className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                      className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
                     />
                     <div className="flex gap-2">
                       <button
@@ -154,7 +154,7 @@ export default function PlanningBoard({ tasks, editId }: { tasks: Task[]; editId
                       </button>
                       <Link
                         href="/dashboard/planning"
-                        className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-50"
+                        className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-muted hover:bg-black/5"
                       >
                         Annuleren
                       </Link>
@@ -171,23 +171,23 @@ export default function PlanningBoard({ tasks, editId }: { tasks: Task[]; editId
                     setDraggingId(t.id);
                   }}
                   onDragEnd={() => setDraggingId(null)}
-                  className={`cursor-grab rounded-xl bg-white p-4 shadow-sm active:cursor-grabbing ${
+                  className={`cursor-grab rounded-xl bg-surface p-4 shadow-sm active:cursor-grabbing ${
                     draggingId === t.id ? "opacity-40" : ""
                   }`}
                 >
-                  <p className="font-medium text-gray-800">{t.name}</p>
-                  {t.contractor && <p className="text-sm text-gray-500">{t.contractor}</p>}
-                  {periode(t) && <p className="mt-1 text-xs text-gray-400">{periode(t)}</p>}
-                  {t.notes && <p className="mt-2 text-sm text-gray-600">{t.notes}</p>}
+                  <p className="font-medium text-foreground">{t.name}</p>
+                  {t.contractor && <p className="text-sm text-muted">{t.contractor}</p>}
+                  {periode(t) && <p className="mt-1 text-xs text-muted">{periode(t)}</p>}
+                  {t.notes && <p className="mt-2 text-sm text-muted">{t.notes}</p>}
                   <div className="mt-3 flex gap-3">
                     <Link
                       href={`/dashboard/planning?edit=${t.id}`}
-                      className="text-xs text-gray-400 hover:text-[var(--huis-accent)]"
+                      className="text-xs text-muted hover:text-[var(--huis-accent)]"
                     >
                       Bewerken
                     </Link>
                     <form action={deleteTask.bind(null, t.id)}>
-                      <button type="submit" className="text-xs text-gray-400 hover:text-red-600">
+                      <button type="submit" className="text-xs text-muted hover:text-danger">
                         Verwijderen
                       </button>
                     </form>

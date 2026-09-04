@@ -40,27 +40,27 @@ export default function UploadForm() {
   return (
     <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end">
       <div className="flex flex-col gap-1 sm:col-span-2">
-        <label className="text-xs text-gray-500">Foto&apos;s / pdf&apos;s</label>
+        <label className="text-xs text-muted">Foto&apos;s / pdf&apos;s</label>
         <input type="file" name="photos" accept="image/*,.pdf" multiple required className="text-sm" />
       </div>
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-500">Map (optioneel)</label>
+        <label className="text-xs text-muted">Map (optioneel)</label>
         <input
           list="fotomappen"
           name="folder"
           placeholder="bv. Tekeningen"
-          className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-500">Datum</label>
-        <input type="date" name="taken_on" className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+        <label className="text-xs text-muted">Datum</label>
+        <input type="date" name="taken_on" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
       </div>
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-500">Bijschrift</label>
-        <input name="caption" className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+        <label className="text-xs text-muted">Bijschrift</label>
+        <input name="caption" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
       </div>
-      {error && <p className="text-xs text-red-600 sm:col-span-4">{error}</p>}
+      {error && <p className="text-xs text-danger sm:col-span-4">{error}</p>}
       <button
         type="submit"
         disabled={uploading}

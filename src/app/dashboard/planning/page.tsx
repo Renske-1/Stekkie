@@ -26,26 +26,26 @@ export default async function PlanningPage({
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="text-2xl font-semibold">Planning</h1>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted">
           Klussen en vakmensen inplannen. Sleep een kaart naar een andere kolom om de status te
           wijzigen.
         </p>
       </div>
 
-      <div className="rounded-xl bg-white p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-medium text-gray-700">Nieuwe klus</h2>
+      <div className="rounded-xl bg-surface p-5 shadow-sm">
+        <h2 className="mb-4 text-sm font-medium text-foreground">Nieuwe klus</h2>
         <form action={addTask} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Naam</label>
-            <input name="name" required className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+            <label className="text-xs text-muted">Naam</label>
+            <input name="name" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Vakman / bedrijf</label>
-            <input name="contractor" className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+            <label className="text-xs text-muted">Vakman / bedrijf</label>
+            <input name="contractor" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Status</label>
-            <select name="status" required defaultValue="gepland" className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm">
+            <label className="text-xs text-muted">Status</label>
+            <select name="status" required defaultValue="gepland" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm">
               {STATUSSEN.map((s) => (
                 <option key={s.value} value={s.value}>
                   {s.label}
@@ -54,16 +54,16 @@ export default async function PlanningPage({
             </select>
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Startdatum</label>
-            <input type="date" name="start_date" className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+            <label className="text-xs text-muted">Startdatum</label>
+            <input type="date" name="start_date" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Einddatum</label>
-            <input type="date" name="end_date" className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+            <label className="text-xs text-muted">Einddatum</label>
+            <input type="date" name="end_date" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Notities</label>
-            <input name="notes" className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+            <label className="text-xs text-muted">Notities</label>
+            <input name="notes" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
           </div>
           <button
             type="submit"
