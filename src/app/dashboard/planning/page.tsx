@@ -1,4 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import Button from "@/components/ui/Button";
 import { addTask } from "./actions";
 import PlanningBoard from "./PlanningBoard";
 
@@ -34,43 +37,22 @@ export default async function PlanningPage({
 
       <div className="rounded-xl bg-surface p-5 shadow-sm">
         <h2 className="mb-4 text-sm font-medium text-foreground">Nieuwe klus</h2>
-        <form action={addTask} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Naam</label>
-            <input name="name" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Vakman / bedrijf</label>
-            <input name="contractor" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Status</label>
-            <select name="status" required defaultValue="gepland" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm">
-              {STATUSSEN.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Startdatum</label>
-            <input type="date" name="start_date" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Einddatum</label>
-            <input type="date" name="end_date" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Notities</label>
-            <input name="notes" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
-          </div>
-          <button
-            type="submit"
-            className="rounded-lg bg-[var(--huis-accent)] px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 sm:col-span-3 sm:w-fit"
-          >
+        <form action={addTask} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <Input label="Naam" name="name" required />
+          <Input label="Vakman / bedrijf" name="contractor" />
+          <Select label="Status" name="status" required defaultValue="gepland">
+            {STATUSSEN.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </Select>
+          <Input label="Startdatum" type="date" name="start_date" />
+          <Input label="Einddatum" type="date" name="end_date" />
+          <Input label="Notities" name="notes" />
+          <Button type="submit" className="sm:col-span-3 sm:w-fit">
             Toevoegen
-          </button>
+          </Button>
         </form>
       </div>
 

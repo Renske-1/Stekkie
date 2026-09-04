@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { uploadFile } from "@/lib/supabase/upload";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import Button from "@/components/ui/Button";
 import { addPurchase } from "./actions";
 
 const CATEGORIEEN = ["Algemeen", "Electronica", "Meubilair", "Accessoires", "Tuin", "Meerwerk"];
@@ -36,85 +39,44 @@ export default function AddPurchaseForm({ planningTasks }: { planningTasks: Plan
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-muted">Verdieping</label>
-        <input
-          list="verdiepingen"
-          name="floor"
-          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-        />
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div>
+        <Input label="Verdieping" list="verdiepingen" name="floor" />
         <datalist id="verdiepingen">
           {VERDIEPINGEN.map((v) => (
             <option key={v} value={v} />
           ))}
         </datalist>
       </div>
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-muted">Kamer</label>
-        <input name="room" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
+      <Input label="Kamer" name="room" />
+      <Select label="Categorie" name="category" required>
+        {CATEGORIEEN.map((c) => (
+          <option key={c} value={c}>
+            {c}
+          </option>
+        ))}
+      </Select>
+      <div className="sm:col-span-3">
+        <Input label="Wat" name="item" required />
       </div>
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-muted">Categorie</label>
-        <select name="category" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm">
-          {CATEGORIEEN.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="flex flex-col gap-1 sm:col-span-3">
-        <label className="text-xs text-muted">Wat</label>
-        <input name="item" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
-      </div>
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-muted">Bedrag nu (€)</label>
-        <input
-          type="number"
-          name="amount_now"
-          step="0.01"
-          min="0"
-          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-        />
-      </div>
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-muted">Bedrag later (€)</label>
-        <input
-          type="number"
-          name="amount_later"
-          step="0.01"
-          min="0"
-          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-        />
-      </div>
-      <div className="flex flex-col gap-1">
-        <label className="text-xs text-muted">Gekoppelde klus (optioneel)</label>
-        <select
-          name="planning_task_id"
-          defaultValue=""
-          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
-        >
-          <option value="">Geen</option>
-          {planningTasks.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      <Input label="Bedrag nu (€)" type="number" name="amount_now" step="0.01" min="0" />
+      <Input label="Bedrag later (€)" type="number" name="amount_later" step="0.01" min="0" />
+      <Select label="Gekoppelde klus (optioneel)" name="planning_task_id" defaultValue="">
+        <option value="">Geen</option>
+        {planningTasks.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.name}
+          </option>
+        ))}
+      </Select>
       <div className="flex flex-col gap-1 sm:col-span-3">
         <label className="text-xs text-muted">Bonnetje / factuur (optioneel)</label>
         <input type="file" name="receipt" accept="image/*,.pdf" className="text-sm" />
       </div>
       {error && <p className="text-xs text-danger sm:col-span-3">{error}</p>}
-      <button
-        type="submit"
-        disabled={uploading}
-        className="rounded-lg bg-[var(--huis-accent)] px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60 sm:col-span-3 sm:w-fit"
-      >
+      <Button type="submit" disabled={uploading} className="sm:col-span-3 sm:w-fit">
         {uploading ? "Bezig…" : "Toevoegen"}
-      </button>
+      </Button>
     </form>
   );
 }

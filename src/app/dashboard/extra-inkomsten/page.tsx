@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { currentMonth, formatCurrency, formatDate, monthLabel } from "@/lib/format";
+import Input from "@/components/ui/Input";
+import Button from "@/components/ui/Button";
 import { addIncome, deleteIncome, updateIncome } from "./actions";
 
 export default async function ExtraInkomstenPage({
@@ -53,48 +55,20 @@ export default async function ExtraInkomstenPage({
 
       <div className="rounded-xl bg-surface p-5 shadow-sm">
         <h2 className="mb-4 text-sm font-medium text-foreground">Inkomsten invullen</h2>
-        <form action={addIncome} className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end">
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Week van</label>
-            <input
-              type="date"
-              name="week_start"
-              defaultValue={new Date().toISOString().slice(0, 10)}
-              required
-              className="rounded-lg border border-border px-2 py-1.5 text-sm"
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Bedrag (€)</label>
-            <input
-              type="number"
-              name="amount"
-              step="0.01"
-              min="0"
-              required
-              className="rounded-lg border border-border px-2 py-1.5 text-sm"
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Uren (optioneel)</label>
-            <input
-              type="number"
-              name="hours"
-              step="0.25"
-              min="0"
-              className="rounded-lg border border-border px-2 py-1.5 text-sm"
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted">Notitie (optioneel)</label>
-            <input name="note" className="rounded-lg border border-border px-2 py-1.5 text-sm" />
-          </div>
-          <button
-            type="submit"
-            className="rounded-lg bg-[var(--huis-accent)] px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 sm:col-span-4 sm:w-fit"
-          >
+        <form action={addIncome} className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end">
+          <Input
+            label="Week van"
+            type="date"
+            name="week_start"
+            defaultValue={new Date().toISOString().slice(0, 10)}
+            required
+          />
+          <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" required />
+          <Input label="Uren (optioneel)" type="number" name="hours" step="0.25" min="0" />
+          <Input label="Notitie (optioneel)" name="note" />
+          <Button type="submit" className="sm:col-span-4 sm:w-fit">
             Toevoegen
-          </button>
+          </Button>
         </form>
       </div>
 
