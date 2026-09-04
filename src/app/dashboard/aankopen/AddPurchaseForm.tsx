@@ -38,11 +38,11 @@ export default function AddPurchaseForm({ planningTasks }: { planningTasks: Plan
   return (
     <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-500">Verdieping</label>
+        <label className="text-xs text-muted">Verdieping</label>
         <input
           list="verdiepingen"
           name="floor"
-          className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
         />
         <datalist id="verdiepingen">
           {VERDIEPINGEN.map((v) => (
@@ -51,12 +51,12 @@ export default function AddPurchaseForm({ planningTasks }: { planningTasks: Plan
         </datalist>
       </div>
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-500">Kamer</label>
-        <input name="room" className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+        <label className="text-xs text-muted">Kamer</label>
+        <input name="room" className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
       </div>
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-500">Categorie</label>
-        <select name="category" required className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm">
+        <label className="text-xs text-muted">Categorie</label>
+        <select name="category" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm">
           {CATEGORIEEN.map((c) => (
             <option key={c} value={c}>
               {c}
@@ -65,35 +65,35 @@ export default function AddPurchaseForm({ planningTasks }: { planningTasks: Plan
         </select>
       </div>
       <div className="flex flex-col gap-1 sm:col-span-3">
-        <label className="text-xs text-gray-500">Wat</label>
-        <input name="item" required className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+        <label className="text-xs text-muted">Wat</label>
+        <input name="item" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
       </div>
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-500">Bedrag nu (€)</label>
+        <label className="text-xs text-muted">Bedrag nu (€)</label>
         <input
           type="number"
           name="amount_now"
           step="0.01"
           min="0"
-          className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-500">Bedrag later (€)</label>
+        <label className="text-xs text-muted">Bedrag later (€)</label>
         <input
           type="number"
           name="amount_later"
           step="0.01"
           min="0"
-          className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-gray-500">Gekoppelde klus (optioneel)</label>
+        <label className="text-xs text-muted">Gekoppelde klus (optioneel)</label>
         <select
           name="planning_task_id"
           defaultValue=""
-          className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+          className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
         >
           <option value="">Geen</option>
           {planningTasks.map((t) => (
@@ -104,10 +104,10 @@ export default function AddPurchaseForm({ planningTasks }: { planningTasks: Plan
         </select>
       </div>
       <div className="flex flex-col gap-1 sm:col-span-3">
-        <label className="text-xs text-gray-500">Bonnetje / factuur (optioneel)</label>
+        <label className="text-xs text-muted">Bonnetje / factuur (optioneel)</label>
         <input type="file" name="receipt" accept="image/*,.pdf" className="text-sm" />
       </div>
-      {error && <p className="text-xs text-red-600 sm:col-span-3">{error}</p>}
+      {error && <p className="text-xs text-danger sm:col-span-3">{error}</p>}
       <button
         type="submit"
         disabled={uploading}

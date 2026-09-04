@@ -39,36 +39,36 @@ export default async function AankopenPage({
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="text-2xl font-semibold">Aankopen</h1>
-        <p className="text-sm text-gray-500">Inrichting per verdieping en kamer.</p>
+        <p className="text-sm text-muted">Inrichting per verdieping en kamer.</p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Nu</p>
+        <div className="rounded-xl bg-surface p-5 shadow-sm">
+          <p className="text-sm text-muted">Nu</p>
           <p className="mt-1 text-2xl font-semibold text-[var(--huis-accent)]">
             {formatCurrency(totaalNu)}
           </p>
         </div>
-        <div className="rounded-xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Al betaald</p>
+        <div className="rounded-xl bg-surface p-5 shadow-sm">
+          <p className="text-sm text-muted">Al betaald</p>
           <p className="mt-1 text-2xl font-semibold text-[var(--huis-groen)]">
             {formatCurrency(totaalBetaald)}
           </p>
         </div>
-        <div className="rounded-xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Nog te betalen</p>
-          <p className="mt-1 text-2xl font-semibold text-red-600">
+        <div className="rounded-xl bg-surface p-5 shadow-sm">
+          <p className="text-sm text-muted">Nog te betalen</p>
+          <p className="mt-1 text-2xl font-semibold text-danger">
             {formatCurrency(totaalOpenstaand)}
           </p>
         </div>
-        <div className="rounded-xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Later</p>
-          <p className="mt-1 text-2xl font-semibold text-gray-500">{formatCurrency(totaalLater)}</p>
+        <div className="rounded-xl bg-surface p-5 shadow-sm">
+          <p className="text-sm text-muted">Later</p>
+          <p className="mt-1 text-2xl font-semibold text-muted">{formatCurrency(totaalLater)}</p>
         </div>
       </div>
 
-      <div className="rounded-xl bg-white p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-medium text-gray-700">Nieuwe aankoop</h2>
+      <div className="rounded-xl bg-surface p-5 shadow-sm">
+        <h2 className="mb-4 text-sm font-medium text-foreground">Nieuwe aankoop</h2>
         <AddPurchaseForm planningTasks={planningTasks} />
       </div>
 

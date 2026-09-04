@@ -54,44 +54,44 @@ export default async function BudgetPage({
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="text-2xl font-semibold">Vast budget</h1>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-muted">
           Terugkerende inkomsten en uitgaven, automatisch omgerekend naar een maandbedrag.
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-        <div className="rounded-xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Inkomen / maand</p>
+        <div className="rounded-xl bg-surface p-5 shadow-sm">
+          <p className="text-sm text-muted">Inkomen / maand</p>
           <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">
             {formatCurrency(totaalInkomen)}
           </p>
         </div>
-        <div className="rounded-xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Sparen / maand</p>
+        <div className="rounded-xl bg-surface p-5 shadow-sm">
+          <p className="text-sm text-muted">Sparen / maand</p>
           <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">
             {formatCurrency(totaalSparen)}
           </p>
         </div>
-        <div className="rounded-xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Uitgaven / maand</p>
+        <div className="rounded-xl bg-surface p-5 shadow-sm">
+          <p className="text-sm text-muted">Uitgaven / maand</p>
           <p className="mt-1 text-xl font-semibold text-[var(--huis-accent)]">
             {formatCurrency(totaalUitgaven)}
           </p>
         </div>
-        <div className="rounded-xl bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">{saldo >= 0 ? "Overschot" : "Tekort"} / maand</p>
-          <p className={`mt-1 text-xl font-semibold ${saldo >= 0 ? "text-[var(--huis-groen)]" : "text-red-600"}`}>
+        <div className="rounded-xl bg-surface p-5 shadow-sm">
+          <p className="text-sm text-muted">{saldo >= 0 ? "Overschot" : "Tekort"} / maand</p>
+          <p className={`mt-1 text-xl font-semibold ${saldo >= 0 ? "text-[var(--huis-groen)]" : "text-danger"}`}>
             {formatCurrency(saldo)}
           </p>
         </div>
       </div>
 
-      <div className="rounded-xl bg-white p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-medium text-gray-700">Nieuwe post toevoegen</h2>
+      <div className="rounded-xl bg-surface p-5 shadow-sm">
+        <h2 className="mb-4 text-sm font-medium text-foreground">Nieuwe post toevoegen</h2>
         <form action={addBudgetItem} className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Categorie</label>
-            <select name="section" required className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm">
+            <label className="text-xs text-muted">Categorie</label>
+            <select name="section" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm">
               {BUDGET_SECTIONS.map((s) => (
                 <option key={s} value={s}>
                   {BUDGET_SECTION_LABEL[s]}
@@ -100,23 +100,23 @@ export default async function BudgetPage({
             </select>
           </div>
           <div className="flex flex-col gap-1 sm:col-span-2">
-            <label className="text-xs text-gray-500">Naam</label>
-            <input name="name" required className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm" />
+            <label className="text-xs text-muted">Naam</label>
+            <input name="name" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm" />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Bedrag (€)</label>
+            <label className="text-xs text-muted">Bedrag (€)</label>
             <input
               type="number"
               name="amount"
               step="0.01"
               min="0"
               required
-              className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">Frequentie</label>
-            <select name="frequency" required className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm">
+            <label className="text-xs text-muted">Frequentie</label>
+            <select name="frequency" required className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm">
               {Object.entries(FREQUENTIE_LABEL).map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
@@ -136,21 +136,21 @@ export default async function BudgetPage({
       {BUDGET_SECTIONS.map((section) => {
         const sectionItems = bySection.get(section) ?? [];
         return (
-          <div key={section} className="rounded-xl bg-white shadow-sm">
-            <div className="flex items-center justify-between border-b border-gray-100 px-5 py-3">
-              <h3 className="text-sm font-medium text-gray-700">{BUDGET_SECTION_LABEL[section]}</h3>
-              <span className="text-sm font-semibold text-gray-700">
+          <div key={section} className="rounded-xl bg-surface shadow-sm">
+            <div className="flex items-center justify-between border-b border-border px-5 py-3">
+              <h3 className="text-sm font-medium text-foreground">{BUDGET_SECTION_LABEL[section]}</h3>
+              <span className="text-sm font-semibold text-foreground">
                 {formatCurrency(sectionTotal(section))} / maand
               </span>
             </div>
             {sectionItems.length === 0 ? (
-              <p className="px-5 py-4 text-sm text-gray-400">Nog geen posten.</p>
+              <p className="px-5 py-4 text-sm text-muted">Nog geen posten.</p>
             ) : (
               <table className="w-full text-sm">
                 <tbody>
                   {sectionItems.map((item) =>
                     item.id === editId ? (
-                      <tr key={item.id} className="border-b border-gray-50 bg-gray-50 last:border-0">
+                      <tr key={item.id} className="border-b border-border bg-black/5 last:border-0">
                         <td colSpan={4} className="px-5 py-3">
                           <form
                             action={updateBudgetItem.bind(null, item.id)}
@@ -160,7 +160,7 @@ export default async function BudgetPage({
                               name="section"
                               defaultValue={item.section}
                               required
-                              className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
                             >
                               {BUDGET_SECTIONS.map((s) => (
                                 <option key={s} value={s}>
@@ -172,7 +172,7 @@ export default async function BudgetPage({
                               name="name"
                               defaultValue={item.name}
                               required
-                              className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
                             />
                             <input
                               type="number"
@@ -181,13 +181,13 @@ export default async function BudgetPage({
                               min="0"
                               defaultValue={item.amount}
                               required
-                              className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
                             />
                             <select
                               name="frequency"
                               defaultValue={item.frequency}
                               required
-                              className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                              className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm"
                             >
                               {Object.entries(FREQUENTIE_LABEL).map(([value, label]) => (
                                 <option key={value} value={value}>
@@ -204,7 +204,7 @@ export default async function BudgetPage({
                               </button>
                               <Link
                                 href="/dashboard/budget"
-                                className="rounded-lg border border-gray-300 px-4 py-1.5 text-sm text-gray-600 hover:bg-gray-50"
+                                className="rounded-lg border border-border bg-surface px-4 py-1.5 text-sm text-muted hover:bg-black/5"
                               >
                                 Annuleren
                               </Link>
@@ -213,12 +213,12 @@ export default async function BudgetPage({
                         </td>
                       </tr>
                     ) : (
-                      <tr key={item.id} className="border-b border-gray-50 last:border-0">
+                      <tr key={item.id} className="border-b border-border last:border-0">
                         <td className="px-5 py-2.5">{item.name}</td>
-                        <td className="px-5 py-2.5 text-gray-500">
+                        <td className="px-5 py-2.5 text-muted">
                           {formatCurrency(Number(item.amount))} / {FREQUENTIE_LABEL[item.frequency]}
                         </td>
-                        <td className="px-5 py-2.5 text-right text-gray-700">
+                        <td className="px-5 py-2.5 text-right text-foreground">
                           {item.frequency === "maand"
                             ? "–"
                             : `${formatCurrency(monthlyAmount(Number(item.amount), item.frequency))} / maand`}
@@ -226,12 +226,12 @@ export default async function BudgetPage({
                         <td className="px-5 py-2.5 text-right whitespace-nowrap">
                           <Link
                             href={`/dashboard/budget?edit=${item.id}`}
-                            className="mr-3 text-xs text-gray-400 hover:text-[var(--huis-accent)]"
+                            className="mr-3 text-xs text-muted hover:text-[var(--huis-accent)]"
                           >
                             Bewerken
                           </Link>
                           <form action={deleteBudgetItem.bind(null, item.id)} className="inline">
-                            <button type="submit" className="text-xs text-gray-400 hover:text-red-600">
+                            <button type="submit" className="text-xs text-muted hover:text-danger">
                               Verwijderen
                             </button>
                           </form>
