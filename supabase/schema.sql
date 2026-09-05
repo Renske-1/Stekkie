@@ -283,7 +283,7 @@ create policy "eigen spaarpotje-mutaties" on savings_bucket_entries
 
 -- 18. Kostenverdeler voor stellen (rekenhulp binnen één account, geen gedeeld huishouden)
 create table if not exists household_split (
-  user_id uuid primary key references auth.users (id) on delete cascade,
+  user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
   person1_name text not null default 'Persoon 1',
   person1_income numeric(10, 2) not null default 0,
   person2_name text not null default 'Persoon 2',
@@ -296,3 +296,6 @@ alter table household_split enable row level security;
 
 create policy "eigen verdeling" on household_split
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 19. Fix: user_id op household_split miste een default, waardoor inserts de RLS-policy schonden
+alter table household_split alter column user_id set default auth.uid();
