@@ -107,7 +107,6 @@ export default function BudgetList({ items }: { items: BudgetItem[] }) {
                 <tbody>
                   {sectionItems.map((item) => (
                     <tr key={item.id} className="border-b border-border last:border-0">
-                      <td className="px-5 py-2.5">{item.name}</td>
                       <td className="px-5 py-2.5">
                         <button
                           type="button"
@@ -115,10 +114,13 @@ export default function BudgetList({ items }: { items: BudgetItem[] }) {
                             setError(null);
                             setEditingId(item.id);
                           }}
-                          className="text-muted hover:text-[var(--huis-accent)] hover:underline"
+                          className="text-foreground hover:text-[var(--huis-accent)] hover:underline"
                         >
-                          {formatCurrency(Number(item.amount))} / {FREQUENTIE_LABEL[item.frequency]}
+                          {item.name}
                         </button>
+                      </td>
+                      <td className="px-5 py-2.5 text-muted">
+                        {formatCurrency(Number(item.amount))} / {FREQUENTIE_LABEL[item.frequency]}
                       </td>
                       <td className="px-5 py-2.5 text-right text-foreground">
                         {item.frequency === "maand"

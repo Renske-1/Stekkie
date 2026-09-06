@@ -61,7 +61,18 @@ export default function EenmaligeKostenList({ rows }: { rows: OneTimeCost[] }) {
           )}
           {rows.map((r) => (
             <tr key={r.id} className="border-b border-border last:border-0">
-              <td className="px-5 py-3">{r.description}</td>
+              <td className="px-5 py-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setEditingId(r.id);
+                  }}
+                  className="text-foreground hover:text-[var(--huis-accent)] hover:underline"
+                >
+                  {r.description}
+                </button>
+              </td>
               <td className="px-5 py-3 text-right">{formatCurrency(Number(r.amount))}</td>
               <td className="px-5 py-3">
                 <span
@@ -76,16 +87,6 @@ export default function EenmaligeKostenList({ rows }: { rows: OneTimeCost[] }) {
               </td>
               <td className="px-5 py-3 text-muted">{r.paid_by}</td>
               <td className="px-5 py-3 text-right whitespace-nowrap">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError(null);
-                    setEditingId(r.id);
-                  }}
-                  className="mr-3 text-xs text-muted hover:text-[var(--huis-accent)]"
-                >
-                  Bewerken
-                </button>
                 <form action={deleteOneTimeCost.bind(null, r.id)} className="inline">
                   <button type="submit" className="text-xs text-muted hover:text-danger">
                     Verwijderen

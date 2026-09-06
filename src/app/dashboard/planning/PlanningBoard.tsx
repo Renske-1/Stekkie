@@ -134,21 +134,20 @@ export default function PlanningBoard({ tasks }: { tasks: Task[] }) {
                   draggingId === t.id ? "opacity-40" : ""
                 }`}
               >
-                <p className="font-medium text-foreground">{t.name}</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditError(null);
+                    setEditingId(t.id);
+                  }}
+                  className="font-medium text-foreground hover:text-[var(--huis-accent)] hover:underline"
+                >
+                  {t.name}
+                </button>
                 {t.contractor && <p className="text-sm text-muted">{t.contractor}</p>}
                 {periode(t) && <p className="mt-1 text-xs text-muted">{periode(t)}</p>}
                 {t.notes && <p className="mt-2 text-sm text-muted">{t.notes}</p>}
                 <div className="mt-3 flex gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditError(null);
-                      setEditingId(t.id);
-                    }}
-                    className="text-xs text-muted hover:text-[var(--huis-accent)]"
-                  >
-                    Bewerken
-                  </button>
                   <form action={deleteTask.bind(null, t.id)}>
                     <button type="submit" className="text-xs text-muted hover:text-danger">
                       Verwijderen

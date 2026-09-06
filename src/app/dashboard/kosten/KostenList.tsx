@@ -41,7 +41,13 @@ export default function KostenList({
         {rows.map((r) => (
           <div key={r.id} className="flex flex-col gap-2 rounded-xl bg-surface p-4 shadow-sm">
             <div className="flex items-start justify-between gap-2">
-              <p className="font-medium text-foreground">{r.description || r.category}</p>
+              <button
+                type="button"
+                onClick={() => setEditingId(r.id)}
+                className="text-left font-medium text-foreground hover:text-[var(--huis-accent)] hover:underline"
+              >
+                {r.description || r.category}
+              </button>
               <span
                 className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
                   r.status === "betaald"
@@ -72,13 +78,6 @@ export default function KostenList({
               )}
             </p>
             <div className="mt-1 flex gap-3 border-t border-border pt-2">
-              <button
-                type="button"
-                onClick={() => setEditingId(r.id)}
-                className="text-xs text-muted hover:text-[var(--huis-accent)]"
-              >
-                Bewerken
-              </button>
               <form action={deleteBuildCost.bind(null, r.id)}>
                 <button type="submit" className="text-xs text-muted hover:text-danger">
                   Verwijderen

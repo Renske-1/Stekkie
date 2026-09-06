@@ -65,21 +65,22 @@ export default function ExtraInkomstenList({ rows }: { rows: Income[] }) {
                 <tbody>
                   {items.map((r) => (
                     <tr key={r.id} className="border-b border-border last:border-0">
-                      <td className="px-5 py-3 whitespace-nowrap">{formatDate(r.week_start)}</td>
-                      <td className="px-5 py-3 text-right font-medium">{formatCurrency(Number(r.amount))}</td>
-                      <td className="px-5 py-3 text-muted">{r.hours ? `${r.hours} uur` : ""}</td>
-                      <td className="px-5 py-3 text-muted">{r.note}</td>
-                      <td className="px-5 py-3 text-right whitespace-nowrap">
+                      <td className="px-5 py-3 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => {
                             setError(null);
                             setEditingId(r.id);
                           }}
-                          className="mr-3 text-xs text-muted hover:text-[var(--huis-accent)]"
+                          className="text-foreground hover:text-[var(--huis-accent)] hover:underline"
                         >
-                          Bewerken
+                          {formatDate(r.week_start)}
                         </button>
+                      </td>
+                      <td className="px-5 py-3 text-right font-medium">{formatCurrency(Number(r.amount))}</td>
+                      <td className="px-5 py-3 text-muted">{r.hours ? `${r.hours} uur` : ""}</td>
+                      <td className="px-5 py-3 text-muted">{r.note}</td>
+                      <td className="px-5 py-3 text-right whitespace-nowrap">
                         <form action={deleteIncome.bind(null, r.id)} className="inline">
                           <button type="submit" className="text-xs text-muted hover:text-danger">
                             Verwijderen

@@ -67,7 +67,16 @@ export default function SpaardoelenList({ rows }: { rows: ComputedRow[] }) {
           {rows.map((row) => (
             <tr key={row.id} className="border-b border-border last:border-0">
               <td className="px-5 py-2.5 whitespace-nowrap capitalize">
-                {monthYearShort(row.month)}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setEditingId(row.id);
+                  }}
+                  className="text-foreground hover:text-[var(--huis-accent)] hover:underline"
+                >
+                  {monthYearShort(row.month)}
+                </button>
               </td>
               <td className="px-5 py-2.5 text-right text-muted">{formatCurrency(row.begin)}</td>
               <td className="px-5 py-2.5 text-right text-muted">
@@ -99,16 +108,6 @@ export default function SpaardoelenList({ rows }: { rows: ComputedRow[] }) {
                 )}
               </td>
               <td className="px-5 py-2.5 text-right whitespace-nowrap">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError(null);
-                    setEditingId(row.id);
-                  }}
-                  className="mr-3 text-xs text-muted hover:text-[var(--huis-accent)]"
-                >
-                  Bewerken
-                </button>
                 <form action={deleteSavingsGoal.bind(null, row.id)} className="inline">
                   <button type="submit" className="text-xs text-muted hover:text-danger">
                     Verwijderen

@@ -183,7 +183,16 @@ export default function AankopenBoard({
                     <div key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
                       <div className="min-w-0 flex-1">
                         <div>
-                          <span className="text-sm font-medium text-foreground">{row.item}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditError(null);
+                              setEditingId(row.id);
+                            }}
+                            className="text-sm font-medium text-foreground hover:text-[var(--huis-accent)] hover:underline"
+                          >
+                            {row.item}
+                          </button>
                           {plek && <span className="ml-2 text-xs text-muted">{plek}</span>}
                         </div>
                         <div className="flex flex-wrap gap-2">
@@ -233,16 +242,6 @@ export default function AankopenBoard({
                         )}
                       </div>
                       <div className="flex shrink-0 gap-3">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditError(null);
-                            setEditingId(row.id);
-                          }}
-                          className="text-xs text-muted hover:text-[var(--huis-accent)]"
-                        >
-                          Bewerken
-                        </button>
                         <form action={deletePurchase.bind(null, row.id)}>
                           <button type="submit" className="text-xs text-muted hover:text-danger">
                             Verwijderen

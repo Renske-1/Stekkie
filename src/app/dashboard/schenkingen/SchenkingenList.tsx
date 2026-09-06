@@ -61,7 +61,18 @@ export default function SchenkingenList({ rows }: { rows: Gift[] }) {
           )}
           {rows.map((r) => (
             <tr key={r.id} className="border-b border-border last:border-0">
-              <td className="px-5 py-3 whitespace-nowrap">{formatDate(r.date)}</td>
+              <td className="px-5 py-3 whitespace-nowrap">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setEditingId(r.id);
+                  }}
+                  className="text-foreground hover:text-[var(--huis-accent)] hover:underline"
+                >
+                  {formatDate(r.date)}
+                </button>
+              </td>
               <td className="px-5 py-3 text-right">{formatCurrency(Number(r.amount))}</td>
               <td className="px-5 py-3">
                 <span
@@ -76,16 +87,6 @@ export default function SchenkingenList({ rows }: { rows: Gift[] }) {
               </td>
               <td className="px-5 py-3 text-muted">{r.arranged_by}</td>
               <td className="px-5 py-3 text-right whitespace-nowrap">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError(null);
-                    setEditingId(r.id);
-                  }}
-                  className="mr-3 text-xs text-muted hover:text-[var(--huis-accent)]"
-                >
-                  Bewerken
-                </button>
                 <form action={deleteGift.bind(null, r.id)} className="inline">
                   <button type="submit" className="text-xs text-muted hover:text-danger">
                     Verwijderen
