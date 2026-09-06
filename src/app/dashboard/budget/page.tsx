@@ -1,16 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/format";
-import {
-  BUDGET_SECTIONS,
-  BUDGET_SECTION_LABEL,
-  FREQUENTIE_LABEL,
-  EXPENSE_SECTIONS,
-  monthlyAmount,
-} from "@/lib/budget";
-import Input from "@/components/ui/Input";
-import Select from "@/components/ui/Select";
-import Button from "@/components/ui/Button";
-import { addBudgetItem } from "./actions";
+import { EXPENSE_SECTIONS, monthlyAmount } from "@/lib/budget";
+import AddBudgetItemForm from "./AddBudgetItemForm";
 import BudgetList from "./BudgetList";
 import CostSplitCard from "./CostSplitCard";
 
@@ -86,32 +77,7 @@ export default async function BudgetPage() {
 
       <CostSplitCard totaalUitgaven={totaalUitgaven} split={split} />
 
-      <div className="rounded-xl bg-surface p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-medium text-foreground">Nieuwe post toevoegen</h2>
-        <form action={addBudgetItem} className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-          <Select label="Categorie" name="section" required>
-            {BUDGET_SECTIONS.map((s) => (
-              <option key={s} value={s}>
-                {BUDGET_SECTION_LABEL[s]}
-              </option>
-            ))}
-          </Select>
-          <div className="sm:col-span-2">
-            <Input label="Naam" name="name" required />
-          </div>
-          <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" required />
-          <Select label="Frequentie" name="frequency" required>
-            {Object.entries(FREQUENTIE_LABEL).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
-          <Button type="submit" className="sm:w-fit">
-            Toevoegen
-          </Button>
-        </form>
-      </div>
+      <AddBudgetItemForm />
 
       <BudgetList items={items} />
     </div>
