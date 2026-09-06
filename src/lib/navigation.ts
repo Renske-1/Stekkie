@@ -15,6 +15,7 @@ export const NAV_ICON_PATHS: Record<string, string> = {
   exporteren: "M12 4v11M7 11l5 5 5-5M5 20h14",
   beheer:
     "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19.4 13a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H4a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H10a1.7 1.7 0 0 0 1-1.5V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V10a1.7 1.7 0 0 0 1.5 1H20a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+  tijdlijn: "M12 8v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
 };
 
 export type NavLink = { key: string; href: string; label: string; icon: string };
@@ -57,6 +58,7 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
       { key: "fotos", href: "/dashboard/fotos", label: "Bouwfoto's", icon: NAV_ICON_PATHS.fotos },
       { key: "documenten", href: "/dashboard/documenten", label: "Documenten", icon: NAV_ICON_PATHS.documenten },
       { key: "inspiratie", href: "/dashboard/inspiratie", label: "Inspiratie", icon: NAV_ICON_PATHS.inspiratie },
+      { key: "tijdlijn", href: "/dashboard/tijdlijn", label: "Tijdlijn", icon: NAV_ICON_PATHS.tijdlijn },
     ],
   },
 ];
