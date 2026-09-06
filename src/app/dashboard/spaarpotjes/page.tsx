@@ -1,8 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/format";
-import Input from "@/components/ui/Input";
-import Button from "@/components/ui/Button";
-import { addBucket } from "./actions";
+import AddBucketForm from "./AddBucketForm";
 import BucketList from "./BucketList";
 
 export default async function SpaarpotjesPage() {
@@ -40,17 +38,7 @@ export default async function SpaarpotjesPage() {
         <p className="mt-1 text-2xl font-semibold text-[var(--huis-groen)]">{formatCurrency(totaalGespaard)}</p>
       </div>
 
-      <div className="rounded-xl bg-surface p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-medium text-foreground">Nieuw spaarpotje</h2>
-        <form action={addBucket} className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
-          <Input label="Naam" name="name" required />
-          <Input label="Doelbedrag (optioneel)" type="number" name="target_amount" step="0.01" min="0" />
-          <Input label="Notitie (optioneel)" name="note" />
-          <Button type="submit" className="sm:col-span-3 sm:w-fit">
-            Toevoegen
-          </Button>
-        </form>
-      </div>
+      <AddBucketForm />
 
       <BucketList buckets={withBalance} />
     </div>
