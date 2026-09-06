@@ -84,6 +84,8 @@ export default async function BudgetPage() {
         </div>
       </div>
 
+      <CostSplitCard totaalUitgaven={totaalUitgaven} split={split} />
+
       <div className="rounded-xl bg-surface p-5 shadow-sm">
         <h2 className="mb-4 text-sm font-medium text-foreground">Nieuwe post toevoegen</h2>
         <form action={addBudgetItem} className="grid grid-cols-1 gap-4 sm:grid-cols-4">
@@ -112,8 +114,6 @@ export default async function BudgetPage() {
       </div>
 
       <BudgetList items={items} />
-
-      <CostSplitCard totaalUitgaven={totaalUitgaven} split={split} />
     </div>
   );
 }
