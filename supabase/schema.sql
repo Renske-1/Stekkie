@@ -344,3 +344,35 @@ on conflict (id) do nothing;
 create policy "eigen overzichtfoto" on storage.objects
   for all using (bucket_id = 'overzicht' and auth.uid()::text = (storage.foldername(name))[1])
   with check (bucket_id = 'overzicht' and auth.uid()::text = (storage.foldername(name))[1]);
+
+-- 23. Onderhoudsplanner met herinneringen (Fase H4)
+create table if not exists maintenance_tasks (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name text not null,
+  frequency_months integer not null default 12 check (frequency_months > 0),
+  last_done date,
+  note text,
+  created_at timestamptz not null default now()
+);
+
+alter table maintenance_tasks enable row level security;
+
+create policy "eigen onderhoud" on maintenance_tasks
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 24. Kostenverdeler: lopend logboek van gedeelde uitgaven (Fase H5)
+create table if not exists shared_expenses (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  date date not null default current_date,
+  description text not null,
+  amount numeric(10, 2) not null check (amount >= 0),
+  paid_by text not null check (paid_by in ('person1', 'person2')),
+  created_at timestamptz not null default now()
+);
+
+alter table shared_expenses enable row level security;
+
+create policy "eigen gedeelde uitgaven" on shared_expenses
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
