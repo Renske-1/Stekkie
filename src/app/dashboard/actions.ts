@@ -20,3 +20,10 @@ export async function updateMoveInDate(formData: FormData) {
 
   revalidatePath("/dashboard");
 }
+
+export async function getOverviewPhotoUrl(path: string | null) {
+  if (!path) return null;
+  const supabase = await createClient();
+  const { data } = await supabase.storage.from("overzicht").createSignedUrl(path, 60 * 30);
+  return data?.signedUrl ?? null;
+}

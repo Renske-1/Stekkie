@@ -333,3 +333,14 @@ create trigger on_auth_user_created_seed_budget
 
 -- 21. Pagina's kunnen verbergen (bv. Schenkingen niet nodig) via een nieuwe Beheer-pagina
 alter table house_settings add column if not exists hidden_pages text[] not null default '{}';
+
+-- 22. Optionele eigen foto bovenaan Overzicht (i.p.v. de vaste "ons huis"-foto), via Beheer
+alter table house_settings add column if not exists overview_photo_path text;
+
+insert into storage.buckets (id, name, public)
+values ('overzicht', 'overzicht', false)
+on conflict (id) do nothing;
+
+create policy "eigen overzichtfoto" on storage.objects
+  for all using (bucket_id = 'overzicht' and auth.uid()::text = (storage.foldername(name))[1])
+  with check (bucket_id = 'overzicht' and auth.uid()::text = (storage.foldername(name))[1]);

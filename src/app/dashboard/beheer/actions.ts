@@ -30,3 +30,61 @@ export async function setPageHidden(key: string, hidden: boolean) {
 
   revalidatePath("/dashboard", "layout");
 }
+
+export async function setOverviewPhoto(path: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Niet ingelogd.");
+
+  const { data: existing } = await supabase
+    .from("house_settings")
+    .select("overview_photo_path")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  const oldPath = existing?.overview_photo_path;
+
+  const { error } = await supabase.from("house_settings").upsert({
+    user_id: user.id,
+    overview_photo_path: path,
+    updated_at: new Date().toISOString(),
+  });
+
+  if (error) throw new Error(error.message);
+
+  if (oldPath && oldPath !== path) {
+    await supabase.storage.from("overzicht").remove([oldPath]);
+  }
+
+  revalidatePath("/dashboard");
+}
+
+export async function removeOverviewPhoto() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Niet ingelogd.");
+
+  const { data: existing } = await supabase
+    .from("house_settings")
+    .select("overview_photo_path")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  const { error } = await supabase.from("house_settings").upsert({
+    user_id: user.id,
+    overview_photo_path: null,
+    updated_at: new Date().toISOString(),
+  });
+
+  if (error) throw new Error(error.message);
+
+  if (existing?.overview_photo_path) {
+    await supabase.storage.from("overzicht").remove([existing.overview_photo_path]);
+  }
+
+  revalidatePath("/dashboard");
+}

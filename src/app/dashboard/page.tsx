@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { daysBetween, formatCurrency, formatDate, monthYearShort } from "@/lib/format";
@@ -7,7 +6,7 @@ import { knownSavingsBalanceSeries } from "@/lib/savings";
 import Card from "@/components/ui/Card";
 import DonutChart from "@/components/charts/DonutChart";
 import LineChart from "@/components/charts/LineChart";
-import { updateMoveInDate } from "./actions";
+import { getOverviewPhotoUrl, updateMoveInDate } from "./actions";
 
 const SECTION_COLORS: Record<string, string> = {
   huishouden: "#b5651d",
@@ -27,9 +26,11 @@ export default async function OverzichtPage() {
     supabase.from("purchases").select("amount_now"),
     supabase.from("gifts").select("amount, status"),
     supabase.from("savings_goals").select("month, end_balance").order("month", { ascending: true }),
-    supabase.from("house_settings").select("move_in_date").maybeSingle(),
+    supabase.from("house_settings").select("move_in_date, overview_photo_path").maybeSingle(),
     supabase.from("budget_items").select("section, amount, frequency"),
   ]);
+
+  const overviewPhotoUrl = await getOverviewPhotoUrl(houseSettings.data?.overview_photo_path ?? null);
 
   const lastenPerSectie = EXPENSE_SECTIONS.map((section) => ({
     label: BUDGET_SECTION_LABEL[section],
@@ -70,21 +71,22 @@ export default async function OverzichtPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="relative h-48 overflow-hidden rounded-xl shadow-sm sm:h-64">
-        <Image
-          src="/huis-impressie.jpg"
-          alt="Impressie van ons huis"
-          fill
-          priority
-          className="object-cover"
-          sizes="(max-width: 768px) 100vw, 900px"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
-        <div className="absolute bottom-0 left-0 p-5">
-          <h1 className="text-2xl font-semibold text-white">Overzicht</h1>
-          <p className="text-sm text-white/80">Waar staan we met het huis?</p>
+      {overviewPhotoUrl ? (
+        <div className="relative h-48 overflow-hidden rounded-xl shadow-sm sm:h-64">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={overviewPhotoUrl} alt="Foto op Overzicht" className="absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
+          <div className="absolute bottom-0 left-0 p-5">
+            <h1 className="text-2xl font-semibold text-white">Overzicht</h1>
+            <p className="text-sm text-white/80">Waar staan we met het huis?</p>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div>
+          <h1 className="text-2xl font-semibold">Overzicht</h1>
+          <p className="text-sm text-muted">Waar staan we met het huis?</p>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card>
