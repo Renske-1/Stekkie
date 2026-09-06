@@ -32,13 +32,28 @@ export default async function OverzichtPage() {
 
   const overviewPhotoUrl = await getOverviewPhotoUrl(houseSettings.data?.overview_photo_path ?? null);
 
+  const budgetSectionTotal = (section: string) =>
+    (budgetItems.data ?? [])
+      .filter((item) => item.section === section)
+      .reduce((sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency), 0);
+
   const lastenPerSectie = EXPENSE_SECTIONS.map((section) => ({
     label: BUDGET_SECTION_LABEL[section],
-    value: (budgetItems.data ?? [])
-      .filter((item) => item.section === section)
-      .reduce((sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency), 0),
+    value: budgetSectionTotal(section),
     color: SECTION_COLORS[section],
   })).filter((s) => s.value > 0);
+
+  const totaalInkomenPerMaand = budgetSectionTotal("inkomen");
+  const totaalWonenPerMaand = budgetSectionTotal("wonen");
+  const woonlastenQuote = totaalInkomenPerMaand > 0 ? (totaalWonenPerMaand / totaalInkomenPerMaand) * 100 : null;
+  const woonlastenVerdict =
+    woonlastenQuote == null
+      ? null
+      : woonlastenQuote < 30
+        ? { label: "Gezond", color: "text-[var(--huis-groen)]" }
+        : woonlastenQuote < 40
+          ? { label: "Let op", color: "text-yellow-600" }
+          : { label: "Hoog", color: "text-danger" };
 
   const spaarsaldoTrend = knownSavingsBalanceSeries(savingsGoals.data ?? []).map((p) => ({
     label: monthYearShort(p.month),
@@ -131,6 +146,34 @@ export default async function OverzichtPage() {
           <p className="mt-1 text-xs text-muted">Beschikbaar minus kosten tot nu toe</p>
         </Card>
       </div>
+
+      <Card>
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-medium text-foreground">Woonlastencheck</h2>
+            <p className="text-xs text-muted">Wonen (hypotheek, energie, gemeentelijke lasten) t.o.v. inkomen.</p>
+          </div>
+          {woonlastenVerdict && (
+            <span className={`shrink-0 text-lg font-semibold ${woonlastenVerdict.color}`}>
+              {Math.round(woonlastenQuote!)}% <span className="text-sm font-normal">— {woonlastenVerdict.label}</span>
+            </span>
+          )}
+        </div>
+        {woonlastenQuote == null && (
+          <p className="mt-2 text-sm text-muted">
+            Vul zowel Inkomen als Wonen in bij{" "}
+            <Link href="/dashboard/budget" className="underline hover:text-[var(--huis-accent)]">
+              Vast budget
+            </Link>{" "}
+            om dit te zien.
+          </p>
+        )}
+        {woonlastenVerdict && (
+          <p className="mt-2 text-xs text-muted">
+            Vuistregel: onder 30% is gezond, 30–40% is aandachtspunt, boven 40% is hoog.
+          </p>
+        )}
+      </Card>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
