@@ -46,7 +46,7 @@ export default function CostSplitCard({
   const share2 = gelijk ? 0.5 : preview.person2_income / totalIncome;
 
   return (
-    <div className="rounded-xl bg-surface p-5 shadow-sm">
+    <div className="rounded-xl border-l-4 border-[var(--huis-accent)] bg-accent/5 p-5 shadow-sm">
       <h2 className="mb-1 text-sm font-medium text-foreground">Kostenverdeling</h2>
       <p className="mb-4 text-xs text-muted">
         Rekenhulp om de maandelijkse uitgaven eerlijk te verdelen tussen twee personen.

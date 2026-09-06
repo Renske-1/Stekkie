@@ -26,8 +26,18 @@ export default function BudgetList({ items }: { items: BudgetItem[] }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
   const editingItem = items.find((i) => i.id === editingId) ?? null;
+
+  function toggleCollapsed(section: string) {
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(section)) next.delete(section);
+      else next.add(section);
+      return next;
+    });
+  }
 
   const bySection = new Map<string, BudgetItem[]>();
   for (const item of items) {
@@ -61,18 +71,38 @@ export default function BudgetList({ items }: { items: BudgetItem[] }) {
     <>
       {BUDGET_SECTIONS.map((section) => {
         const sectionItems = bySection.get(section) ?? [];
+        const isCollapsed = collapsed.has(section);
         return (
           <div key={section} className="rounded-xl bg-surface shadow-sm">
-            <div className="flex items-center justify-between border-b border-border px-5 py-3">
-              <h3 className="text-sm font-medium text-foreground">{BUDGET_SECTION_LABEL[section]}</h3>
-              <span className="text-sm font-semibold text-foreground">
+            <button
+              type="button"
+              onClick={() => toggleCollapsed(section)}
+              className="flex w-full items-center justify-between gap-3 px-5 py-3"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  className={`shrink-0 text-muted transition-transform ${isCollapsed ? "-rotate-90" : ""}`}
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
+                </svg>
+                <h3 className="text-sm font-medium text-foreground">
+                  {BUDGET_SECTION_LABEL[section]} <span className="text-muted">({sectionItems.length})</span>
+                </h3>
+              </span>
+              <span className="shrink-0 text-sm font-semibold text-foreground">
                 {formatCurrency(sectionTotal(section))} / maand
               </span>
-            </div>
-            {sectionItems.length === 0 ? (
-              <p className="px-5 py-4 text-sm text-muted">Nog geen posten.</p>
+            </button>
+            {!isCollapsed && (sectionItems.length === 0 ? (
+              <p className="border-t border-border px-5 py-4 text-sm text-muted">Nog geen posten.</p>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto border-t border-border">
               <table className="w-full text-sm">
                 <tbody>
                   {sectionItems.map((item) => (
@@ -108,7 +138,7 @@ export default function BudgetList({ items }: { items: BudgetItem[] }) {
                 </tbody>
               </table>
               </div>
-            )}
+            ))}
           </div>
         );
       })}
