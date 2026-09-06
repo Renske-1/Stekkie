@@ -1,0 +1,72 @@
+export const NAV_ICON_PATHS: Record<string, string> = {
+  overzicht: "M4 11l8-7 8 7M6 10v9h5v-5h2v5h5v-9",
+  budget: "M3 6h18v13H3zM3 10h18M17 14a1 1 0 1 0 0.01 0",
+  extraInkomsten: "M4 16l6-6 4 4 6-7M15 7h5v5",
+  kosten: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
+  eenmaligeKosten: "M7 3h7l4 4v14H7zM14 3v4h4",
+  schenkingen: "M4 9h16v11H4zM4 9h16v4H4zM12 9v11M7.5 9C6 6 9 5.5 12 9c3-3.5 6-3 4.5 0h-9z",
+  spaardoelen: "M5 21V4M5 5h13l-3 4 3 4H5",
+  spaarpotjes: "M9 3h6v3.5l2.5 2A5 5 0 0 1 19 12v7H5v-7a5 5 0 0 1 1.5-3.5L9 6.5zM10 13.5h4",
+  planning: "M4 5h16v15H4zM4 9h16M8 3v4M16 3v4",
+  aankopen: "M6 8h12l-1 12H7zM9 8V6a3 3 0 0 1 6 0v2",
+  fotos: "M3 4h18v16H3zM8.5 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3M3 16l5-5 4 4 3-3 6 6",
+  documenten: "M3 6h6l2 2h10v11H3z",
+  inspiratie: "M9 18h6M10 21h4M7 10a5 5 0 1 1 10 0c0 2-1 3-2 4-.5.5-1 1-1 2H10c0-1-.5-1.5-1-2-1-1-2-2-2-4z",
+  exporteren: "M12 4v11M7 11l5 5 5-5M5 20h14",
+  beheer:
+    "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19.4 13a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H4a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H10a1.7 1.7 0 0 0 1-1.5V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V10a1.7 1.7 0 0 0 1.5 1H20a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+};
+
+export type NavLink = { key: string; href: string; label: string; icon: string };
+
+export const TOP_LINK: NavLink = {
+  key: "overzicht",
+  href: "/dashboard",
+  label: "Overzicht",
+  icon: NAV_ICON_PATHS.overzicht,
+};
+
+export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
+  {
+    label: "Financieel",
+    links: [
+      { key: "budget", href: "/dashboard/budget", label: "Vast budget", icon: NAV_ICON_PATHS.budget },
+      {
+        key: "extra-inkomsten",
+        href: "/dashboard/extra-inkomsten",
+        label: "Extra inkomsten",
+        icon: NAV_ICON_PATHS.extraInkomsten,
+      },
+      { key: "kosten", href: "/dashboard/kosten", label: "Gemaakte kosten", icon: NAV_ICON_PATHS.kosten },
+      {
+        key: "eenmalige-kosten",
+        href: "/dashboard/eenmalige-kosten",
+        label: "Eenmalige kosten",
+        icon: NAV_ICON_PATHS.eenmaligeKosten,
+      },
+      { key: "schenkingen", href: "/dashboard/schenkingen", label: "Schenkingen", icon: NAV_ICON_PATHS.schenkingen },
+      { key: "spaardoelen", href: "/dashboard/spaardoelen", label: "Spaardoelen", icon: NAV_ICON_PATHS.spaardoelen },
+      { key: "spaarpotjes", href: "/dashboard/spaarpotjes", label: "Spaarpotjes", icon: NAV_ICON_PATHS.spaarpotjes },
+    ],
+  },
+  {
+    label: "Huis",
+    links: [
+      { key: "planning", href: "/dashboard/planning", label: "Planning", icon: NAV_ICON_PATHS.planning },
+      { key: "aankopen", href: "/dashboard/aankopen", label: "Aankopen", icon: NAV_ICON_PATHS.aankopen },
+      { key: "fotos", href: "/dashboard/fotos", label: "Bouwfoto's", icon: NAV_ICON_PATHS.fotos },
+      { key: "documenten", href: "/dashboard/documenten", label: "Documenten", icon: NAV_ICON_PATHS.documenten },
+      { key: "inspiratie", href: "/dashboard/inspiratie", label: "Inspiratie", icon: NAV_ICON_PATHS.inspiratie },
+    ],
+  },
+];
+
+export const EXPORT_LINK: NavLink = {
+  key: "export",
+  href: "/dashboard/export",
+  label: "Exporteren",
+  icon: NAV_ICON_PATHS.exporteren,
+};
+
+/** Alle pagina's die een gebruiker mag verbergen via Beheer (Overzicht/Exporteren/Beheer zelf niet). */
+export const HIDABLE_LINKS: NavLink[] = NAV_GROUPS.flatMap((g) => g.links);

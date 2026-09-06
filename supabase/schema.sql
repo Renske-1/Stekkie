@@ -330,3 +330,6 @@ drop trigger if exists on_auth_user_created_seed_budget on auth.users;
 create trigger on_auth_user_created_seed_budget
   after insert on auth.users
   for each row execute function public.seed_default_budget_items();
+
+-- 21. Pagina's kunnen verbergen (bv. Schenkingen niet nodig) via een nieuwe Beheer-pagina
+alter table house_settings add column if not exists hidden_pages text[] not null default '{}';
