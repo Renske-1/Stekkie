@@ -59,3 +59,25 @@ export async function updateHouseholdSplit(formData: FormData) {
 
   revalidatePath("/dashboard/budget");
 }
+
+export async function addSharedExpense(formData: FormData) {
+  const supabase = await createClient();
+
+  const { error } = await supabase.from("shared_expenses").insert({
+    date: String(formData.get("date") ?? "") || new Date().toISOString().slice(0, 10),
+    description: String(formData.get("description")),
+    amount: Number(formData.get("amount")),
+    paid_by: String(formData.get("paid_by")),
+  });
+
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/dashboard/budget");
+}
+
+export async function deleteSharedExpense(id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("shared_expenses").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath("/dashboard/budget");
+}

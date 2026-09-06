@@ -4,6 +4,7 @@ import { EXPENSE_SECTIONS, monthlyAmount } from "@/lib/budget";
 import AddBudgetItemForm from "./AddBudgetItemForm";
 import BudgetList from "./BudgetList";
 import CostSplitCard from "./CostSplitCard";
+import SharedLedger from "./SharedLedger";
 
 type BudgetItem = {
   id: string;
@@ -15,10 +16,13 @@ type BudgetItem = {
 
 export default async function BudgetPage() {
   const supabase = await createClient();
-  const [{ data }, { data: splitData }] = await Promise.all([
+  const [{ data }, { data: splitData }, { data: expenseData }] = await Promise.all([
     supabase.from("budget_items").select("*").order("created_at", { ascending: true }),
     supabase.from("household_split").select("*").maybeSingle(),
+    supabase.from("shared_expenses").select("*").order("date", { ascending: false }),
   ]);
+
+  const sharedExpenses = expenseData ?? [];
 
   const items = (data ?? []) as BudgetItem[];
   const split = {
@@ -76,6 +80,8 @@ export default async function BudgetPage() {
       </div>
 
       <CostSplitCard totaalUitgaven={totaalUitgaven} split={split} />
+
+      <SharedLedger split={split} expenses={sharedExpenses} />
 
       <AddBudgetItemForm />
 
