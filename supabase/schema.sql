@@ -299,3 +299,34 @@ create policy "eigen verdeling" on household_split
 
 -- 19. Fix: user_id op household_split miste een default, waardoor inserts de RLS-policy schonden
 alter table household_split alter column user_id set default auth.uid();
+
+-- 20. Startpunt voor nieuwe gebruikers: bij registratie automatisch een handjevol
+-- voorbeeldposten (bedrag € 0) aanmaken in Vast budget, één per categorie, zodat
+-- een nieuw account niet met een volledig lege pagina begint. Raakt geen bestaande
+-- gebruikers/accounts — de trigger draait alleen bij een nieuwe registratie.
+create or replace function public.seed_default_budget_items()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.budget_items (user_id, section, name, amount, frequency)
+  values
+    (new.id, 'inkomen', 'Netto inkomen', 0, 'maand'),
+    (new.id, 'sparen', 'Sparen', 0, 'maand'),
+    (new.id, 'huishouden', 'Boodschappen', 0, 'maand'),
+    (new.id, 'wonen', 'Huur of hypotheek', 0, 'maand'),
+    (new.id, 'vervoer', 'Vervoer', 0, 'maand'),
+    (new.id, 'verzekeringen', 'Zorgverzekering', 0, 'maand'),
+    (new.id, 'persoonlijk', 'Abonnementen', 0, 'maand'),
+    (new.id, 'reservering', 'Kleding', 0, 'maand');
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created_seed_budget on auth.users;
+
+create trigger on_auth_user_created_seed_budget
+  after insert on auth.users
+  for each row execute function public.seed_default_budget_items();
