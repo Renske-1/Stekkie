@@ -108,8 +108,17 @@ export default function BudgetList({ items }: { items: BudgetItem[] }) {
                   {sectionItems.map((item) => (
                     <tr key={item.id} className="border-b border-border last:border-0">
                       <td className="px-5 py-2.5">{item.name}</td>
-                      <td className="px-5 py-2.5 text-muted">
-                        {formatCurrency(Number(item.amount))} / {FREQUENTIE_LABEL[item.frequency]}
+                      <td className="px-5 py-2.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setError(null);
+                            setEditingId(item.id);
+                          }}
+                          className="text-muted hover:text-[var(--huis-accent)] hover:underline"
+                        >
+                          {formatCurrency(Number(item.amount))} / {FREQUENTIE_LABEL[item.frequency]}
+                        </button>
                       </td>
                       <td className="px-5 py-2.5 text-right text-foreground">
                         {item.frequency === "maand"
@@ -117,16 +126,6 @@ export default function BudgetList({ items }: { items: BudgetItem[] }) {
                           : `${formatCurrency(monthlyAmount(Number(item.amount), item.frequency))} / maand`}
                       </td>
                       <td className="px-5 py-2.5 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setError(null);
-                            setEditingId(item.id);
-                          }}
-                          className="mr-3 text-xs text-muted hover:text-[var(--huis-accent)]"
-                        >
-                          Bewerken
-                        </button>
                         <form action={deleteBudgetItem.bind(null, item.id)} className="inline">
                           <button type="submit" className="text-xs text-muted hover:text-danger">
                             Verwijderen
