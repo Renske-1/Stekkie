@@ -26,10 +26,7 @@ export default async function InspiratiePage() {
         </p>
       </div>
 
-      <div className="rounded-xl bg-surface p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-medium text-foreground">Nieuwe inspiratie</h2>
-        <AddInspirationForm />
-      </div>
+      <AddInspirationForm />
 
       <InspiratieList rows={withUrls} />
 

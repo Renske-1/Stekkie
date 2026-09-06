@@ -1,9 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/format";
-import Input from "@/components/ui/Input";
-import Select from "@/components/ui/Select";
-import Button from "@/components/ui/Button";
-import { addGift } from "./actions";
+import AddGiftForm from "./AddGiftForm";
 import SchenkingenList from "./SchenkingenList";
 
 export default async function SchenkingenPage() {
@@ -41,27 +38,7 @@ export default async function SchenkingenPage() {
         </div>
       </div>
 
-      <div className="rounded-xl bg-surface p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-medium text-foreground">Nieuwe schenking</h2>
-        <form action={addGift} className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end">
-          <Input
-            label="Datum"
-            type="date"
-            name="date"
-            defaultValue={new Date().toISOString().slice(0, 10)}
-            required
-          />
-          <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" required />
-          <Select label="Status" name="status" required>
-            <option value="open">Open</option>
-            <option value="ontvangen">Ontvangen</option>
-          </Select>
-          <Input label="Geregeld door" name="arranged_by" />
-          <Button type="submit" className="sm:col-span-4 sm:w-fit">
-            Toevoegen
-          </Button>
-        </form>
-      </div>
+      <AddGiftForm />
 
       <SchenkingenList rows={rows} />
     </div>

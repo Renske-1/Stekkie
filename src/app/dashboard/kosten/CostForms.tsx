@@ -5,6 +5,7 @@ import { uploadFile } from "@/lib/supabase/upload";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
+import AddCard from "@/components/ui/AddCard";
 import { addBuildCost, updateBuildCost } from "./actions";
 
 const CATEGORIEEN = [
@@ -30,6 +31,7 @@ async function withUploadedReceipt(form: HTMLFormElement) {
 }
 
 export function AddCostForm() {
+  const [open, setOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,6 +44,7 @@ export function AddCostForm() {
       const formData = await withUploadedReceipt(form);
       await addBuildCost(formData);
       form.reset();
+      setOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Opslaan mislukt.");
     } finally {
@@ -50,38 +53,40 @@ export function AddCostForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-      <Input
-        label="Datum"
-        type="date"
-        name="date"
-        defaultValue={new Date().toISOString().slice(0, 10)}
-        required
-      />
-      <Select label="Categorie" name="category" required>
-        {CATEGORIEEN.map((c) => (
-          <option key={c} value={c}>
-            {c}
-          </option>
-        ))}
-      </Select>
-      <Select label="Status" name="status" required>
-        <option value="betaald">Betaald</option>
-        <option value="gepland">Gepland</option>
-      </Select>
-      <div className="sm:col-span-2">
-        <Input label="Omschrijving" name="description" />
-      </div>
-      <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" required />
-      <div className="flex flex-col gap-1 sm:col-span-3">
-        <label className="text-xs text-muted">Bonnetje / factuur (optioneel)</label>
-        <input type="file" name="receipt" accept="image/*,.pdf" className="text-sm" />
-      </div>
-      {error && <p className="text-xs text-danger sm:col-span-3">{error}</p>}
-      <Button type="submit" disabled={uploading} className="sm:col-span-3 sm:w-fit">
-        {uploading ? "Bezig…" : "Toevoegen"}
-      </Button>
-    </form>
+    <AddCard open={open} onOpenChange={setOpen} label="Nieuwe kostenpost" title="Nieuwe kostenpost">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Input
+          label="Datum"
+          type="date"
+          name="date"
+          defaultValue={new Date().toISOString().slice(0, 10)}
+          required
+        />
+        <Select label="Categorie" name="category" required>
+          {CATEGORIEEN.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </Select>
+        <Select label="Status" name="status" required>
+          <option value="betaald">Betaald</option>
+          <option value="gepland">Gepland</option>
+        </Select>
+        <div className="sm:col-span-2">
+          <Input label="Omschrijving" name="description" />
+        </div>
+        <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" required />
+        <div className="flex flex-col gap-1 sm:col-span-3">
+          <label className="text-xs text-muted">Bonnetje / factuur (optioneel)</label>
+          <input type="file" name="receipt" accept="image/*,.pdf" className="text-sm" />
+        </div>
+        {error && <p className="text-xs text-danger sm:col-span-3">{error}</p>}
+        <Button type="submit" disabled={uploading} className="sm:col-span-3 sm:w-fit">
+          {uploading ? "Bezig…" : "Toevoegen"}
+        </Button>
+      </form>
+    </AddCard>
   );
 }
 

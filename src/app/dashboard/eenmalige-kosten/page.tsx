@@ -1,9 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/format";
-import Input from "@/components/ui/Input";
-import Select from "@/components/ui/Select";
-import Button from "@/components/ui/Button";
-import { addOneTimeCost } from "./actions";
+import AddOneTimeCostForm from "./AddOneTimeCostForm";
 import EenmaligeKostenList from "./EenmaligeKostenList";
 
 export default async function EenmaligeKostenPage() {
@@ -41,25 +38,7 @@ export default async function EenmaligeKostenPage() {
         </div>
       </div>
 
-      <div className="rounded-xl bg-surface p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-medium text-foreground">Nieuwe post</h2>
-        <form action={addOneTimeCost} className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end">
-          <div className="sm:col-span-2">
-            <Input label="Omschrijving" name="description" required />
-          </div>
-          <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" required />
-          <Select label="Status" name="status" required>
-            <option value="open">Open</option>
-            <option value="betaald">Betaald</option>
-          </Select>
-          <div className="sm:col-span-3">
-            <Input label="Betaald door" name="paid_by" />
-          </div>
-          <Button type="submit" className="sm:w-fit">
-            Toevoegen
-          </Button>
-        </form>
-      </div>
+      <AddOneTimeCostForm />
 
       <EenmaligeKostenList rows={rows} />
     </div>

@@ -1,8 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { currentMonth, formatCurrency } from "@/lib/format";
-import Input from "@/components/ui/Input";
-import Button from "@/components/ui/Button";
-import { addIncome } from "./actions";
+import AddIncomeForm from "./AddIncomeForm";
 import ExtraInkomstenList from "./ExtraInkomstenList";
 
 export default async function ExtraInkomstenPage() {
@@ -39,24 +37,7 @@ export default async function ExtraInkomstenPage() {
         </div>
       </div>
 
-      <div className="rounded-xl bg-surface p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-medium text-foreground">Inkomsten invullen</h2>
-        <form action={addIncome} className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end">
-          <Input
-            label="Week van"
-            type="date"
-            name="week_start"
-            defaultValue={new Date().toISOString().slice(0, 10)}
-            required
-          />
-          <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" required />
-          <Input label="Uren (optioneel)" type="number" name="hours" step="0.25" min="0" />
-          <Input label="Notitie (optioneel)" name="note" />
-          <Button type="submit" className="sm:col-span-4 sm:w-fit">
-            Toevoegen
-          </Button>
-        </form>
-      </div>
+      <AddIncomeForm />
 
       <ExtraInkomstenList rows={rows} />
     </div>

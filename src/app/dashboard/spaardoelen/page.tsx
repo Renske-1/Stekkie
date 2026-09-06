@@ -1,8 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/format";
-import Input from "@/components/ui/Input";
-import Button from "@/components/ui/Button";
-import { addSavingsGoal } from "./actions";
+import AddSavingsGoalForm from "./AddSavingsGoalForm";
 import SpaardoelenList from "./SpaardoelenList";
 
 type SavingsGoal = {
@@ -75,24 +73,7 @@ export default async function SpaardoelenPage() {
         </div>
       )}
 
-      <div className="rounded-xl bg-surface p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-medium text-foreground">Nieuwe maand</h2>
-        <form action={addSavingsGoal} className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end">
-          <Input label="Maand" type="month" name="month" required />
-          <Input label="Doel per maand (€)" type="number" name="monthly_goal" step="0.01" min="0" required />
-          <div className="sm:col-span-2">
-            <Input
-              label="Beginsaldo (alleen invullen bij de allereerste maand)"
-              type="number"
-              name="start_balance"
-              step="0.01"
-            />
-          </div>
-          <Button type="submit" className="sm:col-span-4 sm:w-fit">
-            Toevoegen
-          </Button>
-        </form>
-      </div>
+      <AddSavingsGoalForm />
 
       <SpaardoelenList rows={computed} />
     </div>

@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { uploadFile } from "@/lib/supabase/upload";
 import Button from "@/components/ui/Button";
+import AddCard from "@/components/ui/AddCard";
 import { addDocument } from "./actions";
 
 export default function UploadForm() {
+  const [open, setOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,6 +30,7 @@ export default function UploadForm() {
       meta.set("name", file.name);
       await addDocument(meta);
       form.reset();
+      setOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Uploaden mislukt.");
     } finally {
@@ -36,12 +39,14 @@ export default function UploadForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-      <input type="file" name="file" required className="text-sm" />
-      <Button type="submit" disabled={uploading} className="sm:w-fit">
-        {uploading ? "Uploaden…" : "Uploaden"}
-      </Button>
-      {error && <p className="text-xs text-danger">{error}</p>}
-    </form>
+    <AddCard open={open} onOpenChange={setOpen} label="Bestand uploaden" title="Bestand uploaden">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <input type="file" name="file" required className="text-sm" />
+        <Button type="submit" disabled={uploading} className="sm:w-fit">
+          {uploading ? "Uploaden…" : "Uploaden"}
+        </Button>
+        {error && <p className="text-xs text-danger">{error}</p>}
+      </form>
+    </AddCard>
   );
 }

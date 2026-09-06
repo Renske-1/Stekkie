@@ -27,10 +27,7 @@ export default async function FotosPage() {
         </p>
       </div>
 
-      <div className="rounded-xl bg-surface p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-medium text-foreground">Foto&apos;s uploaden</h2>
-        <UploadForm />
-      </div>
+      <UploadForm />
 
       <FotosList rows={photosWithUrls} />
 

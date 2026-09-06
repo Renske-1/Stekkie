@@ -62,10 +62,7 @@ export default async function AankopenPage() {
         </div>
       </div>
 
-      <div className="rounded-xl bg-surface p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-medium text-foreground">Nieuwe aankoop</h2>
-        <AddPurchaseForm planningTasks={planningTasks} />
-      </div>
+      <AddPurchaseForm planningTasks={planningTasks} />
 
       <AankopenBoard rows={rows} planningTasks={planningTasks} receiptUrls={receiptUrls} />
     </div>

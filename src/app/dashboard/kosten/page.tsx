@@ -47,10 +47,7 @@ export default async function KostenPage() {
         </div>
       </div>
 
-      <div className="rounded-xl bg-surface p-5 shadow-sm">
-        <h2 className="mb-4 text-sm font-medium text-foreground">Nieuwe kostenpost</h2>
-        <AddCostForm />
-      </div>
+      <AddCostForm />
 
       <KostenList rows={rows} receiptUrls={receiptUrls} />
     </div>

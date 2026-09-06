@@ -4,9 +4,11 @@ import { useState } from "react";
 import { uploadFile } from "@/lib/supabase/upload";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
+import AddCard from "@/components/ui/AddCard";
 import { addPhoto } from "./actions";
 
 export default function UploadForm() {
+  const [open, setOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,6 +34,7 @@ export default function UploadForm() {
       meta.set("folder", String(formData.get("folder") ?? ""));
       await addPhoto(meta);
       form.reset();
+      setOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Uploaden mislukt.");
     } finally {
@@ -40,18 +43,20 @@ export default function UploadForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end">
-      <div className="flex flex-col gap-1 sm:col-span-2">
-        <label className="text-xs text-muted">Foto&apos;s / pdf&apos;s</label>
-        <input type="file" name="photos" accept="image/*,.pdf" multiple required className="text-sm" />
-      </div>
-      <Input label="Map (optioneel)" list="fotomappen" name="folder" placeholder="bv. Tekeningen" />
-      <Input label="Datum" type="date" name="taken_on" />
-      <Input label="Bijschrift" name="caption" />
-      {error && <p className="text-xs text-danger sm:col-span-4">{error}</p>}
-      <Button type="submit" disabled={uploading} className="sm:col-span-4 sm:w-fit">
-        {uploading ? "Uploaden…" : "Uploaden"}
-      </Button>
-    </form>
+    <AddCard open={open} onOpenChange={setOpen} label="Foto's uploaden" title="Foto's uploaden">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end">
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <label className="text-xs text-muted">Foto&apos;s / pdf&apos;s</label>
+          <input type="file" name="photos" accept="image/*,.pdf" multiple required className="text-sm" />
+        </div>
+        <Input label="Map (optioneel)" list="fotomappen" name="folder" placeholder="bv. Tekeningen" />
+        <Input label="Datum" type="date" name="taken_on" />
+        <Input label="Bijschrift" name="caption" />
+        {error && <p className="text-xs text-danger sm:col-span-4">{error}</p>}
+        <Button type="submit" disabled={uploading} className="sm:col-span-4 sm:w-fit">
+          {uploading ? "Uploaden…" : "Uploaden"}
+        </Button>
+      </form>
+    </AddCard>
   );
 }
