@@ -7,6 +7,12 @@ import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
 import { deleteInspiration, updateInspiration } from "./actions";
 
+/** Voegt https:// toe als dat ontbreekt — anders plakken mensen vaak een link zonder schema. */
+function normalizeUrl(url: string) {
+  const trimmed = url.trim();
+  return trimmed && !/^https?:\/\//i.test(trimmed) ? `https://${trimmed}` : trimmed;
+}
+
 const PLATFORM_LABEL: Record<string, string> = {
   tiktok: "TikTok",
   instagram: "Instagram",
@@ -55,6 +61,7 @@ export default function InspiratieList({ rows }: { rows: Inspiration[] }) {
     setSaving(true);
     try {
       const formData = new FormData(e.currentTarget);
+      formData.set("url", normalizeUrl(String(formData.get("url") ?? "")));
       await updateInspiration(id, formData);
       setEditingId(null);
     } catch (err) {
@@ -127,7 +134,7 @@ export default function InspiratieList({ rows }: { rows: Inspiration[] }) {
       <EditDialog open={editingRow !== null} onClose={() => setEditingId(null)} title="Inspiratie bewerken">
         {editingRow && (
           <form onSubmit={(e) => handleEditSubmit(editingRow.id, e)} className="flex flex-col gap-4">
-            <Input label="Link (TikTok / Instagram)" type="url" name="url" defaultValue={editingRow.url} required />
+            <Input label="Link (TikTok / Instagram)" type="text" inputMode="url" name="url" defaultValue={editingRow.url} required />
             <Select label="Platform" name="platform" defaultValue={editingRow.platform}>
               <option value="tiktok">TikTok</option>
               <option value="instagram">Instagram</option>

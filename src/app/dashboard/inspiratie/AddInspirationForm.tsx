@@ -14,6 +14,12 @@ function detectPlatform(url: string): "tiktok" | "instagram" | "anders" {
   return "anders";
 }
 
+/** Voegt https:// toe als dat ontbreekt — anders plakken mensen vaak een link zonder schema. */
+function normalizeUrl(url: string) {
+  const trimmed = url.trim();
+  return trimmed && !/^https?:\/\//i.test(trimmed) ? `https://${trimmed}` : trimmed;
+}
+
 export default function AddInspirationForm() {
   const [open, setOpen] = useState(false);
   const [platform, setPlatform] = useState<"tiktok" | "instagram" | "anders">("anders");
@@ -34,7 +40,7 @@ export default function AddInspirationForm() {
         imagePath = await uploadFile("inspiratie", "", file);
       }
       const meta = new FormData();
-      meta.set("url", String(formData.get("url") ?? ""));
+      meta.set("url", normalizeUrl(String(formData.get("url") ?? "")));
       meta.set("platform", String(formData.get("platform") ?? "anders"));
       meta.set("category", String(formData.get("category") ?? ""));
       meta.set("note", String(formData.get("note") ?? ""));
@@ -56,7 +62,8 @@ export default function AddInspirationForm() {
         <div className="sm:col-span-2">
           <Input
             label="Link (TikTok / Instagram)"
-            type="url"
+            type="text"
+            inputMode="url"
             name="url"
             required
             placeholder="https://..."
