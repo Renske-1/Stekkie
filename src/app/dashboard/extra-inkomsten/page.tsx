@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { currentMonth, formatCurrency } from "@/lib/format";
+import { NAV_ICON_PATHS } from "@/lib/navigation";
+import PageHeader from "@/components/PageHeader";
 import AddIncomeForm from "./AddIncomeForm";
 import ExtraInkomstenList from "./ExtraInkomstenList";
 
@@ -19,12 +21,12 @@ export default async function ExtraInkomstenPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Extra inkomsten</h1>
-        <p className="text-sm text-muted">
-          Bijverdiensten bijhouden — bijbaan, freelance werk, of iets anders.
-        </p>
-      </div>
+      <PageHeader
+        icon={NAV_ICON_PATHS.extraInkomsten}
+        color="success"
+        title="Extra inkomsten"
+        subtitle="Bijverdiensten bijhouden — bijbaan, freelance werk, of iets anders."
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="rounded-xl bg-surface p-5 shadow-sm">

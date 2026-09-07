@@ -7,24 +7,30 @@ import { logout } from "@/app/actions/auth";
 import ThemeToggle from "@/components/ThemeToggle";
 import NotificationBell from "@/components/NotificationBell";
 import type { Reminder } from "@/lib/notifications";
-import { NAV_GROUPS, NAV_ICON_PATHS, TOP_LINK, EXPORT_LINK } from "@/lib/navigation";
+import { NAV_GROUPS, NAV_ICON_PATHS, NAV_COLOR_CLASSES, TOP_LINK, EXPORT_LINK, type NavColor } from "@/lib/navigation";
 
-function NavIcon({ path }: { path: string }) {
+function NavIcon({ path, color, active }: { path: string; color: NavColor; active: boolean }) {
+  const classes = NAV_COLOR_CLASSES[color];
   return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="shrink-0"
-      aria-hidden="true"
+    <span
+      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${
+        active ? classes.active : classes.badge
+      }`}
     >
-      <path d={path} />
-    </svg>
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d={path} />
+      </svg>
+    </span>
   );
 }
 
@@ -115,18 +121,18 @@ export default function Sidebar({
             <Link
               href={TOP_LINK.href}
               onClick={() => setOpen(false)}
-              className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition ${
+              className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm font-medium transition ${
                 pathname === TOP_LINK.href
-                  ? "bg-accent text-white"
+                  ? "bg-white/10 text-white"
                   : "text-gray-200 hover:bg-white/10"
               }`}
             >
-              <NavIcon path={TOP_LINK.icon} />
+              <NavIcon path={TOP_LINK.icon} color={TOP_LINK.color} active={pathname === TOP_LINK.href} />
               {TOP_LINK.label}
             </Link>
             {visibleGroups.map((group) => (
               <div key={group.label}>
-                <p className="px-3 pb-1 text-xs font-semibold tracking-wide text-gray-400 uppercase">
+                <p className="px-2 pb-1 text-xs font-semibold tracking-wide text-gray-400 uppercase">
                   {group.label}
                 </p>
                 <div className="flex flex-col gap-1">
@@ -137,13 +143,11 @@ export default function Sidebar({
                         key={link.href}
                         href={link.href}
                         onClick={() => setOpen(false)}
-                        className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition ${
-                          active
-                            ? "bg-accent text-white"
-                            : "text-gray-200 hover:bg-white/10"
+                        className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition ${
+                          active ? "bg-white/10 text-white" : "text-gray-200 hover:bg-white/10"
                         }`}
                       >
-                        <NavIcon path={link.icon} />
+                        <NavIcon path={link.icon} color={link.color} active={active} />
                         {link.label}
                       </Link>
                     );
@@ -158,21 +162,21 @@ export default function Sidebar({
           <Link
             href={EXPORT_LINK.href}
             onClick={() => setOpen(false)}
-            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition ${
-              pathname === EXPORT_LINK.href ? "bg-accent text-white" : "text-gray-200 hover:bg-white/10"
+            className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition ${
+              pathname === EXPORT_LINK.href ? "bg-white/10 text-white" : "text-gray-200 hover:bg-white/10"
             }`}
           >
-            <NavIcon path={EXPORT_LINK.icon} />
+            <NavIcon path={EXPORT_LINK.icon} color={EXPORT_LINK.color} active={pathname === EXPORT_LINK.href} />
             {EXPORT_LINK.label}
           </Link>
           <Link
             href="/dashboard/beheer"
             onClick={() => setOpen(false)}
-            className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition ${
-              pathname === "/dashboard/beheer" ? "bg-accent text-white" : "text-gray-200 hover:bg-white/10"
+            className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition ${
+              pathname === "/dashboard/beheer" ? "bg-white/10 text-white" : "text-gray-200 hover:bg-white/10"
             }`}
           >
-            <NavIcon path={NAV_ICON_PATHS.beheer} />
+            <NavIcon path={NAV_ICON_PATHS.beheer} color="accent" active={pathname === "/dashboard/beheer"} />
             Beheer
           </Link>
           <div className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-gray-300">

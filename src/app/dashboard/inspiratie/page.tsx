@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
+import { NAV_ICON_PATHS } from "@/lib/navigation";
+import PageHeader from "@/components/PageHeader";
 import { getInspirationImageUrl } from "./actions";
 import AddInspirationForm from "./AddInspirationForm";
 import InspiratieList from "./InspiratieList";
@@ -19,12 +21,12 @@ export default async function InspiratiePage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Inspiratie</h1>
-        <p className="text-sm text-muted">
-          Verzamel TikTok- en Instagram-links met leuke ideeën voor het huis.
-        </p>
-      </div>
+      <PageHeader
+        icon={NAV_ICON_PATHS.inspiratie}
+        color="plum"
+        title="Inspiratie"
+        subtitle="Verzamel TikTok- en Instagram-links met leuke ideeën voor het huis."
+      />
 
       <AddInspirationForm />
 

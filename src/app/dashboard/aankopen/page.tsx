@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/format";
+import { NAV_ICON_PATHS } from "@/lib/navigation";
+import PageHeader from "@/components/PageHeader";
 import { getReceiptUrl } from "./actions";
 import AankopenBoard from "./AankopenBoard";
 import AddPurchaseForm from "./AddPurchaseForm";
@@ -32,10 +34,7 @@ export default async function AankopenPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Aankopen</h1>
-        <p className="text-sm text-muted">Inrichting per verdieping en kamer.</p>
-      </div>
+      <PageHeader icon={NAV_ICON_PATHS.aankopen} color="gold" title="Aankopen" subtitle="Inrichting per verdieping en kamer." />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl bg-surface p-5 shadow-sm">

@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/format";
 import { EXPENSE_SECTIONS, monthlyAmount } from "@/lib/budget";
+import { NAV_ICON_PATHS } from "@/lib/navigation";
+import PageHeader from "@/components/PageHeader";
 import AddBudgetItemForm from "./AddBudgetItemForm";
 import BudgetList from "./BudgetList";
 import CostSplitCard from "./CostSplitCard";
@@ -45,12 +47,12 @@ export default async function BudgetPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Vast budget</h1>
-        <p className="text-sm text-muted">
-          Terugkerende inkomsten en uitgaven, automatisch omgerekend naar een maandbedrag.
-        </p>
-      </div>
+      <PageHeader
+        icon={NAV_ICON_PATHS.budget}
+        color="accent"
+        title="Vast budget"
+        subtitle="Terugkerende inkomsten en uitgaven, automatisch omgerekend naar een maandbedrag."
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <div className="rounded-xl bg-surface p-5 shadow-sm">

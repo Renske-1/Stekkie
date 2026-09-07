@@ -7,6 +7,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 const FEATURE_GROEPEN = [
   {
     titel: "Financieel",
+    kleur: "bg-[var(--huis-accent)]",
     items: [
       "Vast budget",
       "Extra inkomsten",
@@ -18,6 +19,7 @@ const FEATURE_GROEPEN = [
   },
   {
     titel: "Huis",
+    kleur: "bg-[var(--color-nav-teal)]",
     items: ["Planning", "Aankopen", "Bouwfoto's", "Documenten", "Inspiratie"],
   },
 ];
@@ -96,7 +98,7 @@ export default async function Home() {
               <ul className="mt-3 flex flex-col gap-2 text-sm text-muted">
                 {groep.items.map((item) => (
                   <li key={item} className="flex items-center gap-2">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--huis-accent)]" />
+                    <span className={`h-1.5 w-1.5 rounded-full ${groep.kleur}`} />
                     {item}
                   </li>
                 ))}

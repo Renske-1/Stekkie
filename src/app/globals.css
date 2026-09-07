@@ -6,10 +6,16 @@
   --color-fg: #23291f;
   --color-muted: #6b7280;
   --color-border: #e5e0d8;
-  --color-accent: #b5651d;
-  --color-accent-dark: #8f4f16;
-  --color-success: #5c7a5a;
+  --color-accent: #e2572c;
+  --color-accent-dark: #b8401b;
+  --color-success: #3f9142;
   --color-danger: #dc2626;
+
+  /* Decoratieve kleuren voor navigatie-badges/iconen/grafieken (Fase I). */
+  --color-nav-teal: #1d8f8a;
+  --color-nav-blue: #2f6fb0;
+  --color-nav-gold: #c9962a;
+  --color-nav-plum: #9c3f7a;
 
   /* Vaste, donkere navigatiebalk — blijft hetzelfde in licht én donker thema. */
   --color-sidebar-bg: #23291f;
@@ -32,10 +38,14 @@
     --color-fg: #f3efe7;
     --color-muted: #a8a394;
     --color-border: #3a3f31;
-    --color-accent: #d9812f;
-    --color-accent-dark: #b5651d;
-    --color-success: #7fa07c;
+    --color-accent: #f0794f;
+    --color-accent-dark: #d9812f;
+    --color-success: #6fbf73;
     --color-danger: #f87171;
+    --color-nav-teal: #4fc4bf;
+    --color-nav-blue: #5b9bdc;
+    --color-nav-gold: #e0b155;
+    --color-nav-plum: #c46aa3;
   }
 }
 
@@ -45,10 +55,14 @@
   --color-fg: #f3efe7;
   --color-muted: #a8a394;
   --color-border: #3a3f31;
-  --color-accent: #d9812f;
-  --color-accent-dark: #b5651d;
-  --color-success: #7fa07c;
+  --color-accent: #f0794f;
+  --color-accent-dark: #d9812f;
+  --color-success: #6fbf73;
   --color-danger: #f87171;
+  --color-nav-teal: #4fc4bf;
+  --color-nav-blue: #5b9bdc;
+  --color-nav-gold: #e0b155;
+  --color-nav-plum: #c46aa3;
 }
 
 @theme inline {
@@ -61,8 +75,15 @@
   --color-accent-dark: var(--color-accent-dark);
   --color-success: var(--color-success);
   --color-danger: var(--color-danger);
+  --color-nav-teal: var(--color-nav-teal);
+  --color-nav-blue: var(--color-nav-blue);
+  --color-nav-gold: var(--color-nav-gold);
+  --color-nav-plum: var(--color-nav-plum);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 24px -14px rgba(0, 0, 0, 0.22);
+  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.06), 0 14px 32px -12px rgba(0, 0, 0, 0.24);
+  --shadow-xl: 0 8px 16px rgba(0, 0, 0, 0.08), 0 30px 60px -20px rgba(0, 0, 0, 0.35);
 }
 
 body {

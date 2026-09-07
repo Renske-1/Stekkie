@@ -7,14 +7,16 @@ import Card from "@/components/ui/Card";
 import DonutChart from "@/components/charts/DonutChart";
 import LineChart from "@/components/charts/LineChart";
 import { getOverviewPhotoUrl, updateMoveInDate } from "./actions";
+import PageHeader from "@/components/PageHeader";
+import { NAV_ICON_PATHS } from "@/lib/navigation";
 
 const SECTION_COLORS: Record<string, string> = {
-  huishouden: "#b5651d",
-  wonen: "#3b6ea5",
-  vervoer: "#4a7c59",
-  verzekeringen: "#a5473b",
-  persoonlijk: "#8a5fb5",
-  reservering: "#c99a3b",
+  huishouden: "#e2572c",
+  wonen: "#2f6fb0",
+  vervoer: "#3f9142",
+  verzekeringen: "#9c3f7a",
+  persoonlijk: "#1d8f8a",
+  reservering: "#c9962a",
 };
 
 export default async function OverzichtPage() {
@@ -97,10 +99,7 @@ export default async function OverzichtPage() {
           </div>
         </div>
       ) : (
-        <div>
-          <h1 className="text-2xl font-semibold">Overzicht</h1>
-          <p className="text-sm text-muted">Waar staan we met het huis?</p>
-        </div>
+        <PageHeader icon={NAV_ICON_PATHS.overzicht} color="accent" title="Overzicht" subtitle="Waar staan we met het huis?" />
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

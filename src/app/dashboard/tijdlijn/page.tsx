@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/format";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
+import PageHeader from "@/components/PageHeader";
 
 type TimelineEvent = {
   id: string;
@@ -86,13 +87,12 @@ export default async function TijdlijnPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Tijdlijn</h1>
-        <p className="text-sm text-muted">
-          Planning, aankopen, foto&apos;s en documenten samen op datum, zodat je in één oogopslag ziet
-          wat er wanneer is gebeurd.
-        </p>
-      </div>
+      <PageHeader
+        icon={NAV_ICON_PATHS.tijdlijn}
+        color="blue"
+        title="Tijdlijn"
+        subtitle="Planning, aankopen, foto&apos;s en documenten samen op datum, zodat je in één oogopslag ziet wat er wanneer is gebeurd."
+      />
 
       {events.length === 0 ? (
         <p className="rounded-xl bg-surface p-4 text-sm text-muted shadow-sm">Nog geen gebeurtenissen.</p>

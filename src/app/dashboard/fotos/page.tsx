@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
+import { NAV_ICON_PATHS } from "@/lib/navigation";
+import PageHeader from "@/components/PageHeader";
 import { getPhotoUrl } from "./actions";
 import UploadForm from "./UploadForm";
 import FotosList from "./FotosList";
@@ -20,12 +22,12 @@ export default async function FotosPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Bouwfoto&apos;s</h1>
-        <p className="text-sm text-muted">
-          Album met foto&apos;s en pdf&apos;s (bijv. tekeningen) van de bouw en verbouwing.
-        </p>
-      </div>
+      <PageHeader
+        icon={NAV_ICON_PATHS.fotos}
+        color="plum"
+        title="Bouwfoto&apos;s"
+        subtitle="Album met foto&apos;s en pdf&apos;s (bijv. tekeningen) van de bouw en verbouwing."
+      />
 
       <UploadForm />
 

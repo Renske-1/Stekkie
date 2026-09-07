@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/format";
+import { NAV_ICON_PATHS } from "@/lib/navigation";
+import PageHeader from "@/components/PageHeader";
 import { getReceiptUrl } from "./actions";
 import { AddCostForm } from "./CostForms";
 import KostenList from "./KostenList";
@@ -27,10 +29,7 @@ export default async function KostenPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Gemaakte kosten</h1>
-        <p className="text-sm text-muted">Alle kosten rond de bouw en verbouwing van het huis.</p>
-      </div>
+      <PageHeader icon={NAV_ICON_PATHS.kosten} color="gold" title="Gemaakte kosten" subtitle="Alle kosten rond de bouw en verbouwing van het huis." />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="rounded-xl bg-surface p-5 shadow-sm">

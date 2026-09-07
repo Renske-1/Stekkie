@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/format";
+import { NAV_ICON_PATHS } from "@/lib/navigation";
+import PageHeader from "@/components/PageHeader";
 import AddBucketForm from "./AddBucketForm";
 import BucketList from "./BucketList";
 
@@ -26,12 +28,12 @@ export default async function SpaarpotjesPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Spaarpotjes</h1>
-        <p className="text-sm text-muted">
-          Zet geld opzij voor specifieke dingen — vakantie, noodfonds, een nieuwe auto.
-        </p>
-      </div>
+      <PageHeader
+        icon={NAV_ICON_PATHS.spaarpotjes}
+        color="success"
+        title="Spaarpotjes"
+        subtitle="Zet geld opzij voor specifieke dingen — vakantie, noodfonds, een nieuwe auto."
+      />
 
       <div className="rounded-xl bg-surface p-5 shadow-sm">
         <p className="text-sm text-muted">Totaal in potjes</p>

@@ -1,4 +1,6 @@
 import Input from "@/components/ui/Input";
+import PageHeader from "@/components/PageHeader";
+import { NAV_ICON_PATHS } from "@/lib/navigation";
 import { EXPORT_SECTIONS } from "./data";
 
 export default function ExportPage() {
@@ -6,12 +8,12 @@ export default function ExportPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Exporteren</h1>
-        <p className="text-sm text-muted">
-          Kies welke onderdelen je wilt downloaden, als PDF of als Excel-bestand.
-        </p>
-      </div>
+      <PageHeader
+        icon={NAV_ICON_PATHS.exporteren}
+        color="accent"
+        title="Exporteren"
+        subtitle="Kies welke onderdelen je wilt downloaden, als PDF of als Excel-bestand."
+      />
 
       <form method="get" className="flex flex-col gap-4 rounded-xl bg-surface p-5 shadow-sm">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

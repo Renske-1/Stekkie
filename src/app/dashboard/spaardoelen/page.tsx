@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/format";
+import { NAV_ICON_PATHS } from "@/lib/navigation";
+import PageHeader from "@/components/PageHeader";
 import AddSavingsGoalForm from "./AddSavingsGoalForm";
 import SpaardoelenList from "./SpaardoelenList";
 
@@ -51,10 +53,7 @@ export default async function SpaardoelenPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Spaardoelen</h1>
-        <p className="text-sm text-muted">Maand voor maand bijhouden of je je spaardoel haalt.</p>
-      </div>
+      <PageHeader icon={NAV_ICON_PATHS.spaardoelen} color="blue" title="Spaardoelen" subtitle="Maand voor maand bijhouden of je je spaardoel haalt." />
 
       {laatste && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

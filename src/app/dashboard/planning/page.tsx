@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
+import { NAV_ICON_PATHS } from "@/lib/navigation";
+import PageHeader from "@/components/PageHeader";
 import AddTaskForm from "./AddTaskForm";
 import PlanningBoard from "./PlanningBoard";
 
@@ -13,13 +15,12 @@ export default async function PlanningPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Planning</h1>
-        <p className="text-sm text-muted">
-          Klussen en vakmensen inplannen. Sleep een kaart naar een andere kolom om de status te
-          wijzigen.
-        </p>
-      </div>
+      <PageHeader
+        icon={NAV_ICON_PATHS.planning}
+        color="accent"
+        title="Planning"
+        subtitle="Klussen en vakmensen inplannen. Sleep een kaart naar een andere kolom om de status te wijzigen."
+      />
 
       <AddTaskForm />
 

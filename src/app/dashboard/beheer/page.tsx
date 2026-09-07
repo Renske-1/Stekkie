@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
-import { HIDABLE_LINKS } from "@/lib/navigation";
+import { HIDABLE_LINKS, NAV_ICON_PATHS } from "@/lib/navigation";
+import PageHeader from "@/components/PageHeader";
 import { getOverviewPhotoUrl } from "../actions";
 import BeheerForm from "./BeheerForm";
 import OverviewPhotoForm from "./OverviewPhotoForm";
@@ -16,14 +17,12 @@ export default async function BeheerPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Beheer</h1>
-        <p className="text-sm text-muted">
-          Verberg pagina&apos;s die je niet gebruikt uit het menu — bijvoorbeeld Schenkingen als daar
-          niemand aan bijdraagt. De gegevens blijven gewoon bewaard; je kunt een pagina hier altijd
-          weer zichtbaar maken.
-        </p>
-      </div>
+      <PageHeader
+        icon={NAV_ICON_PATHS.beheer}
+        color="accent"
+        title="Beheer"
+        subtitle="Verberg pagina&apos;s die je niet gebruikt uit het menu — bijvoorbeeld Schenkingen als daar niemand aan bijdraagt. De gegevens blijven gewoon bewaard; je kunt een pagina hier altijd weer zichtbaar maken."
+      />
 
       <OverviewPhotoForm photoUrl={photoUrl} />
 

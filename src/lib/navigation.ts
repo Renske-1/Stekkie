@@ -19,48 +19,63 @@ export const NAV_ICON_PATHS: Record<string, string> = {
   onderhoud: "M14.5 3.5l6 6-2 2-6-6zM3 21l4-1 8.5-8.5-3-3L4 17z",
 };
 
-export type NavLink = { key: string; href: string; label: string; icon: string };
+export type NavColor = "accent" | "success" | "teal" | "blue" | "gold" | "plum";
+
+export type NavLink = { key: string; href: string; label: string; icon: string; color: NavColor };
+
+/** Statische classnamen per kleur — Tailwind kan geen dynamisch samengestelde classnamen compileren. */
+export const NAV_COLOR_CLASSES: Record<NavColor, { badge: string; active: string }> = {
+  accent: { badge: "bg-accent/12 text-accent", active: "bg-accent text-white" },
+  success: { badge: "bg-success/12 text-success", active: "bg-success text-white" },
+  teal: { badge: "bg-nav-teal/12 text-nav-teal", active: "bg-nav-teal text-white" },
+  blue: { badge: "bg-nav-blue/12 text-nav-blue", active: "bg-nav-blue text-white" },
+  gold: { badge: "bg-nav-gold/12 text-nav-gold", active: "bg-nav-gold text-white" },
+  plum: { badge: "bg-nav-plum/12 text-nav-plum", active: "bg-nav-plum text-white" },
+};
 
 export const TOP_LINK: NavLink = {
   key: "overzicht",
   href: "/dashboard",
   label: "Overzicht",
   icon: NAV_ICON_PATHS.overzicht,
+  color: "accent",
 };
 
 export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
   {
     label: "Financieel",
     links: [
-      { key: "budget", href: "/dashboard/budget", label: "Vast budget", icon: NAV_ICON_PATHS.budget },
+      { key: "budget", href: "/dashboard/budget", label: "Vast budget", icon: NAV_ICON_PATHS.budget, color: "accent" },
       {
         key: "extra-inkomsten",
         href: "/dashboard/extra-inkomsten",
         label: "Extra inkomsten",
         icon: NAV_ICON_PATHS.extraInkomsten,
+        color: "success",
       },
-      { key: "kosten", href: "/dashboard/kosten", label: "Gemaakte kosten", icon: NAV_ICON_PATHS.kosten },
+      { key: "kosten", href: "/dashboard/kosten", label: "Gemaakte kosten", icon: NAV_ICON_PATHS.kosten, color: "gold" },
       {
         key: "eenmalige-kosten",
         href: "/dashboard/eenmalige-kosten",
         label: "Eenmalige kosten",
         icon: NAV_ICON_PATHS.eenmaligeKosten,
+        color: "plum",
       },
-      { key: "schenkingen", href: "/dashboard/schenkingen", label: "Schenkingen", icon: NAV_ICON_PATHS.schenkingen },
-      { key: "spaardoelen", href: "/dashboard/spaardoelen", label: "Spaardoelen", icon: NAV_ICON_PATHS.spaardoelen },
-      { key: "spaarpotjes", href: "/dashboard/spaarpotjes", label: "Spaarpotjes", icon: NAV_ICON_PATHS.spaarpotjes },
+      { key: "schenkingen", href: "/dashboard/schenkingen", label: "Schenkingen", icon: NAV_ICON_PATHS.schenkingen, color: "teal" },
+      { key: "spaardoelen", href: "/dashboard/spaardoelen", label: "Spaardoelen", icon: NAV_ICON_PATHS.spaardoelen, color: "blue" },
+      { key: "spaarpotjes", href: "/dashboard/spaarpotjes", label: "Spaarpotjes", icon: NAV_ICON_PATHS.spaarpotjes, color: "success" },
     ],
   },
   {
     label: "Huis",
     links: [
-      { key: "planning", href: "/dashboard/planning", label: "Planning", icon: NAV_ICON_PATHS.planning },
-      { key: "aankopen", href: "/dashboard/aankopen", label: "Aankopen", icon: NAV_ICON_PATHS.aankopen },
-      { key: "fotos", href: "/dashboard/fotos", label: "Bouwfoto's", icon: NAV_ICON_PATHS.fotos },
-      { key: "documenten", href: "/dashboard/documenten", label: "Documenten", icon: NAV_ICON_PATHS.documenten },
-      { key: "inspiratie", href: "/dashboard/inspiratie", label: "Inspiratie", icon: NAV_ICON_PATHS.inspiratie },
-      { key: "tijdlijn", href: "/dashboard/tijdlijn", label: "Tijdlijn", icon: NAV_ICON_PATHS.tijdlijn },
-      { key: "onderhoud", href: "/dashboard/onderhoud", label: "Onderhoud", icon: NAV_ICON_PATHS.onderhoud },
+      { key: "planning", href: "/dashboard/planning", label: "Planning", icon: NAV_ICON_PATHS.planning, color: "accent" },
+      { key: "aankopen", href: "/dashboard/aankopen", label: "Aankopen", icon: NAV_ICON_PATHS.aankopen, color: "gold" },
+      { key: "fotos", href: "/dashboard/fotos", label: "Bouwfoto's", icon: NAV_ICON_PATHS.fotos, color: "plum" },
+      { key: "documenten", href: "/dashboard/documenten", label: "Documenten", icon: NAV_ICON_PATHS.documenten, color: "blue" },
+      { key: "inspiratie", href: "/dashboard/inspiratie", label: "Inspiratie", icon: NAV_ICON_PATHS.inspiratie, color: "plum" },
+      { key: "tijdlijn", href: "/dashboard/tijdlijn", label: "Tijdlijn", icon: NAV_ICON_PATHS.tijdlijn, color: "blue" },
+      { key: "onderhoud", href: "/dashboard/onderhoud", label: "Onderhoud", icon: NAV_ICON_PATHS.onderhoud, color: "gold" },
     ],
   },
 ];
@@ -70,6 +85,7 @@ export const EXPORT_LINK: NavLink = {
   href: "/dashboard/export",
   label: "Exporteren",
   icon: NAV_ICON_PATHS.exporteren,
+  color: "accent",
 };
 
 /** Alle pagina's die een gebruiker mag verbergen via Beheer (Overzicht/Exporteren/Beheer zelf niet). */
