@@ -15,6 +15,7 @@ const CATEGORIEEN = [
   "Vloer",
   "Tuin",
   "Meubels",
+  "Meerwerk",
   "Vergunningen",
   "Overig",
 ];
@@ -77,6 +78,15 @@ export function AddCostForm() {
           <Input label="Omschrijving" name="description" />
         </div>
         <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" required />
+        <Input
+          label="Waarvan al betaald (€)"
+          type="number"
+          name="paid_amount"
+          step="0.01"
+          min="0"
+          defaultValue={0}
+          hint="Optioneel — laat op 0 als er nog niets betaald is."
+        />
         <div className="flex flex-col gap-1 sm:col-span-3">
           <label className="text-xs text-muted">Bonnetje / factuur (optioneel)</label>
           <input type="file" name="receipt" accept="image/*,.pdf" className="text-sm" />
@@ -96,6 +106,7 @@ type BuildCost = {
   category: string;
   description: string | null;
   amount: number;
+  paid_amount: number;
   status: string;
 };
 
@@ -124,6 +135,14 @@ export function EditCostForm({ row, onSaved }: { row: BuildCost; onSaved: () => 
       <div className="grid grid-cols-2 gap-4">
         <Input label="Datum" type="date" name="date" defaultValue={row.date} required />
         <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" defaultValue={row.amount} required />
+        <Input
+          label="Waarvan al betaald (€)"
+          type="number"
+          name="paid_amount"
+          step="0.01"
+          min="0"
+          defaultValue={row.paid_amount}
+        />
       </div>
       <Select label="Categorie" name="category" defaultValue={row.category} required>
         {CATEGORIEEN.map((c) => (

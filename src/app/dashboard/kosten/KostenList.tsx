@@ -12,6 +12,7 @@ type BuildCost = {
   category: string;
   description: string | null;
   amount: number;
+  paid_amount: number;
   status: string;
   receipt_path: string | null;
 };
@@ -38,7 +39,13 @@ export default function KostenList({
   return (
     <>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {rows.map((r) => (
+        {rows.map((r) => {
+          const betaald = Number(r.paid_amount);
+          const totaal = Number(r.amount);
+          const openstaand = totaal - betaald;
+          const voortgang = totaal > 0 ? Math.min(100, (betaald / totaal) * 100) : 0;
+
+          return (
           <div key={r.id} className="flex flex-col gap-2 rounded-xl bg-surface p-4 shadow-sm">
             <div className="flex items-start justify-between gap-2">
               <button
@@ -59,8 +66,24 @@ export default function KostenList({
               </span>
             </div>
             <p className="text-xl font-semibold text-[var(--huis-donker)]">
-              {formatCurrency(Number(r.amount))}
+              {formatCurrency(totaal)}
             </p>
+            {betaald > 0 && (
+              <>
+                <div className="h-1.5 w-full rounded-full bg-black/10">
+                  <div
+                    className="h-1.5 rounded-full bg-[var(--huis-groen)]"
+                    style={{ width: `${voortgang}%` }}
+                  />
+                </div>
+                <p className="text-xs text-muted">
+                  {formatCurrency(betaald)} betaald
+                  {openstaand > 0 && (
+                    <span className="ml-1.5 text-danger">· nog {formatCurrency(openstaand)}</span>
+                  )}
+                </p>
+              </>
+            )}
             <p className="text-xs text-muted">
               {r.category} · {formatDate(r.date)}
               {receiptUrls[r.id] && (
@@ -85,7 +108,8 @@ export default function KostenList({
               </form>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       <EditDialog open={editingRow !== null} onClose={() => setEditingId(null)} title="Kostenpost bewerken">

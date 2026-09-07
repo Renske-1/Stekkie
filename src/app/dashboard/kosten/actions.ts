@@ -11,6 +11,7 @@ export async function addBuildCost(formData: FormData) {
     category: String(formData.get("category")),
     description: String(formData.get("description") ?? "") || null,
     amount: Number(formData.get("amount")),
+    paid_amount: Number(formData.get("paid_amount") ?? 0) || 0,
     status: String(formData.get("status")),
     receipt_path: String(formData.get("receipt_path") ?? "") || null,
   });
@@ -28,6 +29,7 @@ export async function updateBuildCost(id: string, formData: FormData) {
     category: String(formData.get("category")),
     description: String(formData.get("description") ?? "") || null,
     amount: Number(formData.get("amount")),
+    paid_amount: Number(formData.get("paid_amount") ?? 0) || 0,
     status: String(formData.get("status")),
   };
 

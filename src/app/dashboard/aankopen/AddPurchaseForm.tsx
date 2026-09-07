@@ -8,7 +8,7 @@ import Button from "@/components/ui/Button";
 import AddCard from "@/components/ui/AddCard";
 import { addPurchase } from "./actions";
 
-const CATEGORIEEN = ["Algemeen", "Electronica", "Meubilair", "Accessoires", "Tuin", "Meerwerk"];
+const CATEGORIEEN = ["Algemeen", "Electronica", "Meubilair", "Accessoires", "Tuin"];
 const VERDIEPINGEN = ["Begane grond", "Tweede verdieping", "Zolder", "Tuin", "Algemeen"];
 
 type PlanningTask = { id: string; name: string };

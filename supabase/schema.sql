@@ -376,3 +376,29 @@ alter table shared_expenses enable row level security;
 
 create policy "eigen gedeelde uitgaven" on shared_expenses
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 25. Gemaakte kosten: al betaald bedrag per post bijhouden (voortgang, net als bij Aankopen),
+-- en de "Meerwerk"-posten van Aankopen hierheen verplaatsen (die pasten daar inhoudelijk beter).
+alter table build_costs add column if not exists paid_amount numeric(10, 2) not null default 0;
+
+-- Bestaande "betaald"-posten telden voorheen niet mee in een apart bedrag; die tellen nu als volledig betaald.
+update build_costs set paid_amount = amount where status = 'betaald' and paid_amount = 0;
+
+insert into build_costs (user_id, date, category, description, amount, paid_amount, status, receipt_path)
+select
+  user_id,
+  created_at::date,
+  'Meerwerk',
+  item,
+  amount_now,
+  paid_amount,
+  case when paid_amount >= amount_now then 'betaald' else 'gepland' end,
+  receipt_path
+from purchases
+where category = 'Meerwerk';
+
+delete from purchases where category = 'Meerwerk';
+
+alter table purchases drop constraint if exists purchases_category_check;
+alter table purchases add constraint purchases_category_check
+  check (category in ('Algemeen', 'Electronica', 'Meubilair', 'Accessoires', 'Tuin'));

@@ -11,7 +11,7 @@ import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
 import { deletePurchase, updatePurchase } from "./actions";
 
-const CATEGORIEEN = ["Algemeen", "Electronica", "Meubilair", "Accessoires", "Tuin", "Meerwerk"];
+const CATEGORIEEN = ["Algemeen", "Electronica", "Meubilair", "Accessoires", "Tuin"];
 
 type Purchase = {
   id: string;

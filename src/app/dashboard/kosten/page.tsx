@@ -15,9 +15,7 @@ export default async function KostenPage() {
 
   const rows = data ?? [];
   const totaal = rows.reduce((sum, r) => sum + Number(r.amount), 0);
-  const betaald = rows
-    .filter((r) => r.status === "betaald")
-    .reduce((sum, r) => sum + Number(r.amount), 0);
+  const betaald = rows.reduce((sum, r) => sum + Number(r.paid_amount), 0);
 
   const receiptUrls: Record<string, string> = {};
   for (const r of rows) {
