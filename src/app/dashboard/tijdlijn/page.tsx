@@ -33,10 +33,9 @@ function TimelineIcon({ path }: { path: string }) {
 
 export default async function TijdlijnPage() {
   const supabase = await createClient();
-  const [tasks, purchases, photos, documents] = await Promise.all([
+  const [tasks, purchases, documents] = await Promise.all([
     supabase.from("planning_tasks").select("id, name, start_date"),
     supabase.from("purchases").select("id, item, created_at"),
-    supabase.from("photos").select("id, caption, taken_on, created_at"),
     supabase.from("documents").select("id, name, created_at"),
   ]);
 
@@ -63,16 +62,6 @@ export default async function TijdlijnPage() {
     });
   }
 
-  for (const f of photos.data ?? []) {
-    events.push({
-      id: `foto-${f.id}`,
-      date: f.taken_on ?? f.created_at,
-      label: `Foto: ${f.caption ?? "Bouwfoto"}`,
-      href: "/dashboard/fotos",
-      icon: NAV_ICON_PATHS.fotos,
-    });
-  }
-
   for (const d of documents.data ?? []) {
     events.push({
       id: `document-${d.id}`,
@@ -91,7 +80,7 @@ export default async function TijdlijnPage() {
         icon={NAV_ICON_PATHS.tijdlijn}
         color="blue"
         title="Tijdlijn"
-        subtitle="Planning, aankopen, foto&apos;s en documenten samen op datum, zodat je in één oogopslag ziet wat er wanneer is gebeurd."
+        subtitle="Planning, aankopen en documenten samen op datum, zodat je in één oogopslag ziet wat er wanneer is gebeurd."
       />
 
       {events.length === 0 ? (
