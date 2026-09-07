@@ -51,7 +51,7 @@ export default async function BudgetPage() {
         icon={NAV_ICON_PATHS.budget}
         color="accent"
         title="Vast budget"
-        subtitle="Terugkerende inkomsten en uitgaven, automatisch omgerekend naar een maandbedrag."
+        subtitle="Je vaste, maandelijkse inkomsten en uitgaven — het basisplan, automatisch omgerekend naar een maandbedrag."
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">

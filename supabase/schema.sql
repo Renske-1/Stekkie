@@ -406,3 +406,19 @@ alter table purchases add constraint purchases_category_check
 -- 26. Toegangscode: optioneel vergrendelscherm na 10 min inactiviteit, per gebruiker in te stellen via Beheer.
 -- Alleen een hash wordt opgeslagen; null betekent "geen code ingesteld, functie uit".
 alter table house_settings add column if not exists lock_code_hash text;
+
+-- 27. Eenmalige kosten samenvoegen met Kosten (allebei "kosten die niet maandelijks terugkomen",
+-- functioneel hetzelfde soort registratie — zie ook Meerwerk-migratie in sectie 25).
+insert into build_costs (user_id, date, category, description, amount, paid_amount, status, receipt_path)
+select
+  user_id,
+  created_at::date,
+  'Aankoopkosten',
+  case when paid_by is not null and paid_by <> '' then description || ' (' || paid_by || ')' else description end,
+  amount,
+  case when status = 'betaald' then amount else 0 end,
+  case when status = 'betaald' then 'betaald' else 'gepland' end,
+  null
+from one_time_costs;
+
+drop table if exists one_time_costs;

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/format";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
@@ -15,12 +16,13 @@ type SavingsGoal = {
 
 export default async function SpaardoelenPage() {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("savings_goals")
-    .select("*")
-    .order("month", { ascending: true });
+  const [{ data }, { data: bucketEntries }] = await Promise.all([
+    supabase.from("savings_goals").select("*").order("month", { ascending: true }),
+    supabase.from("savings_bucket_entries").select("amount"),
+  ]);
 
   const rows = (data ?? []) as SavingsGoal[];
+  const totaalInPotjes = (bucketEntries ?? []).reduce((sum, e) => sum + Number(e.amount), 0);
 
   const anchor = rows[0]?.start_balance ?? 0;
   const computed: Array<
@@ -53,10 +55,15 @@ export default async function SpaardoelenPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader icon={NAV_ICON_PATHS.spaardoelen} color="blue" title="Spaardoelen" subtitle="Maand voor maand bijhouden of je je spaardoel haalt." />
+      <PageHeader
+        icon={NAV_ICON_PATHS.spaardoelen}
+        color="blue"
+        title="Spaardoelen"
+        subtitle="Maand voor maand bijhouden of je je totale spaardoel haalt — inclusief geld dat niet in een spaarpotje zit."
+      />
 
       {laatste && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="rounded-xl bg-surface p-5 shadow-sm">
             <p className="text-sm text-muted">Actueel saldo</p>
             <p className="mt-1 text-2xl font-semibold text-[var(--huis-groen)]">
@@ -67,6 +74,15 @@ export default async function SpaardoelenPage() {
             <p className="text-sm text-muted">Verwacht saldo (bij behalen doelen)</p>
             <p className="mt-1 text-2xl font-semibold text-[var(--huis-donker)]">
               {formatCurrency(laatste.verwacht)}
+            </p>
+          </div>
+          <div className="rounded-xl bg-surface p-5 shadow-sm">
+            <p className="text-sm text-muted">Waarvan in Spaarpotjes</p>
+            <p className="mt-1 text-2xl font-semibold text-muted">{formatCurrency(totaalInPotjes)}</p>
+            <p className="mt-1 text-xs text-muted">
+              <Link href="/dashboard/spaarpotjes" className="underline hover:text-[var(--huis-accent)]">
+                Bekijk spaarpotjes
+              </Link>
             </p>
           </div>
         </div>

@@ -22,13 +22,14 @@ export async function GET(request: NextRequest) {
   const rente = Number(params.get("rente") ?? 0);
   const woz = Number(params.get("woz") ?? 0);
 
-  const [wonenItems, oneTimeCosts] = await Promise.all([
+  const [wonenItems, aankoopkosten] = await Promise.all([
     supabase.from("budget_items").select("amount, frequency").eq("section", "wonen"),
     supabase
-      .from("one_time_costs")
-      .select("amount, created_at")
-      .gte("created_at", `${year}-01-01`)
-      .lte("created_at", `${year}-12-31T23:59:59`),
+      .from("build_costs")
+      .select("amount")
+      .eq("category", "Aankoopkosten")
+      .gte("date", `${year}-01-01`)
+      .lte("date", `${year}-12-31`),
   ]);
 
   const wonenPerMaand = (wonenItems.data ?? []).reduce(
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
     0,
   );
   const wonenPerJaar = wonenPerMaand * 12;
-  const eenmaligeKostenDitJaar = (oneTimeCosts.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
+  const eenmaligeKostenDitJaar = (aankoopkosten.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
 
   const pdf = await PDFDocument.create();
   const { drawLine } = await createPdfDrawer(pdf);

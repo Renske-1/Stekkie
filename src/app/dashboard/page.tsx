@@ -22,9 +22,8 @@ const SECTION_COLORS: Record<string, string> = {
 export default async function OverzichtPage() {
   const supabase = await createClient();
 
-  const [buildCosts, oneTimeCosts, purchases, gifts, savingsGoals, houseSettings, budgetItems] = await Promise.all([
+  const [buildCosts, purchases, gifts, savingsGoals, houseSettings, budgetItems] = await Promise.all([
     supabase.from("build_costs").select("amount"),
-    supabase.from("one_time_costs").select("amount"),
     supabase.from("purchases").select("amount_now"),
     supabase.from("gifts").select("amount, status"),
     supabase.from("savings_goals").select("month, end_balance").order("month", { ascending: true }),
@@ -67,7 +66,6 @@ export default async function OverzichtPage() {
 
   const totaalBouwkosten =
     (buildCosts.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0) +
-    (oneTimeCosts.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0) +
     (purchases.data ?? []).reduce((sum, r) => sum + Number(r.amount_now), 0);
 
   const schenkingenOntvangen = (gifts.data ?? [])
@@ -199,11 +197,7 @@ export default async function OverzichtPage() {
           </p>
           <p className="mt-1 text-xs text-muted">
             <Link href="/dashboard/kosten" className="underline hover:text-[var(--huis-accent)]">
-              Bouwkosten
-            </Link>{" "}
-            +{" "}
-            <Link href="/dashboard/eenmalige-kosten" className="underline hover:text-[var(--huis-accent)]">
-              eenmalige kosten
+              Kosten
             </Link>{" "}
             +{" "}
             <Link href="/dashboard/aankopen" className="underline hover:text-[var(--huis-accent)]">

@@ -14,7 +14,6 @@ export async function searchAll(query: string): Promise<SearchResult[]> {
   const [
     purchases,
     buildCosts,
-    oneTimeCosts,
     gifts,
     documents,
     photos,
@@ -25,7 +24,6 @@ export async function searchAll(query: string): Promise<SearchResult[]> {
   ] = await Promise.all([
     supabase.from("purchases").select("id, item").ilike("item", like).limit(5),
     supabase.from("build_costs").select("id, description").ilike("description", like).limit(5),
-    supabase.from("one_time_costs").select("id, description").ilike("description", like).limit(5),
     supabase.from("gifts").select("id, arranged_by").ilike("arranged_by", like).limit(5),
     supabase.from("documents").select("id, name").ilike("name", like).limit(5),
     supabase.from("photos").select("id, caption").ilike("caption", like).limit(5),
@@ -43,13 +41,6 @@ export async function searchAll(query: string): Promise<SearchResult[]> {
   }
   for (const row of buildCosts.data ?? []) {
     results.push({ category: "Kosten", label: row.description ?? "", href: "/dashboard/kosten" });
-  }
-  for (const row of oneTimeCosts.data ?? []) {
-    results.push({
-      category: "Eenmalige kosten",
-      label: row.description ?? "",
-      href: "/dashboard/eenmalige-kosten",
-    });
   }
   for (const row of gifts.data ?? []) {
     results.push({

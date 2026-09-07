@@ -12,9 +12,9 @@ const FEATURE_GROEPEN = [
       "Vast budget",
       "Extra inkomsten",
       "Kosten",
-      "Eenmalige kosten",
       "Schenkingen",
       "Spaardoelen",
+      "Spaarpotjes",
     ],
   },
   {

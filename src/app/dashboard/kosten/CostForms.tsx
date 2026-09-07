@@ -16,6 +16,7 @@ const CATEGORIEEN = [
   "Tuin",
   "Meubels",
   "Meerwerk",
+  "Aankoopkosten",
   "Vergunningen",
   "Overig",
 ];

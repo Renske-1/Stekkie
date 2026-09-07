@@ -32,7 +32,7 @@ export default async function SpaarpotjesPage() {
         icon={NAV_ICON_PATHS.spaarpotjes}
         color="success"
         title="Spaarpotjes"
-        subtitle="Zet geld opzij voor specifieke dingen — vakantie, noodfonds, een nieuwe auto."
+        subtitle="Verdeel een deel van je spaargeld over specifieke doelen — vakantie, noodfonds, een nieuwe auto."
       />
 
       <div className="rounded-xl bg-surface p-5 shadow-sm">

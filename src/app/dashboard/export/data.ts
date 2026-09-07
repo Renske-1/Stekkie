@@ -33,18 +33,6 @@ const SECTION_DEFS: Record<string, SectionDef> = {
       { key: "status", label: "Status", type: "text" },
     ],
   },
-  "eenmalige-kosten": {
-    label: "Eenmalige kosten",
-    table: "one_time_costs",
-    select: "description, amount, status, paid_by",
-    orderBy: "created_at",
-    columns: [
-      { key: "description", label: "Omschrijving", type: "text" },
-      { key: "amount", label: "Bedrag", type: "currency" },
-      { key: "status", label: "Status", type: "text" },
-      { key: "paid_by", label: "Betaald door", type: "text" },
-    ],
-  },
   aankopen: {
     label: "Aankopen",
     table: "purchases",

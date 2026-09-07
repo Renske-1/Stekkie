@@ -25,7 +25,7 @@ export default async function ExtraInkomstenPage() {
         icon={NAV_ICON_PATHS.extraInkomsten}
         color="success"
         title="Extra inkomsten"
-        subtitle="Bijverdiensten bijhouden — bijbaan, freelance werk, of iets anders."
+        subtitle="Onregelmatige inkomsten los van je vaste inkomen — bijbaan, freelance werk, of iets anders."
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
