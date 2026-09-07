@@ -72,7 +72,12 @@ export default async function TijdlijnPage() {
     });
   }
 
-  events.sort((a, b) => b.date.localeCompare(a.date));
+  // Alles van vóór vandaag blijft buiten de Tijdlijn — de pagina toonde eerder ook oudere
+  // klussen/aankopen/documenten die al bestonden voordat dit een "vanaf nu"-logboek werd.
+  const vandaag = new Date().toISOString().slice(0, 10);
+  const zichtbareEvents = events.filter((e) => e.date >= vandaag);
+
+  zichtbareEvents.sort((a, b) => b.date.localeCompare(a.date));
 
   return (
     <div className="flex flex-col gap-8">
@@ -83,12 +88,12 @@ export default async function TijdlijnPage() {
         subtitle="Afgeronde klussen, aankopen en documenten samen op datum, zodat je in één oogopslag ziet wat er wanneer is gebeurd."
       />
 
-      {events.length === 0 ? (
+      {zichtbareEvents.length === 0 ? (
         <p className="rounded-xl bg-surface p-4 text-sm text-muted shadow-sm">Nog geen gebeurtenissen.</p>
       ) : (
         <div className="rounded-xl bg-surface shadow-sm">
           <ul className="divide-y divide-border">
-            {events.map((event) => (
+            {zichtbareEvents.map((event) => (
               <li key={event.id} className="flex items-center gap-3 px-5 py-3">
                 <TimelineIcon path={event.icon} />
                 <Link
