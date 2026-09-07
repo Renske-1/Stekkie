@@ -1,5 +1,6 @@
 import CommandPalette from "@/components/CommandPalette";
 import Sidebar from "@/components/Sidebar";
+import LockScreen from "@/components/LockScreen";
 import { getReminders } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
 
@@ -7,7 +8,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const supabase = await createClient();
   const [reminders, { data: settings }] = await Promise.all([
     getReminders(),
-    supabase.from("house_settings").select("hidden_pages").maybeSingle(),
+    supabase.from("house_settings").select("hidden_pages, lock_code_hash").maybeSingle(),
   ]);
 
   const hiddenPages = settings?.hidden_pages ?? [];
@@ -19,6 +20,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         {children}
       </main>
       <CommandPalette />
+      <LockScreen hasLockCode={!!settings?.lock_code_hash} />
     </div>
   );
 }

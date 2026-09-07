@@ -402,3 +402,7 @@ delete from purchases where category = 'Meerwerk';
 alter table purchases drop constraint if exists purchases_category_check;
 alter table purchases add constraint purchases_category_check
   check (category in ('Algemeen', 'Electronica', 'Meubilair', 'Accessoires', 'Tuin'));
+
+-- 26. Toegangscode: optioneel vergrendelscherm na 10 min inactiviteit, per gebruiker in te stellen via Beheer.
+-- Alleen een hash wordt opgeslagen; null betekent "geen code ingesteld, functie uit".
+alter table house_settings add column if not exists lock_code_hash text;

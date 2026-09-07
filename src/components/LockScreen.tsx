@@ -1,0 +1,104 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { verifyLockCode } from "@/app/dashboard/lockActions";
+
+const IDLE_LIMIT_MS = 10 * 60 * 1000;
+const CHECK_INTERVAL_MS = 10 * 1000;
+const ACTIVITY_EVENTS = ["mousemove", "keydown", "click", "scroll", "touchstart"] as const;
+
+export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
+  const lastActivityRef = useRef(0);
+  const [locked, setLocked] = useState(false);
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [verifying, setVerifying] = useState(false);
+
+  useEffect(() => {
+    if (!hasLockCode) return;
+
+    function markActive() {
+      lastActivityRef.current = Date.now();
+    }
+    markActive();
+
+    for (const event of ACTIVITY_EVENTS) {
+      window.addEventListener(event, markActive, { passive: true });
+    }
+
+    const interval = setInterval(() => {
+      if (Date.now() - lastActivityRef.current >= IDLE_LIMIT_MS) {
+        setLocked(true);
+      }
+    }, CHECK_INTERVAL_MS);
+
+    return () => {
+      for (const event of ACTIVITY_EVENTS) {
+        window.removeEventListener(event, markActive);
+      }
+      clearInterval(interval);
+    };
+  }, [hasLockCode]);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setVerifying(true);
+    try {
+      const ok = await verifyLockCode(code);
+      if (ok) {
+        lastActivityRef.current = Date.now();
+        setLocked(false);
+        setCode("");
+      } else {
+        setError("Onjuiste code.");
+      }
+    } finally {
+      setVerifying(false);
+    }
+  }
+
+  if (!hasLockCode || !locked) return null;
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--color-bg)]">
+      <div className="w-full max-w-xs rounded-xl bg-surface p-6 text-center shadow-xl">
+        <svg
+          width="28"
+          height="28"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="mx-auto mb-3 text-muted"
+          aria-hidden="true"
+        >
+          <rect x="4" y="10" width="16" height="10" rx="2" />
+          <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+        </svg>
+        <h2 className="text-sm font-medium text-foreground">Vergrendeld</h2>
+        <p className="mt-1 mb-4 text-xs text-muted">Vul je toegangscode in om verder te gaan.</p>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+          <input
+            type="password"
+            inputMode="numeric"
+            autoFocus
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            className="rounded-lg border border-border bg-surface px-3 py-2 text-center text-sm focus:border-[var(--huis-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--huis-accent)]"
+          />
+          {error && <p className="text-xs text-danger">{error}</p>}
+          <button
+            type="submit"
+            disabled={verifying || !code}
+            className="rounded-lg bg-gradient-to-b from-accent to-accent-dark px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:opacity-90 disabled:opacity-60"
+          >
+            {verifying ? "Bezig…" : "Ontgrendelen"}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

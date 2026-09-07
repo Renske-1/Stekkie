@@ -4,12 +4,13 @@ import PageHeader from "@/components/PageHeader";
 import { getOverviewPhotoUrl } from "../actions";
 import BeheerForm from "./BeheerForm";
 import OverviewPhotoForm from "./OverviewPhotoForm";
+import LockCodeForm from "./LockCodeForm";
 
 export default async function BeheerPage() {
   const supabase = await createClient();
   const { data: settings } = await supabase
     .from("house_settings")
-    .select("hidden_pages, overview_photo_path")
+    .select("hidden_pages, overview_photo_path, lock_code_hash")
     .maybeSingle();
 
   const hiddenPages = settings?.hidden_pages ?? [];
@@ -25,6 +26,8 @@ export default async function BeheerPage() {
       />
 
       <OverviewPhotoForm photoUrl={photoUrl} />
+
+      <LockCodeForm hasLockCode={!!settings?.lock_code_hash} />
 
       <BeheerForm links={HIDABLE_LINKS} hiddenPages={hiddenPages} />
     </div>
