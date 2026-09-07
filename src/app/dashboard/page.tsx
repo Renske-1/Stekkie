@@ -46,6 +46,9 @@ export default async function OverzichtPage() {
   })).filter((s) => s.value > 0);
 
   const totaalInkomenPerMaand = budgetSectionTotal("inkomen");
+  const totaalSparenPerMaand = budgetSectionTotal("sparen");
+  const totaalUitgavenPerMaand = EXPENSE_SECTIONS.reduce((sum, s) => sum + budgetSectionTotal(s), 0);
+  const saldoPerMaand = totaalInkomenPerMaand - totaalSparenPerMaand - totaalUitgavenPerMaand;
   const totaalWonenPerMaand = budgetSectionTotal("wonen");
   const woonlastenQuote = totaalInkomenPerMaand > 0 ? (totaalWonenPerMaand / totaalInkomenPerMaand) * 100 : null;
   const woonlastenVerdict =
@@ -95,54 +98,42 @@ export default async function OverzichtPage() {
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
           <div className="absolute bottom-0 left-0 p-5">
             <h1 className="text-2xl font-semibold text-white">Overzicht</h1>
-            <p className="text-sm text-white/80">Waar staan we met het huis?</p>
+            <p className="text-sm text-white/80">Inkomen, uitgaven en sparen in één oogopslag.</p>
           </div>
         </div>
       ) : (
-        <PageHeader icon={NAV_ICON_PATHS.overzicht} color="accent" title="Overzicht" subtitle="Waar staan we met het huis?" />
+        <PageHeader
+          icon={NAV_ICON_PATHS.overzicht}
+          color="accent"
+          title="Overzicht"
+          subtitle="Inkomen, uitgaven en sparen in één oogopslag."
+        />
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <Card>
-          <p className="text-sm text-muted">Totale kosten tot nu toe</p>
-          <p className="mt-1 text-2xl font-semibold text-[var(--huis-accent)]">
-            {formatCurrency(totaalBouwkosten)}
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            <Link href="/dashboard/kosten" className="underline hover:text-[var(--huis-accent)]">
-              Bouwkosten
-            </Link>{" "}
-            +{" "}
-            <Link href="/dashboard/eenmalige-kosten" className="underline hover:text-[var(--huis-accent)]">
-              eenmalige kosten
-            </Link>{" "}
-            +{" "}
-            <Link href="/dashboard/aankopen" className="underline hover:text-[var(--huis-accent)]">
-              aankopen (nu)
-            </Link>
+          <p className="text-sm text-muted">Inkomen / maand</p>
+          <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">
+            {formatCurrency(totaalInkomenPerMaand)}
           </p>
         </Card>
         <Card>
-          <p className="text-sm text-muted">Beschikbaar</p>
-          <p className="mt-1 text-2xl font-semibold text-[var(--huis-groen)]">
-            {formatCurrency(beschikbaar)}
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            <Link href="/dashboard/spaardoelen" className="underline hover:text-[var(--huis-accent)]">
-              Spaargeld
-            </Link>{" "}
-            +{" "}
-            <Link href="/dashboard/schenkingen" className="underline hover:text-[var(--huis-accent)]">
-              ontvangen schenkingen
-            </Link>
+          <p className="text-sm text-muted">Sparen / maand</p>
+          <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">
+            {formatCurrency(totaalSparenPerMaand)}
           </p>
         </Card>
         <Card>
-          <p className="text-sm text-muted">{verschil >= 0 ? "Overschot" : "Tekort"}</p>
-          <p className={`mt-1 text-2xl font-semibold ${verschil >= 0 ? "text-[var(--huis-groen)]" : "text-danger"}`}>
-            {formatCurrency(verschil)}
+          <p className="text-sm text-muted">Uitgaven / maand</p>
+          <p className="mt-1 text-xl font-semibold text-[var(--huis-accent)]">
+            {formatCurrency(totaalUitgavenPerMaand)}
           </p>
-          <p className="mt-1 text-xs text-muted">Beschikbaar minus kosten tot nu toe</p>
+        </Card>
+        <Card>
+          <p className="text-sm text-muted">{saldoPerMaand >= 0 ? "Overschot" : "Tekort"} / maand</p>
+          <p className={`mt-1 text-xl font-semibold ${saldoPerMaand >= 0 ? "text-[var(--huis-groen)]" : "text-danger"}`}>
+            {formatCurrency(saldoPerMaand)}
+          </p>
         </Card>
       </div>
 
@@ -192,6 +183,55 @@ export default async function OverzichtPage() {
         <Card>
           <h2 className="mb-4 text-sm font-medium text-foreground">Spaarsaldo per maand</h2>
           <LineChart data={spaarsaldoTrend} />
+        </Card>
+      </div>
+
+      <div>
+        <h2 className="text-lg font-semibold text-foreground">Bouw &amp; verhuizing</h2>
+        <p className="text-sm text-muted">Extra: alleen relevant zolang je aan het (ver)bouwen of verhuizen bent.</p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Card>
+          <p className="text-sm text-muted">Totale bouwkosten tot nu toe</p>
+          <p className="mt-1 text-2xl font-semibold text-[var(--huis-accent)]">
+            {formatCurrency(totaalBouwkosten)}
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            <Link href="/dashboard/kosten" className="underline hover:text-[var(--huis-accent)]">
+              Bouwkosten
+            </Link>{" "}
+            +{" "}
+            <Link href="/dashboard/eenmalige-kosten" className="underline hover:text-[var(--huis-accent)]">
+              eenmalige kosten
+            </Link>{" "}
+            +{" "}
+            <Link href="/dashboard/aankopen" className="underline hover:text-[var(--huis-accent)]">
+              aankopen (nu)
+            </Link>
+          </p>
+        </Card>
+        <Card>
+          <p className="text-sm text-muted">Beschikbaar</p>
+          <p className="mt-1 text-2xl font-semibold text-[var(--huis-groen)]">
+            {formatCurrency(beschikbaar)}
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            <Link href="/dashboard/spaardoelen" className="underline hover:text-[var(--huis-accent)]">
+              Spaargeld
+            </Link>{" "}
+            +{" "}
+            <Link href="/dashboard/schenkingen" className="underline hover:text-[var(--huis-accent)]">
+              ontvangen schenkingen
+            </Link>
+          </p>
+        </Card>
+        <Card>
+          <p className="text-sm text-muted">{verschil >= 0 ? "Overschot" : "Tekort"}</p>
+          <p className={`mt-1 text-2xl font-semibold ${verschil >= 0 ? "text-[var(--huis-groen)]" : "text-danger"}`}>
+            {formatCurrency(verschil)}
+          </p>
+          <p className="mt-1 text-xs text-muted">Beschikbaar minus kosten tot nu toe</p>
         </Card>
       </div>
 
