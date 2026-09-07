@@ -80,11 +80,10 @@ export default function BudgetList({
     bySection.set(item.section_id, list);
   }
 
-  const sectionTotal = (sectionId: string) =>
-    (bySection.get(sectionId) ?? []).reduce(
-      (sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency),
-      0,
-    );
+  const sectionTotal = (sectionId: string, isEstimate: boolean) =>
+    (bySection.get(sectionId) ?? [])
+      .filter((item) => item.is_estimate === isEstimate)
+      .reduce((sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency), 0);
 
   const tabSections = sections.filter((s) => s.type === tab);
 
@@ -125,6 +124,8 @@ export default function BudgetList({
       {tabSections.map((section) => {
         const sectionItems = bySection.get(section.id) ?? [];
         const isCollapsed = collapsed.has(section.id);
+        const definitiefTotal = sectionTotal(section.id, false);
+        const schattingTotal = sectionTotal(section.id, true);
         return (
           <div key={section.id} className="rounded-xl bg-surface shadow-sm">
             <div className="flex items-center justify-between gap-3 px-5 py-3">
@@ -148,8 +149,11 @@ export default function BudgetList({
                   {section.label} <span className="text-muted">({sectionItems.length})</span>
                 </h3>
               </button>
-              <span className="shrink-0 text-sm font-semibold text-foreground">
-                {formatCurrency(sectionTotal(section.id))} / maand
+              <span className="shrink-0 text-right text-sm">
+                <span className="font-semibold text-foreground">{formatCurrency(definitiefTotal)} / maand</span>
+                {schattingTotal > 0 && (
+                  <span className="block text-xs text-yellow-600">+ {formatCurrency(schattingTotal)} schatting</span>
+                )}
               </span>
               <form action={deleteBudgetSection.bind(null, section.id)} className="shrink-0">
                 <button type="submit" className="text-xs text-muted hover:text-danger">

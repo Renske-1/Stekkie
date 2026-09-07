@@ -19,7 +19,7 @@ export default async function OverzichtPage() {
     supabase.from("gifts").select("amount, status"),
     supabase.from("savings_goals").select("month, end_balance").order("month", { ascending: true }),
     supabase.from("house_settings").select("move_in_date, overview_photo_path").maybeSingle(),
-    supabase.from("budget_items").select("section_id, amount, frequency"),
+    supabase.from("budget_items").select("section_id, amount, frequency, is_estimate"),
     supabase.from("budget_sections").select("*").order("created_at", { ascending: true }),
   ]);
 
@@ -28,9 +28,11 @@ export default async function OverzichtPage() {
   const sections = (budgetSections.data ?? []) as BudgetSectionRow[];
   const sectionById = new Map(sections.map((s) => [s.id, s]));
 
+  // Schattingen tellen bewust niet mee — zelfde regel als Vast budget, zodat de twee
+  // pagina's geen tegenstrijdige cijfers tonen.
   const monthlyForSection = (predicate: (section: BudgetSectionRow | undefined) => boolean) =>
     (budgetItems.data ?? [])
-      .filter((item) => predicate(sectionById.get(item.section_id)))
+      .filter((item) => !item.is_estimate && predicate(sectionById.get(item.section_id)))
       .reduce((sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency), 0);
 
   const lastenSecties = sections.filter((s) => s.type === "uitgaven" && s.role !== "sparen");

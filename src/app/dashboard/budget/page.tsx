@@ -38,15 +38,19 @@ export default async function BudgetPage() {
     method: (splitData?.method ?? "inkomen") as "inkomen" | "gelijk",
   };
 
-  const monthlyFor = (predicate: (section: BudgetSectionRow | undefined) => boolean) =>
+  const monthlyFor = (predicate: (item: BudgetItem, section: BudgetSectionRow | undefined) => boolean) =>
     items
-      .filter((item) => predicate(sectionById.get(item.section_id)))
+      .filter((item) => predicate(item, sectionById.get(item.section_id)))
       .reduce((sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency), 0);
 
-  const totaalInkomen = monthlyFor((s) => s?.type === "inkomsten");
-  const totaalSparen = monthlyFor((s) => s?.role === "sparen");
-  const totaalUitgaven = monthlyFor((s) => s?.type === "uitgaven" && s.role !== "sparen");
+  const totaalInkomen = monthlyFor((item, s) => s?.type === "inkomsten" && !item.is_estimate);
+  const totaalSparen = monthlyFor((item, s) => s?.role === "sparen" && !item.is_estimate);
+  const totaalUitgaven = monthlyFor((item, s) => s?.type === "uitgaven" && s.role !== "sparen" && !item.is_estimate);
   const saldo = totaalInkomen - totaalSparen - totaalUitgaven;
+
+  const schattingInkomen = monthlyFor((item, s) => s?.type === "inkomsten" && item.is_estimate);
+  const schattingSparen = monthlyFor((item, s) => s?.role === "sparen" && item.is_estimate);
+  const schattingUitgaven = monthlyFor((item, s) => s?.type === "uitgaven" && s.role !== "sparen" && item.is_estimate);
 
   const aantalSchattingen = items.filter((item) => item.is_estimate).length;
 
@@ -65,32 +69,43 @@ export default async function BudgetPage() {
           <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">
             {formatCurrency(totaalInkomen)}
           </p>
+          {schattingInkomen > 0 && (
+            <p className="mt-1 text-xs text-yellow-600">+ {formatCurrency(schattingInkomen)} schatting</p>
+          )}
         </div>
         <div className="rounded-xl bg-surface p-5 shadow-sm">
           <p className="text-sm text-muted">Sparen / maand</p>
           <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">
             {formatCurrency(totaalSparen)}
           </p>
+          {schattingSparen > 0 && (
+            <p className="mt-1 text-xs text-yellow-600">+ {formatCurrency(schattingSparen)} schatting</p>
+          )}
         </div>
         <div className="rounded-xl bg-surface p-5 shadow-sm">
           <p className="text-sm text-muted">Uitgaven / maand</p>
           <p className="mt-1 text-xl font-semibold text-[var(--huis-accent)]">
             {formatCurrency(totaalUitgaven)}
           </p>
+          {schattingUitgaven > 0 && (
+            <p className="mt-1 text-xs text-yellow-600">+ {formatCurrency(schattingUitgaven)} schatting</p>
+          )}
         </div>
         <div className="rounded-xl bg-surface p-5 shadow-sm">
           <p className="text-sm text-muted">{saldo >= 0 ? "Overschot" : "Tekort"} / maand</p>
           <p className={`mt-1 text-xl font-semibold ${saldo >= 0 ? "text-[var(--huis-groen)]" : "text-danger"}`}>
             {formatCurrency(saldo)}
           </p>
+          <p className="mt-1 text-xs text-muted">Alleen definitieve posten.</p>
         </div>
       </div>
 
       {aantalSchattingen > 0 && (
         <div className="rounded-xl bg-yellow-500/10 p-4 text-sm text-yellow-700">
           {aantalSchattingen} van de {items.length} {aantalSchattingen === 1 ? "post is" : "posten zijn"} nog
-          een schatting — het {saldo >= 0 ? "overschot" : "tekort"} hierboven is dus ook een schatting. Werk
-          een post bij en zet het vinkje &quot;Dit bedrag is nog een schatting&quot; uit zodra je het echte bedrag weet.
+          een schatting. Die tellen niet mee in de bedragen hierboven, maar staan er als aparte
+          &quot;+ schatting&quot;-regel bij. Zet het vinkje &quot;Dit bedrag is nog een schatting&quot; uit zodra je het
+          echte bedrag weet, dan telt de post automatisch mee.
         </div>
       )}
 
