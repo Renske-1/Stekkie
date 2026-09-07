@@ -182,7 +182,7 @@ export default async function OverzichtPage() {
         </Card>
         <Card>
           <h2 className="mb-4 text-sm font-medium text-foreground">Spaarsaldo per maand</h2>
-          <LineChart data={spaarsaldoTrend} />
+          <LineChart data={spaarsaldoTrend} formatValue={formatCurrency} />
         </Card>
       </div>
 
