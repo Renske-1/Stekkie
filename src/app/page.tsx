@@ -11,7 +11,7 @@ const FEATURE_GROEPEN = [
     items: [
       "Vast budget",
       "Extra inkomsten",
-      "Gemaakte kosten",
+      "Kosten",
       "Eenmalige kosten",
       "Schenkingen",
       "Spaardoelen",

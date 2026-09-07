@@ -42,7 +42,7 @@ export async function searchAll(query: string): Promise<SearchResult[]> {
     results.push({ category: "Aankopen", label: row.item, href: `/dashboard/aankopen?q=${encodedQ}` });
   }
   for (const row of buildCosts.data ?? []) {
-    results.push({ category: "Gemaakte kosten", label: row.description ?? "", href: "/dashboard/kosten" });
+    results.push({ category: "Kosten", label: row.description ?? "", href: "/dashboard/kosten" });
   }
   for (const row of oneTimeCosts.data ?? []) {
     results.push({

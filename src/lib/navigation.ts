@@ -53,7 +53,7 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
         icon: NAV_ICON_PATHS.extraInkomsten,
         color: "success",
       },
-      { key: "kosten", href: "/dashboard/kosten", label: "Gemaakte kosten", icon: NAV_ICON_PATHS.kosten, color: "gold" },
+      { key: "kosten", href: "/dashboard/kosten", label: "Kosten", icon: NAV_ICON_PATHS.kosten, color: "gold" },
       {
         key: "eenmalige-kosten",
         href: "/dashboard/eenmalige-kosten",

@@ -27,7 +27,12 @@ export default async function KostenPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader icon={NAV_ICON_PATHS.kosten} color="gold" title="Gemaakte kosten" subtitle="Alle kosten rond de bouw en verbouwing van het huis." />
+      <PageHeader
+        icon={NAV_ICON_PATHS.kosten}
+        color="gold"
+        title="Kosten"
+        subtitle="Alle kosten rond de bouw en verbouwing van het huis, onderverdeeld in gemaakt en verwacht."
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="rounded-xl bg-surface p-5 shadow-sm">

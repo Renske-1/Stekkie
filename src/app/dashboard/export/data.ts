@@ -21,7 +21,7 @@ type SectionDef = {
 
 const SECTION_DEFS: Record<string, SectionDef> = {
   kosten: {
-    label: "Gemaakte kosten",
+    label: "Kosten",
     table: "build_costs",
     select: "date, category, description, amount, status",
     orderBy: "date",
