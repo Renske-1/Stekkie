@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useActionState } from "react";
 import { login } from "@/app/actions/auth";
 import ThemeToggle from "@/components/ThemeToggle";
+import PasswordInput from "@/components/ui/PasswordInput";
 
 function ConfirmFailedNotice() {
   const searchParams = useSearchParams();
@@ -61,10 +62,9 @@ export default function LoginPage() {
                 Wachtwoord vergeten?
               </Link>
             </div>
-            <input
+            <PasswordInput
               id="password"
               name="password"
-              type="password"
               required
               autoComplete="current-password"
               className="rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-[var(--huis-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--huis-accent)]"

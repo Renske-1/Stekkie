@@ -1,6 +1,7 @@
 import CommandPalette from "@/components/CommandPalette";
 import Sidebar from "@/components/Sidebar";
 import LockScreen from "@/components/LockScreen";
+import ToastProvider from "@/components/ToastProvider";
 import { getReminders } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,13 +15,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const hiddenPages = settings?.hidden_pages ?? [];
 
   return (
-    <div className="flex min-h-screen">
-      <Sidebar reminders={reminders} hiddenPages={hiddenPages} />
-      <main className="flex-1 overflow-x-hidden bg-[var(--background)] px-6 pb-6 pt-20 sm:px-10 sm:pb-10 md:pt-10">
-        {children}
-      </main>
-      <CommandPalette />
-      <LockScreen hasLockCode={!!settings?.lock_code_hash} />
-    </div>
+    <ToastProvider>
+      <div className="flex min-h-screen">
+        <Sidebar reminders={reminders} hiddenPages={hiddenPages} />
+        <main className="flex-1 overflow-x-hidden bg-[var(--background)] px-6 pb-6 pt-20 sm:px-10 sm:pb-10 md:pt-10">
+          {children}
+        </main>
+        <CommandPalette />
+        <LockScreen hasLockCode={!!settings?.lock_code_hash} />
+      </div>
+    </ToastProvider>
   );
 }

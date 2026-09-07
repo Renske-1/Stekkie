@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { signUp } from "@/app/actions/auth";
 import ThemeToggle from "@/components/ThemeToggle";
+import PasswordInput from "@/components/ui/PasswordInput";
 
 export default function SignupPage() {
   const [state, formAction, pending] = useActionState(signUp, undefined);
@@ -35,10 +36,9 @@ export default function SignupPage() {
             <label htmlFor="password" className="text-sm font-medium text-foreground">
               Wachtwoord
             </label>
-            <input
+            <PasswordInput
               id="password"
               name="password"
-              type="password"
               required
               minLength={8}
               autoComplete="new-password"
@@ -51,10 +51,9 @@ export default function SignupPage() {
             <label htmlFor="confirm_password" className="text-sm font-medium text-foreground">
               Wachtwoord bevestigen
             </label>
-            <input
+            <PasswordInput
               id="confirm_password"
               name="confirm_password"
-              type="password"
               required
               minLength={8}
               autoComplete="new-password"

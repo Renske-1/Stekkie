@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { updatePassword } from "@/app/actions/auth";
+import PasswordInput from "@/components/ui/PasswordInput";
 
 export default function ResetWachtwoordForm() {
   const [state, formAction, pending] = useActionState(updatePassword, undefined);
@@ -12,10 +13,9 @@ export default function ResetWachtwoordForm() {
         <label htmlFor="password" className="text-sm font-medium text-gray-700">
           Nieuw wachtwoord
         </label>
-        <input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           required
           minLength={8}
           autoComplete="new-password"
@@ -28,10 +28,9 @@ export default function ResetWachtwoordForm() {
         <label htmlFor="confirm_password" className="text-sm font-medium text-gray-700">
           Bevestig wachtwoord
         </label>
-        <input
+        <PasswordInput
           id="confirm_password"
           name="confirm_password"
-          type="password"
           required
           minLength={8}
           autoComplete="new-password"
