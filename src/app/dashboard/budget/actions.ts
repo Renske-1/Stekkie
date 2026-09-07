@@ -7,7 +7,7 @@ export async function addBudgetItem(formData: FormData) {
   const supabase = await createClient();
 
   const { error } = await supabase.from("budget_items").insert({
-    section: String(formData.get("section")),
+    section_id: String(formData.get("section_id")),
     name: String(formData.get("name")),
     amount: Number(formData.get("amount")),
     frequency: String(formData.get("frequency")),
@@ -25,7 +25,7 @@ export async function updateBudgetItem(id: string, formData: FormData) {
   const { error } = await supabase
     .from("budget_items")
     .update({
-      section: String(formData.get("section")),
+      section_id: String(formData.get("section_id")),
       name: String(formData.get("name")),
       amount: Number(formData.get("amount")),
       frequency: String(formData.get("frequency")),
@@ -41,6 +41,30 @@ export async function updateBudgetItem(id: string, formData: FormData) {
 export async function deleteBudgetItem(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("budget_items").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath("/dashboard/budget");
+}
+
+export async function addBudgetSection(formData: FormData) {
+  const supabase = await createClient();
+
+  const label = String(formData.get("label") ?? "").trim();
+  if (!label) throw new Error("Vul een naam in.");
+
+  const { error } = await supabase.from("budget_sections").insert({
+    label,
+    type: String(formData.get("type")),
+    role: String(formData.get("role") ?? "normaal"),
+  });
+
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/dashboard/budget");
+}
+
+export async function deleteBudgetSection(id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("budget_sections").delete().eq("id", id);
   if (error) throw new Error(error.message);
   revalidatePath("/dashboard/budget");
 }

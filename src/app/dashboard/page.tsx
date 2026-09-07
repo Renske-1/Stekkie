@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { daysBetween, formatCurrency, formatDate, monthYearShort } from "@/lib/format";
-import { EXPENSE_SECTIONS, BUDGET_SECTION_LABEL, monthlyAmount } from "@/lib/budget";
+import { monthlyAmount, SECTION_PALETTE, type BudgetSectionRow } from "@/lib/budget";
 import { knownSavingsBalanceSeries } from "@/lib/savings";
 import Card from "@/components/ui/Card";
 import DonutChart from "@/components/charts/DonutChart";
@@ -10,45 +10,43 @@ import { getOverviewPhotoUrl, updateMoveInDate } from "./actions";
 import PageHeader from "@/components/PageHeader";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 
-const SECTION_COLORS: Record<string, string> = {
-  huishouden: "#e2572c",
-  wonen: "#2f6fb0",
-  vervoer: "#3f9142",
-  verzekeringen: "#9c3f7a",
-  persoonlijk: "#1d8f8a",
-  reservering: "#c9962a",
-};
-
 export default async function OverzichtPage() {
   const supabase = await createClient();
 
-  const [buildCosts, purchases, gifts, savingsGoals, houseSettings, budgetItems] = await Promise.all([
+  const [buildCosts, purchases, gifts, savingsGoals, houseSettings, budgetItems, budgetSections] = await Promise.all([
     supabase.from("build_costs").select("amount"),
     supabase.from("purchases").select("amount_now"),
     supabase.from("gifts").select("amount, status"),
     supabase.from("savings_goals").select("month, end_balance").order("month", { ascending: true }),
     supabase.from("house_settings").select("move_in_date, overview_photo_path").maybeSingle(),
-    supabase.from("budget_items").select("section, amount, frequency"),
+    supabase.from("budget_items").select("section_id, amount, frequency"),
+    supabase.from("budget_sections").select("*").order("created_at", { ascending: true }),
   ]);
 
   const overviewPhotoUrl = await getOverviewPhotoUrl(houseSettings.data?.overview_photo_path ?? null);
 
-  const budgetSectionTotal = (section: string) =>
+  const sections = (budgetSections.data ?? []) as BudgetSectionRow[];
+  const sectionById = new Map(sections.map((s) => [s.id, s]));
+
+  const monthlyForSection = (predicate: (section: BudgetSectionRow | undefined) => boolean) =>
     (budgetItems.data ?? [])
-      .filter((item) => item.section === section)
+      .filter((item) => predicate(sectionById.get(item.section_id)))
       .reduce((sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency), 0);
 
-  const lastenPerSectie = EXPENSE_SECTIONS.map((section) => ({
-    label: BUDGET_SECTION_LABEL[section],
-    value: budgetSectionTotal(section),
-    color: SECTION_COLORS[section],
-  })).filter((s) => s.value > 0);
+  const lastenSecties = sections.filter((s) => s.type === "uitgaven" && s.role !== "sparen");
+  const lastenPerSectie = lastenSecties
+    .map((section, i) => ({
+      label: section.label,
+      value: monthlyForSection((s) => s?.id === section.id),
+      color: SECTION_PALETTE[i % SECTION_PALETTE.length],
+    }))
+    .filter((s) => s.value > 0);
 
-  const totaalInkomenPerMaand = budgetSectionTotal("inkomen");
-  const totaalSparenPerMaand = budgetSectionTotal("sparen");
-  const totaalUitgavenPerMaand = EXPENSE_SECTIONS.reduce((sum, s) => sum + budgetSectionTotal(s), 0);
+  const totaalInkomenPerMaand = monthlyForSection((s) => s?.type === "inkomsten");
+  const totaalSparenPerMaand = monthlyForSection((s) => s?.role === "sparen");
+  const totaalUitgavenPerMaand = monthlyForSection((s) => s?.type === "uitgaven" && s.role !== "sparen");
   const saldoPerMaand = totaalInkomenPerMaand - totaalSparenPerMaand - totaalUitgavenPerMaand;
-  const totaalWonenPerMaand = budgetSectionTotal("wonen");
+  const totaalWonenPerMaand = monthlyForSection((s) => s?.role === "wonen");
   const woonlastenQuote = totaalInkomenPerMaand > 0 ? (totaalWonenPerMaand / totaalInkomenPerMaand) * 100 : null;
   const woonlastenVerdict =
     woonlastenQuote == null

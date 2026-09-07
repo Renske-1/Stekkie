@@ -2,28 +2,61 @@
 
 import { useState } from "react";
 import { formatCurrency } from "@/lib/format";
-import {
-  BUDGET_SECTIONS,
-  BUDGET_SECTION_LABEL,
-  FREQUENTIE_LABEL,
-  monthlyAmount,
-} from "@/lib/budget";
+import { FREQUENTIE_LABEL, monthlyAmount, type BudgetSectionRow } from "@/lib/budget";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
+import AddCard from "@/components/ui/AddCard";
 import EditDialog from "@/components/ui/EditDialog";
-import { deleteBudgetItem, updateBudgetItem } from "./actions";
+import { addBudgetSection, deleteBudgetItem, deleteBudgetSection, updateBudgetItem } from "./actions";
+import AddBudgetItemForm from "./AddBudgetItemForm";
 
 type BudgetItem = {
   id: string;
-  section: string;
+  section_id: string;
   name: string;
   amount: number;
   frequency: string;
   is_estimate: boolean;
 };
 
-export default function BudgetList({ items }: { items: BudgetItem[] }) {
+function AddSectionForm({ type }: { type: "inkomsten" | "uitgaven" }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <AddCard open={open} onOpenChange={setOpen} label="Nieuwe hoofdpost" title="Nieuwe hoofdpost">
+      <form
+        action={addBudgetSection}
+        onSubmit={() => setOpen(false)}
+        className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end"
+      >
+        <input type="hidden" name="type" value={type} />
+        <div className="sm:col-span-2">
+          <Input label="Naam" name="label" required />
+        </div>
+        {type === "uitgaven" && (
+          <Select label="Soort" name="role" defaultValue="normaal">
+            <option value="normaal">Normale uitgave</option>
+            <option value="sparen">Sparen</option>
+            <option value="wonen">Woonlasten</option>
+          </Select>
+        )}
+        <Button type="submit" className="sm:w-fit">
+          Toevoegen
+        </Button>
+      </form>
+    </AddCard>
+  );
+}
+
+export default function BudgetList({
+  sections,
+  items,
+}: {
+  sections: BudgetSectionRow[];
+  items: BudgetItem[];
+}) {
+  const [tab, setTab] = useState<"inkomsten" | "uitgaven">("inkomsten");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,27 +64,29 @@ export default function BudgetList({ items }: { items: BudgetItem[] }) {
 
   const editingItem = items.find((i) => i.id === editingId) ?? null;
 
-  function toggleCollapsed(section: string) {
+  function toggleCollapsed(sectionId: string) {
     setCollapsed((prev) => {
       const next = new Set(prev);
-      if (next.has(section)) next.delete(section);
-      else next.add(section);
+      if (next.has(sectionId)) next.delete(sectionId);
+      else next.add(sectionId);
       return next;
     });
   }
 
   const bySection = new Map<string, BudgetItem[]>();
   for (const item of items) {
-    const list = bySection.get(item.section) ?? [];
+    const list = bySection.get(item.section_id) ?? [];
     list.push(item);
-    bySection.set(item.section, list);
+    bySection.set(item.section_id, list);
   }
 
-  const sectionTotal = (section: string) =>
-    (bySection.get(section) ?? []).reduce(
+  const sectionTotal = (sectionId: string) =>
+    (bySection.get(sectionId) ?? []).reduce(
       (sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency),
       0,
     );
+
+  const tabSections = sections.filter((s) => s.type === tab);
 
   async function handleEditSubmit(id: string, e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -70,17 +105,34 @@ export default function BudgetList({ items }: { items: BudgetItem[] }) {
 
   return (
     <>
-      {BUDGET_SECTIONS.map((section) => {
-        const sectionItems = bySection.get(section) ?? [];
-        const isCollapsed = collapsed.has(section);
+      <div className="flex gap-1 rounded-lg bg-surface p-1 shadow-sm sm:w-fit">
+        {(["inkomsten", "uitgaven"] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => setTab(t)}
+            className={`rounded-md px-4 py-1.5 text-sm capitalize transition ${
+              tab === t ? "bg-[var(--huis-accent)] text-white" : "text-muted hover:bg-black/5"
+            }`}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+
+      <AddBudgetItemForm sections={tabSections} />
+
+      {tabSections.map((section) => {
+        const sectionItems = bySection.get(section.id) ?? [];
+        const isCollapsed = collapsed.has(section.id);
         return (
-          <div key={section} className="rounded-xl bg-surface shadow-sm">
-            <button
-              type="button"
-              onClick={() => toggleCollapsed(section)}
-              className="flex w-full items-center justify-between gap-3 px-5 py-3"
-            >
-              <span className="flex min-w-0 items-center gap-2">
+          <div key={section.id} className="rounded-xl bg-surface shadow-sm">
+            <div className="flex items-center justify-between gap-3 px-5 py-3">
+              <button
+                type="button"
+                onClick={() => toggleCollapsed(section.id)}
+                className="flex min-w-0 flex-1 items-center gap-2 text-left"
+              >
                 <svg
                   width="14"
                   height="14"
@@ -92,14 +144,20 @@ export default function BudgetList({ items }: { items: BudgetItem[] }) {
                 >
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
                 </svg>
-                <h3 className="text-sm font-medium text-foreground">
-                  {BUDGET_SECTION_LABEL[section]} <span className="text-muted">({sectionItems.length})</span>
+                <h3 className="truncate text-sm font-medium text-foreground">
+                  {section.label} <span className="text-muted">({sectionItems.length})</span>
                 </h3>
-              </span>
+              </button>
               <span className="shrink-0 text-sm font-semibold text-foreground">
-                {formatCurrency(sectionTotal(section))} / maand
+                {formatCurrency(sectionTotal(section.id))} / maand
               </span>
-            </button>
+              <form action={deleteBudgetSection.bind(null, section.id)} className="shrink-0">
+                <button type="submit" className="text-xs text-muted hover:text-danger">
+                  Verwijderen
+                  {sectionItems.length > 0 ? ` (${sectionItems.length} posten)` : ""}
+                </button>
+              </form>
+            </div>
             {!isCollapsed && (sectionItems.length === 0 ? (
               <p className="border-t border-border px-5 py-4 text-sm text-muted">Nog geen posten.</p>
             ) : (
@@ -150,16 +208,18 @@ export default function BudgetList({ items }: { items: BudgetItem[] }) {
         );
       })}
 
+      <AddSectionForm type={tab} />
+
       <EditDialog open={editingItem !== null} onClose={() => setEditingId(null)} title="Post bewerken">
         {editingItem && (
           <form
             onSubmit={(e) => handleEditSubmit(editingItem.id, e)}
             className="grid grid-cols-1 gap-4 sm:grid-cols-2"
           >
-            <Select label="Categorie" name="section" defaultValue={editingItem.section} required>
-              {BUDGET_SECTIONS.map((s) => (
-                <option key={s} value={s}>
-                  {BUDGET_SECTION_LABEL[s]}
+            <Select label="Hoofdpost" name="section_id" defaultValue={editingItem.section_id} required>
+              {tabSections.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
                 </option>
               ))}
             </Select>

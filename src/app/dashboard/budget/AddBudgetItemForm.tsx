@@ -1,15 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import { BUDGET_SECTIONS, BUDGET_SECTION_LABEL, FREQUENTIE_LABEL } from "@/lib/budget";
+import { FREQUENTIE_LABEL, type BudgetSectionRow } from "@/lib/budget";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import AddCard from "@/components/ui/AddCard";
 import { addBudgetItem } from "./actions";
 
-export default function AddBudgetItemForm() {
+export default function AddBudgetItemForm({ sections }: { sections: BudgetSectionRow[] }) {
   const [open, setOpen] = useState(false);
+
+  if (sections.length === 0) {
+    return (
+      <p className="rounded-xl bg-surface p-4 text-sm text-muted shadow-sm">
+        Voeg eerst een hoofdpost toe om hier een post aan te kunnen toevoegen.
+      </p>
+    );
+  }
 
   return (
     <AddCard open={open} onOpenChange={setOpen} label="Nieuwe post toevoegen" title="Nieuwe post toevoegen">
@@ -18,10 +26,10 @@ export default function AddBudgetItemForm() {
         onSubmit={() => setOpen(false)}
         className="grid grid-cols-1 gap-4 sm:grid-cols-4"
       >
-        <Select label="Categorie" name="section" required>
-          {BUDGET_SECTIONS.map((s) => (
-            <option key={s} value={s}>
-              {BUDGET_SECTION_LABEL[s]}
+        <Select label="Hoofdpost" name="section_id" required>
+          {sections.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label}
             </option>
           ))}
         </Select>

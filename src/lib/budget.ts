@@ -22,35 +22,15 @@ export function monthlyAmount(amount: number, frequency: string) {
   return (amount * factor) / 12;
 }
 
-export const BUDGET_SECTIONS = [
-  "inkomen",
-  "sparen",
-  "huishouden",
-  "wonen",
-  "vervoer",
-  "verzekeringen",
-  "persoonlijk",
-  "reservering",
-] as const;
+export type BudgetSectionType = "inkomsten" | "uitgaven";
+export type BudgetSectionRole = "normaal" | "sparen" | "wonen";
 
-export type BudgetSection = (typeof BUDGET_SECTIONS)[number];
-
-export const BUDGET_SECTION_LABEL: Record<BudgetSection, string> = {
-  inkomen: "Inkomen",
-  sparen: "Sparen",
-  huishouden: "Huishouden",
-  wonen: "Wonen",
-  vervoer: "Vervoer",
-  verzekeringen: "Verzekeringen",
-  persoonlijk: "Persoonlijk",
-  reservering: "Reserveringsuitgaven",
+export type BudgetSectionRow = {
+  id: string;
+  label: string;
+  type: BudgetSectionType;
+  role: BudgetSectionRole;
 };
 
-export const EXPENSE_SECTIONS: BudgetSection[] = [
-  "huishouden",
-  "wonen",
-  "vervoer",
-  "verzekeringen",
-  "persoonlijk",
-  "reservering",
-];
+/** Kleuren voor de donutgrafiek op Overzicht — hoofdposten zijn nu vrij benoembaar, dus op volgorde toegekend i.p.v. op naam. */
+export const SECTION_PALETTE = ["#e2572c", "#2f6fb0", "#3f9142", "#9c3f7a", "#1d8f8a", "#c9962a"];

@@ -101,7 +101,7 @@ const SECTION_DEFS: Record<string, SectionDef> = {
   budget: {
     label: "Vast budget",
     table: "budget_items",
-    select: "section, name, amount, frequency",
+    select: "section_id, name, amount, frequency",
     orderBy: "created_at",
     columns: [
       { key: "section", label: "Categorie", type: "text" },
@@ -151,7 +151,7 @@ export async function getExportData(sectionKeys: string[]): Promise<ExportSectio
     }),
   );
 
-  return validKeys.map((key, i) => {
+  const sections = validKeys.map((key, i) => {
     const def = SECTION_DEFS[key];
     return {
       key,
@@ -160,4 +160,16 @@ export async function getExportData(sectionKeys: string[]): Promise<ExportSectio
       rows: (results[i].data ?? []) as unknown as Record<string, unknown>[],
     };
   });
+
+  const budgetSection = sections.find((s) => s.key === "budget");
+  if (budgetSection && budgetSection.rows.length > 0) {
+    const { data: budgetSections } = await supabase.from("budget_sections").select("id, label");
+    const labelById = new Map((budgetSections ?? []).map((s) => [s.id, s.label]));
+    budgetSection.rows = budgetSection.rows.map((row) => ({
+      ...row,
+      section: labelById.get(row.section_id as string) ?? "",
+    }));
+  }
+
+  return sections;
 }

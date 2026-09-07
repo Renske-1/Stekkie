@@ -1,16 +1,15 @@
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/format";
-import { EXPENSE_SECTIONS, monthlyAmount } from "@/lib/budget";
+import { monthlyAmount, type BudgetSectionRow } from "@/lib/budget";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
-import AddBudgetItemForm from "./AddBudgetItemForm";
 import BudgetList from "./BudgetList";
 import CostSplitCard from "./CostSplitCard";
 import SharedLedger from "./SharedLedger";
 
 type BudgetItem = {
   id: string;
-  section: string;
+  section_id: string;
   name: string;
   amount: number;
   frequency: string;
@@ -19,8 +18,9 @@ type BudgetItem = {
 
 export default async function BudgetPage() {
   const supabase = await createClient();
-  const [{ data }, { data: splitData }, { data: expenseData }] = await Promise.all([
+  const [{ data }, { data: sectionData }, { data: splitData }, { data: expenseData }] = await Promise.all([
     supabase.from("budget_items").select("*").order("created_at", { ascending: true }),
+    supabase.from("budget_sections").select("*").order("created_at", { ascending: true }),
     supabase.from("household_split").select("*").maybeSingle(),
     supabase.from("shared_expenses").select("*").order("date", { ascending: false }),
   ]);
@@ -28,6 +28,8 @@ export default async function BudgetPage() {
   const sharedExpenses = expenseData ?? [];
 
   const items = (data ?? []) as BudgetItem[];
+  const sections = (sectionData ?? []) as BudgetSectionRow[];
+  const sectionById = new Map(sections.map((s) => [s.id, s]));
   const split = {
     person1_name: splitData?.person1_name ?? "Persoon 1",
     person1_income: splitData?.person1_income ?? 0,
@@ -36,14 +38,14 @@ export default async function BudgetPage() {
     method: (splitData?.method ?? "inkomen") as "inkomen" | "gelijk",
   };
 
-  const sectionTotal = (section: string) =>
+  const monthlyFor = (predicate: (section: BudgetSectionRow | undefined) => boolean) =>
     items
-      .filter((item) => item.section === section)
+      .filter((item) => predicate(sectionById.get(item.section_id)))
       .reduce((sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency), 0);
 
-  const totaalInkomen = sectionTotal("inkomen");
-  const totaalSparen = sectionTotal("sparen");
-  const totaalUitgaven = EXPENSE_SECTIONS.reduce((sum, s) => sum + sectionTotal(s), 0);
+  const totaalInkomen = monthlyFor((s) => s?.type === "inkomsten");
+  const totaalSparen = monthlyFor((s) => s?.role === "sparen");
+  const totaalUitgaven = monthlyFor((s) => s?.type === "uitgaven" && s.role !== "sparen");
   const saldo = totaalInkomen - totaalSparen - totaalUitgaven;
 
   const aantalSchattingen = items.filter((item) => item.is_estimate).length;
@@ -96,9 +98,7 @@ export default async function BudgetPage() {
 
       <SharedLedger split={split} expenses={sharedExpenses} />
 
-      <AddBudgetItemForm />
-
-      <BudgetList items={items} />
+      <BudgetList sections={sections} items={items} />
     </div>
   );
 }

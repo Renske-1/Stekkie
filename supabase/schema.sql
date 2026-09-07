@@ -427,3 +427,102 @@ drop table if exists one_time_costs;
 -- zichtbaar wordt hoe betrouwbaar het berekende overschot is. Bestaande posten starten als
 -- schatting (default true) — dat is voor de meeste huidige gebruikers ook gewoon de waarheid.
 alter table budget_items add column if not exists is_estimate boolean not null default true;
+
+-- 29. Vast budget: hoofdposten (categorieën) worden een per-gebruiker beheerbare tabel i.p.v.
+-- een vaste lijst van 8 — Renske wil zelf hoofdposten kunnen toevoegen/verwijderen, en de
+-- pagina splitst in Inkomsten/Uitgaven-tabbladen. "role" behoudt het speciale gedrag van de
+-- oude 'sparen'/'wonen'-categorieën (saldoberekening resp. Woonlastencheck), ongeacht hoe de
+-- hoofdpost heet.
+create table if not exists budget_sections (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  label text not null,
+  type text not null check (type in ('inkomsten', 'uitgaven')),
+  role text not null default 'normaal' check (role in ('normaal', 'sparen', 'wonen')),
+  created_at timestamptz not null default now()
+);
+
+alter table budget_sections enable row level security;
+
+create policy "eigen budget-hoofdposten" on budget_sections
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+alter table budget_items add column if not exists section_id uuid references budget_sections (id) on delete cascade;
+
+-- Voor elke bestaande gebruiker: één hoofdpost per unieke 'section'-waarde die ze al gebruiken.
+insert into budget_sections (user_id, label, type, role)
+select distinct
+  user_id,
+  case section
+    when 'inkomen' then 'Inkomen'
+    when 'sparen' then 'Sparen'
+    when 'huishouden' then 'Huishouden'
+    when 'wonen' then 'Wonen'
+    when 'vervoer' then 'Vervoer'
+    when 'verzekeringen' then 'Verzekeringen'
+    when 'persoonlijk' then 'Persoonlijk'
+    when 'reservering' then 'Reserveringsuitgaven'
+    else initcap(section)
+  end,
+  case when section = 'inkomen' then 'inkomsten' else 'uitgaven' end,
+  case section when 'sparen' then 'sparen' when 'wonen' then 'wonen' else 'normaal' end
+from budget_items
+where section_id is null;
+
+update budget_items bi
+set section_id = bs.id
+from budget_sections bs
+where bi.section_id is null
+  and bs.user_id = bi.user_id
+  and bs.label = case bi.section
+    when 'inkomen' then 'Inkomen'
+    when 'sparen' then 'Sparen'
+    when 'huishouden' then 'Huishouden'
+    when 'wonen' then 'Wonen'
+    when 'vervoer' then 'Vervoer'
+    when 'verzekeringen' then 'Verzekeringen'
+    when 'persoonlijk' then 'Persoonlijk'
+    when 'reservering' then 'Reserveringsuitgaven'
+    else initcap(bi.section)
+  end;
+
+alter table budget_items alter column section_id set not null;
+alter table budget_items drop column if exists section;
+
+create or replace function public.seed_default_budget_items()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  with new_sections as (
+    insert into public.budget_sections (user_id, label, type, role)
+    values
+      (new.id, 'Inkomen', 'inkomsten', 'normaal'),
+      (new.id, 'Sparen', 'uitgaven', 'sparen'),
+      (new.id, 'Huishouden', 'uitgaven', 'normaal'),
+      (new.id, 'Wonen', 'uitgaven', 'wonen'),
+      (new.id, 'Vervoer', 'uitgaven', 'normaal'),
+      (new.id, 'Verzekeringen', 'uitgaven', 'normaal'),
+      (new.id, 'Persoonlijk', 'uitgaven', 'normaal'),
+      (new.id, 'Reserveringsuitgaven', 'uitgaven', 'normaal')
+    returning id, label
+  )
+  insert into public.budget_items (user_id, section_id, name, amount, frequency)
+  select new.id, new_sections.id, item_names.item_name, 0, 'maand'
+  from new_sections
+  join (values
+    ('Inkomen', 'Netto inkomen'),
+    ('Sparen', 'Sparen'),
+    ('Huishouden', 'Boodschappen'),
+    ('Wonen', 'Huur of hypotheek'),
+    ('Vervoer', 'Vervoer'),
+    ('Verzekeringen', 'Zorgverzekering'),
+    ('Persoonlijk', 'Abonnementen'),
+    ('Reserveringsuitgaven', 'Kleding')
+  ) as item_names(label, item_name) on item_names.label = new_sections.label;
+
+  return new;
+end;
+$$;

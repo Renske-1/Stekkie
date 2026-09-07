@@ -22,8 +22,8 @@ export async function GET(request: NextRequest) {
   const rente = Number(params.get("rente") ?? 0);
   const woz = Number(params.get("woz") ?? 0);
 
-  const [wonenItems, aankoopkosten] = await Promise.all([
-    supabase.from("budget_items").select("amount, frequency").eq("section", "wonen"),
+  const [wonenSections, aankoopkosten] = await Promise.all([
+    supabase.from("budget_sections").select("id").eq("role", "wonen"),
     supabase
       .from("build_costs")
       .select("amount")
@@ -31,6 +31,12 @@ export async function GET(request: NextRequest) {
       .gte("date", `${year}-01-01`)
       .lte("date", `${year}-12-31`),
   ]);
+
+  const wonenSectionIds = (wonenSections.data ?? []).map((s) => s.id);
+  const wonenItems =
+    wonenSectionIds.length > 0
+      ? await supabase.from("budget_items").select("amount, frequency").in("section_id", wonenSectionIds)
+      : { data: [] };
 
   const wonenPerMaand = (wonenItems.data ?? []).reduce(
     (sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency),
