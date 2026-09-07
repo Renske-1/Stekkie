@@ -16,6 +16,7 @@ export default async function KostenPage() {
   const rows = data ?? [];
   const totaal = rows.reduce((sum, r) => sum + Number(r.amount), 0);
   const betaald = rows.reduce((sum, r) => sum + Number(r.paid_amount), 0);
+  const voortgang = totaal > 0 ? Math.min(100, (betaald / totaal) * 100) : 0;
 
   const receiptUrls: Record<string, string> = {};
   for (const r of rows) {
@@ -46,6 +47,21 @@ export default async function KostenPage() {
           <p className="mt-1 text-2xl font-semibold text-[var(--huis-groen)]">
             {formatCurrency(betaald)}
           </p>
+        </div>
+      </div>
+
+      <div className="rounded-xl bg-surface p-5 shadow-sm">
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-muted">Voortgang</span>
+          <span className="font-medium text-foreground">
+            {formatCurrency(betaald)} van {formatCurrency(totaal)}
+          </span>
+        </div>
+        <div className="mt-2 h-2 w-full rounded-full bg-black/10">
+          <div
+            className="h-2 rounded-full bg-[var(--huis-groen)] transition-all"
+            style={{ width: `${voortgang}%` }}
+          />
         </div>
       </div>
 
