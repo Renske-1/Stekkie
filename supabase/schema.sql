@@ -422,3 +422,8 @@ select
 from one_time_costs;
 
 drop table if exists one_time_costs;
+
+-- 28. Vast budget: per post markeren of het bedrag een schatting is of definitief, zodat
+-- zichtbaar wordt hoe betrouwbaar het berekende overschot is. Bestaande posten starten als
+-- schatting (default true) — dat is voor de meeste huidige gebruikers ook gewoon de waarheid.
+alter table budget_items add column if not exists is_estimate boolean not null default true;

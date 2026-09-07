@@ -36,6 +36,10 @@ export default function AddBudgetItemForm() {
             </option>
           ))}
         </Select>
+        <label className="flex items-center gap-2 text-sm text-muted sm:col-span-4">
+          <input type="checkbox" name="is_estimate" defaultChecked className="h-4 w-4" />
+          Dit bedrag is nog een schatting
+        </label>
         <Button type="submit" className="sm:w-fit">
           Toevoegen
         </Button>

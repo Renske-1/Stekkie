@@ -20,6 +20,7 @@ type BudgetItem = {
   name: string;
   amount: number;
   frequency: string;
+  is_estimate: boolean;
 };
 
 export default function BudgetList({ items }: { items: BudgetItem[] }) {
@@ -118,6 +119,11 @@ export default function BudgetList({ items }: { items: BudgetItem[] }) {
                         >
                           {item.name}
                         </button>
+                        {item.is_estimate && (
+                          <span className="ml-2 rounded-full bg-yellow-500/10 px-2 py-0.5 text-xs text-yellow-600">
+                            Schatting
+                          </span>
+                        )}
                       </td>
                       <td className="px-5 py-2.5 text-muted">
                         {formatCurrency(Number(item.amount))} / {FREQUENTIE_LABEL[item.frequency]}
@@ -166,6 +172,15 @@ export default function BudgetList({ items }: { items: BudgetItem[] }) {
                 </option>
               ))}
             </Select>
+            <label className="flex items-center gap-2 text-sm text-muted sm:col-span-2">
+              <input
+                type="checkbox"
+                name="is_estimate"
+                defaultChecked={editingItem.is_estimate}
+                className="h-4 w-4"
+              />
+              Dit bedrag is nog een schatting
+            </label>
             {error && <p className="text-xs text-danger sm:col-span-2">{error}</p>}
             <Button type="submit" disabled={saving} className="sm:col-span-2 sm:w-fit">
               {saving ? "Bezig…" : "Opslaan"}

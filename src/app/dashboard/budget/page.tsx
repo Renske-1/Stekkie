@@ -14,6 +14,7 @@ type BudgetItem = {
   name: string;
   amount: number;
   frequency: string;
+  is_estimate: boolean;
 };
 
 export default async function BudgetPage() {
@@ -44,6 +45,8 @@ export default async function BudgetPage() {
   const totaalSparen = sectionTotal("sparen");
   const totaalUitgaven = EXPENSE_SECTIONS.reduce((sum, s) => sum + sectionTotal(s), 0);
   const saldo = totaalInkomen - totaalSparen - totaalUitgaven;
+
+  const aantalSchattingen = items.filter((item) => item.is_estimate).length;
 
   return (
     <div className="flex flex-col gap-8">
@@ -80,6 +83,14 @@ export default async function BudgetPage() {
           </p>
         </div>
       </div>
+
+      {aantalSchattingen > 0 && (
+        <div className="rounded-xl bg-yellow-500/10 p-4 text-sm text-yellow-700">
+          {aantalSchattingen} van de {items.length} {aantalSchattingen === 1 ? "post is" : "posten zijn"} nog
+          een schatting — het {saldo >= 0 ? "overschot" : "tekort"} hierboven is dus ook een schatting. Werk
+          een post bij en zet het vinkje &quot;Dit bedrag is nog een schatting&quot; uit zodra je het echte bedrag weet.
+        </div>
+      )}
 
       <CostSplitCard totaalUitgaven={totaalUitgaven} split={split} />
 

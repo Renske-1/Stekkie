@@ -11,6 +11,7 @@ export async function addBudgetItem(formData: FormData) {
     name: String(formData.get("name")),
     amount: Number(formData.get("amount")),
     frequency: String(formData.get("frequency")),
+    is_estimate: formData.has("is_estimate"),
   });
 
   if (error) throw new Error(error.message);
@@ -28,6 +29,7 @@ export async function updateBudgetItem(id: string, formData: FormData) {
       name: String(formData.get("name")),
       amount: Number(formData.get("amount")),
       frequency: String(formData.get("frequency")),
+      is_estimate: formData.has("is_estimate"),
     })
     .eq("id", id);
 
