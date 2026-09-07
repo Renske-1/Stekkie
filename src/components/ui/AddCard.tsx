@@ -18,7 +18,7 @@ export default function AddCard({
       <button
         type="button"
         onClick={() => onOpenChange(true)}
-        className="flex items-center gap-2 rounded-xl bg-surface px-5 py-3 text-sm text-muted shadow-sm hover:text-[var(--huis-accent)]"
+        className="flex w-fit items-center gap-2 self-start rounded-xl bg-surface px-5 py-3 text-sm text-muted shadow-sm hover:text-[var(--huis-accent)]"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path strokeLinecap="round" d="M12 5v14M5 12h14" />
