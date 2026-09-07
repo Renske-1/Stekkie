@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { friendlyError } from "@/lib/errors";
 
 export async function addInspiration(formData: FormData) {
   const supabase = await createClient();
@@ -17,7 +18,7 @@ export async function addInspiration(formData: FormData) {
     image_path: String(formData.get("image_path") ?? "") || null,
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/inspiratie");
 }
@@ -38,7 +39,7 @@ export async function updateInspiration(id: string, formData: FormData) {
     })
     .eq("id", id);
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/inspiratie");
 }
@@ -47,7 +48,7 @@ export async function deleteInspiration(id: string, imagePath: string | null) {
   const supabase = await createClient();
   if (imagePath) await supabase.storage.from("inspiratie").remove([imagePath]);
   const { error } = await supabase.from("inspirations").delete().eq("id", id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
   revalidatePath("/dashboard/inspiratie");
 }
 

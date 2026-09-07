@@ -5,6 +5,7 @@ import { formatDate } from "@/lib/format";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
+import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { deleteDocument, updateDocument } from "./actions";
 
 type DocumentRow = {
@@ -80,11 +81,7 @@ export default function DocumentenList({ rows }: { rows: DocumentRow[] }) {
                 >
                   Bewerken
                 </button>
-                <form action={deleteDocument.bind(null, d.id, d.storage_path)} className="inline">
-                  <button type="submit" className="text-xs text-muted hover:text-danger">
-                    Verwijderen
-                  </button>
-                </form>
+                <ConfirmDeleteButton action={deleteDocument.bind(null, d.id, d.storage_path)} formClassName="inline-flex" />
               </td>
             </tr>
           ))}

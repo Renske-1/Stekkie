@@ -6,6 +6,7 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import AddCard from "@/components/ui/AddCard";
+import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { addSharedExpense, deleteSharedExpense } from "./actions";
 
 type Split = {
@@ -105,11 +106,7 @@ export default function SharedLedger({ split, expenses }: { split: Split; expens
                 </span>
               </span>
               <span className="shrink-0 font-medium text-foreground">{formatCurrency(Number(e.amount))}</span>
-              <form action={deleteSharedExpense.bind(null, e.id)}>
-                <button type="submit" className="shrink-0 text-xs text-muted hover:text-danger">
-                  Verwijderen
-                </button>
-              </form>
+              <ConfirmDeleteButton action={deleteSharedExpense.bind(null, e.id)} className="shrink-0 text-xs text-muted hover:text-danger" />
             </li>
           ))}
         </ul>

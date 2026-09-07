@@ -9,6 +9,7 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
+import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { deletePurchase, updatePurchase } from "./actions";
 
 const CATEGORIEEN = ["Algemeen", "Electronica", "Meubilair", "Accessoires", "Tuin"];
@@ -242,11 +243,7 @@ export default function AankopenBoard({
                         )}
                       </div>
                       <div className="flex shrink-0 gap-3">
-                        <form action={deletePurchase.bind(null, row.id)}>
-                          <button type="submit" className="text-xs text-muted hover:text-danger">
-                            Verwijderen
-                          </button>
-                        </form>
+                        <ConfirmDeleteButton action={deletePurchase.bind(null, row.id)} />
                       </div>
                     </div>
                   );

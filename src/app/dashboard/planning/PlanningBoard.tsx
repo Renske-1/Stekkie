@@ -6,6 +6,7 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
+import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { deleteTask, updateTask, updateTaskStatus } from "./actions";
 import PlanningCalendar from "./PlanningCalendar";
 
@@ -148,11 +149,7 @@ export default function PlanningBoard({ tasks }: { tasks: Task[] }) {
                 {periode(t) && <p className="mt-1 text-xs text-muted">{periode(t)}</p>}
                 {t.notes && <p className="mt-2 text-sm text-muted">{t.notes}</p>}
                 <div className="mt-3 flex gap-3">
-                  <form action={deleteTask.bind(null, t.id)}>
-                    <button type="submit" className="text-xs text-muted hover:text-danger">
-                      Verwijderen
-                    </button>
-                  </form>
+                  <ConfirmDeleteButton action={deleteTask.bind(null, t.id)} />
                 </div>
               </div>
             ))}

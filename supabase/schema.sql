@@ -526,3 +526,9 @@ begin
   return new;
 end;
 $$;
+
+-- 30. Toegangscode: brute-force-bescherming. Zonder dit kon iemand onbeperkt codes proberen
+-- via het vergrendelscherm. Na 5 foute pogingen moet je even wachten voor je het opnieuw mag
+-- proberen (oplopend: 30s, 60s, 120s, ... verdubbelt elke keer opnieuw 5 pogingen mis gaan).
+alter table house_settings add column if not exists lock_failed_attempts int not null default 0;
+alter table house_settings add column if not exists lock_locked_until timestamptz;

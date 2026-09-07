@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { formatCurrency, formatDate } from "@/lib/format";
 import EditDialog from "@/components/ui/EditDialog";
+import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { deleteBuildCost } from "./actions";
 import { EditCostForm } from "./CostForms";
 
@@ -75,11 +76,7 @@ function CostCard({
         )}
       </p>
       <div className="mt-1 flex gap-3 border-t border-border pt-2">
-        <form action={deleteBuildCost.bind(null, row.id)}>
-          <button type="submit" className="text-xs text-muted hover:text-danger">
-            Verwijderen
-          </button>
-        </form>
+        <ConfirmDeleteButton action={deleteBuildCost.bind(null, row.id)} />
       </div>
     </div>
   );

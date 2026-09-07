@@ -13,6 +13,7 @@ export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
+  const [lockedForSeconds, setLockedForSeconds] = useState(0);
 
   useEffect(() => {
     if (!hasLockCode) return;
@@ -40,16 +41,29 @@ export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
     };
   }, [hasLockCode]);
 
+  // Telt de wachttijd na te veel foute pogingen af, zodat de knop vanzelf weer beschikbaar komt.
+  useEffect(() => {
+    if (lockedForSeconds <= 0) return;
+    const interval = setInterval(() => {
+      setLockedForSeconds((s) => Math.max(0, s - 1));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [lockedForSeconds]);
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     setVerifying(true);
     try {
-      const ok = await verifyLockCode(code);
-      if (ok) {
+      const result = await verifyLockCode(code);
+      if (result.ok) {
         lastActivityRef.current = Date.now();
         setLocked(false);
         setCode("");
+        setLockedForSeconds(0);
+      } else if (result.lockedForSeconds) {
+        setLockedForSeconds(result.lockedForSeconds);
+        setError(`Te veel foute pogingen. Probeer het over ${result.lockedForSeconds} seconden opnieuw.`);
       } else {
         setError("Onjuiste code.");
       }
@@ -85,17 +99,18 @@ export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
             type="password"
             inputMode="numeric"
             autoFocus
+            disabled={lockedForSeconds > 0}
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            className="rounded-lg border border-border bg-surface px-3 py-2 text-center text-sm focus:border-[var(--huis-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--huis-accent)]"
+            className="rounded-lg border border-border bg-surface px-3 py-2 text-center text-sm focus:border-[var(--huis-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--huis-accent)] disabled:opacity-60"
           />
           {error && <p className="text-xs text-danger">{error}</p>}
           <button
             type="submit"
-            disabled={verifying || !code}
+            disabled={verifying || !code || lockedForSeconds > 0}
             className="rounded-lg bg-gradient-to-b from-accent to-accent-dark px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:opacity-90 disabled:opacity-60"
           >
-            {verifying ? "Bezig…" : "Ontgrendelen"}
+            {lockedForSeconds > 0 ? `Wacht ${lockedForSeconds}s` : verifying ? "Bezig…" : "Ontgrendelen"}
           </button>
         </form>
       </div>

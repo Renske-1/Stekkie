@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { friendlyError } from "@/lib/errors";
 
 export async function addPhoto(formData: FormData) {
   const supabase = await createClient();
@@ -16,7 +17,7 @@ export async function addPhoto(formData: FormData) {
   const { error } = await supabase
     .from("photos")
     .insert(paths.map((storage_path) => ({ storage_path, caption, taken_on: takenOn, folder })));
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/fotos");
 }
@@ -33,7 +34,7 @@ export async function updatePhoto(id: string, formData: FormData) {
     })
     .eq("id", id);
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/fotos");
 }
@@ -42,7 +43,7 @@ export async function deletePhoto(id: string, storagePath: string) {
   const supabase = await createClient();
   await supabase.storage.from("bouwfotos").remove([storagePath]);
   const { error } = await supabase.from("photos").delete().eq("id", id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
   revalidatePath("/dashboard/fotos");
 }
 

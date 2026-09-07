@@ -5,6 +5,7 @@ import { formatCurrency, formatDate, monthLabel } from "@/lib/format";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
+import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { deleteIncome, updateIncome } from "./actions";
 
 type Income = {
@@ -81,11 +82,7 @@ export default function ExtraInkomstenList({ rows }: { rows: Income[] }) {
                       <td className="px-5 py-3 text-muted">{r.hours ? `${r.hours} uur` : ""}</td>
                       <td className="px-5 py-3 text-muted">{r.note}</td>
                       <td className="px-5 py-3 text-right whitespace-nowrap">
-                        <form action={deleteIncome.bind(null, r.id)} className="inline">
-                          <button type="submit" className="text-xs text-muted hover:text-danger">
-                            Verwijderen
-                          </button>
-                        </form>
+                        <ConfirmDeleteButton action={deleteIncome.bind(null, r.id)} />
                       </td>
                     </tr>
                   ))}

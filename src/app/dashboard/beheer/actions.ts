@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { friendlyError } from "@/lib/errors";
 
 export async function setPageHidden(key: string, hidden: boolean) {
   const supabase = await createClient();
@@ -26,7 +27,7 @@ export async function setPageHidden(key: string, hidden: boolean) {
     updated_at: new Date().toISOString(),
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard", "layout");
 }
@@ -52,7 +53,7 @@ export async function setOverviewPhoto(path: string) {
     updated_at: new Date().toISOString(),
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   if (oldPath && oldPath !== path) {
     await supabase.storage.from("overzicht").remove([oldPath]);
@@ -80,7 +81,7 @@ export async function removeOverviewPhoto() {
     updated_at: new Date().toISOString(),
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   if (existing?.overview_photo_path) {
     await supabase.storage.from("overzicht").remove([existing.overview_photo_path]);

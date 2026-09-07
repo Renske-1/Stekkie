@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { friendlyError } from "@/lib/errors";
 
 export async function updateMoveInDate(formData: FormData) {
   const supabase = await createClient();
@@ -16,7 +17,7 @@ export async function updateMoveInDate(formData: FormData) {
     .from("house_settings")
     .upsert({ user_id: user.id, move_in_date: value || null, updated_at: new Date().toISOString() });
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard");
 }

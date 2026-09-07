@@ -1,6 +1,7 @@
 "use client";
 
 import { createClient } from "./client";
+import { friendlyError } from "@/lib/errors";
 
 /**
  * Maakt een bestandsnaam veilig voor gebruik in een Supabase Storage-pad.
@@ -34,7 +35,7 @@ export async function uploadFile(bucket: string, folder: string, file: File) {
 
   const path = `${user.id}/${folder ? `${folder}/` : ""}${Date.now()}-${sanitizeFileName(file.name)}`;
   const { error } = await supabase.storage.from(bucket).upload(path, file);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   return path;
 }

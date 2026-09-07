@@ -8,6 +8,7 @@ import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import AddCard from "@/components/ui/AddCard";
 import EditDialog from "@/components/ui/EditDialog";
+import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { addBudgetSection, deleteBudgetItem, deleteBudgetSection, updateBudgetItem } from "./actions";
 import AddBudgetItemForm from "./AddBudgetItemForm";
 
@@ -155,12 +156,16 @@ export default function BudgetList({
                   <span className="block text-xs text-yellow-600">+ {formatCurrency(schattingTotal)} schatting</span>
                 )}
               </span>
-              <form action={deleteBudgetSection.bind(null, section.id)} className="shrink-0">
-                <button type="submit" className="text-xs text-muted hover:text-danger">
-                  Verwijderen
-                  {sectionItems.length > 0 ? ` (${sectionItems.length} posten)` : ""}
-                </button>
-              </form>
+              <ConfirmDeleteButton
+                action={deleteBudgetSection.bind(null, section.id)}
+                label={`Verwijderen${sectionItems.length > 0 ? ` (${sectionItems.length} posten)` : ""}`}
+                confirmText={
+                  sectionItems.length > 0
+                    ? `Verwijdert ook de ${sectionItems.length} posten hierin. Weet je het zeker?`
+                    : undefined
+                }
+                className="shrink-0 text-xs text-muted hover:text-danger"
+              />
             </div>
             {!isCollapsed && (sectionItems.length === 0 ? (
               <p className="border-t border-border px-5 py-4 text-sm text-muted">Nog geen posten.</p>
@@ -196,11 +201,7 @@ export default function BudgetList({
                           : `${formatCurrency(monthlyAmount(Number(item.amount), item.frequency))} / maand`}
                       </td>
                       <td className="px-5 py-2.5 text-right whitespace-nowrap">
-                        <form action={deleteBudgetItem.bind(null, item.id)} className="inline">
-                          <button type="submit" className="text-xs text-muted hover:text-danger">
-                            Verwijderen
-                          </button>
-                        </form>
+                        <ConfirmDeleteButton action={deleteBudgetItem.bind(null, item.id)} />
                       </td>
                     </tr>
                   ))}

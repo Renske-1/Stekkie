@@ -5,6 +5,7 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
+import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { deleteInspiration, updateInspiration } from "./actions";
 
 /** Voegt https:// toe als dat ontbreekt — anders plakken mensen vaak een link zonder schema. */
@@ -118,11 +119,7 @@ export default function InspiratieList({ rows }: { rows: Inspiration[] }) {
                     >
                       Bewerken
                     </button>
-                    <form action={deleteInspiration.bind(null, r.id, r.image_path)}>
-                      <button type="submit" className="text-xs text-muted hover:text-danger">
-                        Verwijderen
-                      </button>
-                    </form>
+                    <ConfirmDeleteButton action={deleteInspiration.bind(null, r.id, r.image_path)} />
                   </div>
                 </div>
               </div>

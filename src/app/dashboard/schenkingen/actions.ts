@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { friendlyError } from "@/lib/errors";
 
 export async function addGift(formData: FormData) {
   const supabase = await createClient();
@@ -13,7 +14,7 @@ export async function addGift(formData: FormData) {
     arranged_by: String(formData.get("arranged_by") ?? "") || null,
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/schenkingen");
 }
@@ -31,7 +32,7 @@ export async function updateGift(id: string, formData: FormData) {
     })
     .eq("id", id);
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/schenkingen");
 }
@@ -39,6 +40,6 @@ export async function updateGift(id: string, formData: FormData) {
 export async function deleteGift(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("gifts").delete().eq("id", id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
   revalidatePath("/dashboard/schenkingen");
 }

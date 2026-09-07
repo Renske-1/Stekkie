@@ -6,6 +6,7 @@ import { nextMaintenanceDue } from "@/lib/maintenance";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
+import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { deleteMaintenanceTask, markMaintenanceDoneToday, updateMaintenanceTask } from "./actions";
 
 type Task = {
@@ -85,11 +86,7 @@ export default function MaintenanceList({ tasks }: { tasks: Task[] }) {
                     Nu gedaan
                   </button>
                 </form>
-                <form action={deleteMaintenanceTask.bind(null, t.id)}>
-                  <button type="submit" className="text-xs text-muted hover:text-danger">
-                    Verwijderen
-                  </button>
-                </form>
+                <ConfirmDeleteButton action={deleteMaintenanceTask.bind(null, t.id)} />
               </div>
             </div>
           );

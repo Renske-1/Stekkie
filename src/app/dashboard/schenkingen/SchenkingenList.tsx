@@ -6,6 +6,7 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
+import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { deleteGift, updateGift } from "./actions";
 
 type Gift = {
@@ -87,11 +88,7 @@ export default function SchenkingenList({ rows }: { rows: Gift[] }) {
               </td>
               <td className="px-5 py-3 text-muted">{r.arranged_by}</td>
               <td className="px-5 py-3 text-right whitespace-nowrap">
-                <form action={deleteGift.bind(null, r.id)} className="inline">
-                  <button type="submit" className="text-xs text-muted hover:text-danger">
-                    Verwijderen
-                  </button>
-                </form>
+                <ConfirmDeleteButton action={deleteGift.bind(null, r.id)} />
               </td>
             </tr>
           ))}

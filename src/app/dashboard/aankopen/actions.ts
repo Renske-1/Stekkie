@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { friendlyError } from "@/lib/errors";
 
 export async function addPurchase(formData: FormData) {
   const supabase = await createClient();
@@ -17,7 +18,7 @@ export async function addPurchase(formData: FormData) {
     planning_task_id: String(formData.get("planning_task_id") ?? "") || null,
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/aankopen");
 }
@@ -41,7 +42,7 @@ export async function updatePurchase(id: string, formData: FormData) {
 
   const { error } = await supabase.from("purchases").update(update).eq("id", id);
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/aankopen");
 }
@@ -49,7 +50,7 @@ export async function updatePurchase(id: string, formData: FormData) {
 export async function deletePurchase(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("purchases").delete().eq("id", id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
   revalidatePath("/dashboard/aankopen");
 }
 

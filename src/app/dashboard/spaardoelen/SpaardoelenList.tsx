@@ -5,6 +5,7 @@ import { formatCurrency, monthYearShort } from "@/lib/format";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
+import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { deleteSavingsGoal, updateSavingsGoal } from "./actions";
 
 type ComputedRow = {
@@ -108,11 +109,7 @@ export default function SpaardoelenList({ rows }: { rows: ComputedRow[] }) {
                 )}
               </td>
               <td className="px-5 py-2.5 text-right whitespace-nowrap">
-                <form action={deleteSavingsGoal.bind(null, row.id)} className="inline">
-                  <button type="submit" className="text-xs text-muted hover:text-danger">
-                    Verwijderen
-                  </button>
-                </form>
+                <ConfirmDeleteButton action={deleteSavingsGoal.bind(null, row.id)} />
               </td>
             </tr>
           ))}

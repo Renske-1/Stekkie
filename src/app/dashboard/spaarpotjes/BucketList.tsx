@@ -6,6 +6,7 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
+import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { addEntry, deleteBucket, deleteEntry, updateBucket } from "./actions";
 
 type Entry = { id: string; amount: number; date: string; note: string | null };
@@ -90,11 +91,14 @@ export default function BucketList({ buckets }: { buckets: Bucket[] }) {
                   >
                     Bewerken
                   </button>
-                  <form action={deleteBucket.bind(null, b.id)}>
-                    <button type="submit" className="text-xs text-muted hover:text-danger">
-                      Verwijderen
-                    </button>
-                  </form>
+                  <ConfirmDeleteButton
+                    action={deleteBucket.bind(null, b.id)}
+                    confirmText={
+                      b.entries.length > 0
+                        ? `Verwijdert ook de ${b.entries.length} inleg/opname(s) hierin.`
+                        : undefined
+                    }
+                  />
                 </div>
               </div>
 
@@ -146,11 +150,12 @@ export default function BucketList({ buckets }: { buckets: Bucket[] }) {
                           {e.amount >= 0 ? "+" : ""}
                           {formatCurrency(e.amount)}
                         </span>
-                        <form action={deleteEntry.bind(null, e.id)}>
-                          <button type="submit" aria-label="Verwijderen" className="hover:text-danger">
-                            ×
-                          </button>
-                        </form>
+                        <ConfirmDeleteButton
+                          action={deleteEntry.bind(null, e.id)}
+                          label="×"
+                          ariaLabel="Verwijderen"
+                          className="hover:text-danger"
+                        />
                       </span>
                     </li>
                   ))}

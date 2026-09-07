@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { friendlyError } from "@/lib/errors";
 
 export async function addDocument(formData: FormData) {
   const supabase = await createClient();
@@ -11,7 +12,7 @@ export async function addDocument(formData: FormData) {
   if (!path || !name) throw new Error("Kies een bestand.");
 
   const { error } = await supabase.from("documents").insert({ storage_path: path, name });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/documenten");
 }
@@ -24,7 +25,7 @@ export async function updateDocument(id: string, formData: FormData) {
     .update({ name: String(formData.get("name")) })
     .eq("id", id);
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/documenten");
 }
@@ -33,7 +34,7 @@ export async function deleteDocument(id: string, storagePath: string) {
   const supabase = await createClient();
   await supabase.storage.from("documenten").remove([storagePath]);
   const { error } = await supabase.from("documents").delete().eq("id", id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
   revalidatePath("/dashboard/documenten");
 }
 

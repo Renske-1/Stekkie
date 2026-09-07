@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { friendlyError } from "@/lib/errors";
 
 export async function addIncome(formData: FormData) {
   const supabase = await createClient();
@@ -15,7 +16,7 @@ export async function addIncome(formData: FormData) {
     note: String(formData.get("note") ?? "").trim() || null,
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/extra-inkomsten");
 }
@@ -35,7 +36,7 @@ export async function updateIncome(id: string, formData: FormData) {
     })
     .eq("id", id);
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/extra-inkomsten");
 }
@@ -43,6 +44,6 @@ export async function updateIncome(id: string, formData: FormData) {
 export async function deleteIncome(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("extra_income").delete().eq("id", id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
   revalidatePath("/dashboard/extra-inkomsten");
 }

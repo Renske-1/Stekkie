@@ -5,6 +5,7 @@ import { formatDate } from "@/lib/format";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
+import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { deletePhoto, updatePhoto } from "./actions";
 
 function isPdf(path: string) {
@@ -106,11 +107,7 @@ export default function FotosList({ rows }: { rows: Photo[] }) {
                     >
                       Bewerken
                     </button>
-                    <form action={deletePhoto.bind(null, p.id, p.storage_path)}>
-                      <button type="submit" className="text-xs text-muted hover:text-danger">
-                        Verwijderen
-                      </button>
-                    </form>
+                    <ConfirmDeleteButton action={deletePhoto.bind(null, p.id, p.storage_path)} />
                   </div>
                 </div>
               </div>

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { friendlyError } from "@/lib/errors";
 
 export async function addBudgetItem(formData: FormData) {
   const supabase = await createClient();
@@ -14,7 +15,7 @@ export async function addBudgetItem(formData: FormData) {
     is_estimate: formData.has("is_estimate"),
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/budget");
 }
@@ -33,7 +34,7 @@ export async function updateBudgetItem(id: string, formData: FormData) {
     })
     .eq("id", id);
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/budget");
 }
@@ -41,7 +42,7 @@ export async function updateBudgetItem(id: string, formData: FormData) {
 export async function deleteBudgetItem(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("budget_items").delete().eq("id", id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
   revalidatePath("/dashboard/budget");
 }
 
@@ -57,7 +58,7 @@ export async function addBudgetSection(formData: FormData) {
     role: String(formData.get("role") ?? "normaal"),
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/budget");
 }
@@ -65,7 +66,7 @@ export async function addBudgetSection(formData: FormData) {
 export async function deleteBudgetSection(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("budget_sections").delete().eq("id", id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
   revalidatePath("/dashboard/budget");
 }
 
@@ -81,7 +82,7 @@ export async function updateHouseholdSplit(formData: FormData) {
     updated_at: new Date().toISOString(),
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/budget");
 }
@@ -96,7 +97,7 @@ export async function addSharedExpense(formData: FormData) {
     paid_by: String(formData.get("paid_by")),
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/budget");
 }
@@ -104,6 +105,6 @@ export async function addSharedExpense(formData: FormData) {
 export async function deleteSharedExpense(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("shared_expenses").delete().eq("id", id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyError(error));
   revalidatePath("/dashboard/budget");
 }
