@@ -4,12 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { verifyLockCode } from "@/app/dashboard/lockActions";
 
 const IDLE_LIMIT_MS = 10 * 60 * 1000;
-const CHECK_INTERVAL_MS = 10 * 1000;
-const ACTIVITY_EVENTS = ["mousemove", "keydown", "click", "scroll", "touchstart"] as const;
+const WARNING_BEFORE_MS = 30 * 1000;
+const CHECK_INTERVAL_MS = 5 * 1000;
+const ACTIVITY_EVENTS = ["mousemove", "keydown", "click", "scroll", "touchstart", "focusin"] as const;
 
 export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
   const lastActivityRef = useRef(0);
   const [locked, setLocked] = useState(false);
+  const [showWarning, setShowWarning] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
@@ -20,6 +22,7 @@ export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
 
     function markActive() {
       lastActivityRef.current = Date.now();
+      setShowWarning(false);
     }
     markActive();
 
@@ -28,8 +31,12 @@ export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
     }
 
     const interval = setInterval(() => {
-      if (Date.now() - lastActivityRef.current >= IDLE_LIMIT_MS) {
+      const idleFor = Date.now() - lastActivityRef.current;
+      if (idleFor >= IDLE_LIMIT_MS) {
         setLocked(true);
+        setShowWarning(false);
+      } else if (idleFor >= IDLE_LIMIT_MS - WARNING_BEFORE_MS) {
+        setShowWarning(true);
       }
     }, CHECK_INTERVAL_MS);
 
@@ -72,7 +79,16 @@ export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
     }
   }
 
-  if (!hasLockCode || !locked) return null;
+  if (!hasLockCode) return null;
+
+  if (!locked) {
+    if (!showWarning) return null;
+    return (
+      <div className="fixed bottom-4 right-4 z-[100] max-w-xs rounded-lg bg-[var(--color-fg)] px-4 py-3 text-sm text-[var(--color-bg)] shadow-xl">
+        Je wordt zo vergrendeld wegens inactiviteit. Beweeg je muis of typ iets om dat te voorkomen.
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--color-bg)]">

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { logout } from "@/app/actions/auth";
 import ThemeToggle from "@/components/ThemeToggle";
 import NotificationBell from "@/components/NotificationBell";
@@ -43,6 +43,32 @@ export default function Sidebar({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+
+  // Onthoudt per apparaat welke groepen zijn ingeklapt — 16 losse links in 1 zijbalk is veel.
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("sidebar-collapsed-groups");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (stored) setCollapsedGroups(new Set(JSON.parse(stored)));
+    } catch {
+      // Genegeerd: bijv. privénavigatie zonder toegang tot localStorage.
+    }
+  }, []);
+
+  function toggleGroup(label: string) {
+    setCollapsedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(label)) next.delete(label);
+      else next.add(label);
+      try {
+        localStorage.setItem("sidebar-collapsed-groups", JSON.stringify([...next]));
+      } catch {
+        // Genegeerd.
+      }
+      return next;
+    });
+  }
 
   const visibleGroups = NAV_GROUPS.map((group) => ({
     ...group,
@@ -130,31 +156,52 @@ export default function Sidebar({
               <NavIcon path={TOP_LINK.icon} color={TOP_LINK.color} active={pathname === TOP_LINK.href} />
               {TOP_LINK.label}
             </Link>
-            {visibleGroups.map((group) => (
-              <div key={group.label}>
-                <p className="px-2 pb-1 text-xs font-semibold tracking-wide text-gray-400 uppercase">
-                  {group.label}
-                </p>
-                <div className="flex flex-col gap-1">
-                  {group.links.map((link) => {
-                    const active = pathname === link.href;
-                    return (
-                      <Link
-                        key={link.href}
-                        href={link.href}
-                        onClick={() => setOpen(false)}
-                        className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition ${
-                          active ? "bg-white/10 text-white" : "text-gray-200 hover:bg-white/10"
-                        }`}
-                      >
-                        <NavIcon path={link.icon} color={link.color} active={active} />
-                        {link.label}
-                      </Link>
-                    );
-                  })}
+            {visibleGroups.map((group) => {
+              const hasActiveLink = group.links.some((link) => link.href === pathname);
+              const isCollapsed = collapsedGroups.has(group.label) && !hasActiveLink;
+              return (
+                <div key={group.label}>
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(group.label)}
+                    className="flex w-full items-center gap-1 px-2 pb-1 text-xs font-semibold tracking-wide text-gray-400 uppercase hover:text-gray-200"
+                  >
+                    <svg
+                      width="10"
+                      height="10"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3"
+                      className={`shrink-0 transition-transform ${isCollapsed ? "-rotate-90" : ""}`}
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
+                    </svg>
+                    {group.label}
+                  </button>
+                  {!isCollapsed && (
+                    <div className="flex flex-col gap-1">
+                      {group.links.map((link) => {
+                        const active = pathname === link.href;
+                        return (
+                          <Link
+                            key={link.href}
+                            href={link.href}
+                            onClick={() => setOpen(false)}
+                            className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition ${
+                              active ? "bg-white/10 text-white" : "text-gray-200 hover:bg-white/10"
+                            }`}
+                          >
+                            <NavIcon path={link.icon} color={link.color} active={active} />
+                            {link.label}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </nav>
         </div>
 

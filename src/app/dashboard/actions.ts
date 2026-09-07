@@ -22,6 +22,22 @@ export async function updateMoveInDate(formData: FormData) {
   revalidatePath("/dashboard");
 }
 
+export async function dismissWelcome() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Niet ingelogd.");
+
+  const { error } = await supabase
+    .from("house_settings")
+    .upsert({ user_id: user.id, welcome_dismissed: true, updated_at: new Date().toISOString() });
+
+  if (error) throw new Error(friendlyError(error));
+
+  revalidatePath("/dashboard");
+}
+
 export async function getOverviewPhotoUrl(path: string | null) {
   if (!path) return null;
   const supabase = await createClient();

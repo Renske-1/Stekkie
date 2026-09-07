@@ -8,6 +8,7 @@ import DonutChart from "@/components/charts/DonutChart";
 import LineChart from "@/components/charts/LineChart";
 import { getOverviewPhotoUrl, updateMoveInDate } from "./actions";
 import PageHeader from "@/components/PageHeader";
+import WelcomeBanner from "@/components/WelcomeBanner";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 
 export default async function OverzichtPage() {
@@ -18,7 +19,7 @@ export default async function OverzichtPage() {
     supabase.from("purchases").select("amount_now"),
     supabase.from("gifts").select("amount, status"),
     supabase.from("savings_goals").select("month, end_balance").order("month", { ascending: true }),
-    supabase.from("house_settings").select("move_in_date, overview_photo_path").maybeSingle(),
+    supabase.from("house_settings").select("move_in_date, overview_photo_path, welcome_dismissed").maybeSingle(),
     supabase.from("budget_items").select("section_id, amount, frequency, is_estimate"),
     supabase.from("budget_sections").select("*").order("created_at", { ascending: true }),
   ]);
@@ -107,6 +108,8 @@ export default async function OverzichtPage() {
           subtitle="Inkomen, uitgaven en sparen in één oogopslag."
         />
       )}
+
+      {!houseSettings.data?.welcome_dismissed && <WelcomeBanner />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <Card>

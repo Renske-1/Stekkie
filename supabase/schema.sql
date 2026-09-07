@@ -532,3 +532,7 @@ $$;
 -- proberen (oplopend: 30s, 60s, 120s, ... verdubbelt elke keer opnieuw 5 pogingen mis gaan).
 alter table house_settings add column if not exists lock_failed_attempts int not null default 0;
 alter table house_settings add column if not exists lock_locked_until timestamptz;
+
+-- 31. Welkomstbanner op Overzicht voor nieuwe gebruikers (kritiekpunt: geen "wat nu?"-moment
+-- na registratie). Blijft staan tot de gebruiker 'm zelf wegklikt.
+alter table house_settings add column if not exists welcome_dismissed boolean not null default false;
