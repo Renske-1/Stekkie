@@ -144,16 +144,16 @@ export default function KostenList({
     <>
       <div className="flex flex-col gap-8">
         <CostGroup
-          title="Gemaakte kosten"
-          hint="Al (deels) betaald."
-          rows={gemaakt}
+          title="Verwachte kosten"
+          hint="Nog niet betaald."
+          rows={verwacht}
           receiptUrls={receiptUrls}
           onEdit={setEditingId}
         />
         <CostGroup
-          title="Verwachte kosten"
-          hint="Nog niet betaald."
-          rows={verwacht}
+          title="Gemaakte kosten"
+          hint="Al (deels) betaald."
+          rows={gemaakt}
           receiptUrls={receiptUrls}
           onEdit={setEditingId}
         />

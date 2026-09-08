@@ -33,7 +33,7 @@ export default async function KostenPage() {
         icon={NAV_ICON_PATHS.kosten}
         color="gold"
         title="Kosten"
-        subtitle="Alle kosten rond de bouw en verbouwing van het huis, onderverdeeld in gemaakt en verwacht."
+        subtitle="Alle kosten rond de bouw en verbouwing van het huis, onderverdeeld in verwacht en gemaakt."
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
