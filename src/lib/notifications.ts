@@ -100,6 +100,13 @@ export async function computeRemindersForUser(supabase: SupabaseClient, userId: 
   return reminders;
 }
 
+/** Reminder-id's die deze gebruiker als "gezien" heeft gemarkeerd op de Meldingen-pagina. */
+export async function getSeenReminderIds(supabase: SupabaseClient, userId: string): Promise<Set<string>> {
+  const { data } = await supabase.from("seen_notifications").select("reminder_id").eq("user_id", userId);
+  return new Set((data ?? []).map((r) => r.reminder_id as string));
+}
+
+/** Voor het belletje: alleen nog-niet-geziene herinneringen. */
 export async function getReminders(): Promise<Reminder[]> {
   const supabase = await createClient();
   const {
@@ -107,5 +114,10 @@ export async function getReminders(): Promise<Reminder[]> {
   } = await supabase.auth.getUser();
   if (!user) return [];
 
-  return computeRemindersForUser(supabase, user.id);
+  const [reminders, seenIds] = await Promise.all([
+    computeRemindersForUser(supabase, user.id),
+    getSeenReminderIds(supabase, user.id),
+  ]);
+
+  return reminders.filter((r) => !seenIds.has(r.id));
 }

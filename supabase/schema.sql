@@ -607,3 +607,16 @@ create policy "eigen boodschappen" on shopping_items
 -- een array van link-keys in de gewenste volgorde; ontbrekende/nieuwe links vallen terug op de
 -- standaardvolgorde uit src/lib/navigation.ts.
 alter table house_settings add column if not exists nav_order jsonb;
+
+-- 38. Meldingen-pagina: herinneringen (dezelfde als in het belletje) kunnen als "gezien" worden
+-- gemarkeerd, zodat ze niet meer in het belletje verschijnen tot het weer een nieuwe gebeurtenis
+-- is (reminder-id's wisselen vanzelf bij een nieuwe datum/vervaldatum, zie src/lib/notifications.ts).
+create table if not exists seen_notifications (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  reminder_id text not null,
+  seen_at timestamptz not null default now(),
+  primary key (user_id, reminder_id)
+);
+alter table seen_notifications enable row level security;
+create policy "eigen geziene meldingen" on seen_notifications
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);

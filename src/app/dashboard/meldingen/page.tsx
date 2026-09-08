@@ -1,0 +1,29 @@
+import { createClient } from "@/lib/supabase/server";
+import { NAV_ICON_PATHS } from "@/lib/navigation";
+import PageHeader from "@/components/PageHeader";
+import { computeRemindersForUser, getSeenReminderIds } from "@/lib/notifications";
+import MeldingenList from "./MeldingenList";
+
+export default async function MeldingenPage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const [reminders, seenIds] = user
+    ? await Promise.all([computeRemindersForUser(supabase, user.id), getSeenReminderIds(supabase, user.id)])
+    : [[], new Set<string>()];
+
+  return (
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        icon={NAV_ICON_PATHS.meldingen}
+        color="gold"
+        title="Meldingen"
+        subtitle="Alle herinneringen op één plek — markeer ze als gezien zodra je ze niet meer in het belletje wilt zien."
+      />
+
+      <MeldingenList reminders={reminders} seenIds={[...seenIds]} />
+    </div>
+  );
+}

@@ -21,6 +21,7 @@ export const NAV_ICON_PATHS: Record<string, string> = {
   vakmensen: "M8 7a4 4 0 1 1 8 0 4 4 0 0 1-8 0zM3 21c0-4 4-6 9-6s9 2 9 6M16 4a4 4 0 0 1 0 8",
   boodschappen:
     "M3 4h2l2.4 12.4a2 2 0 0 0 2 1.6h7.2a2 2 0 0 0 2-1.6L21 8H6M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM17 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
+  meldingen: "M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0",
 };
 
 export type NavColor = "accent" | "success" | "teal" | "blue" | "gold" | "plum";
@@ -92,6 +93,14 @@ export const EXPORT_LINK: NavLink = {
   label: "Exporteren",
   icon: NAV_ICON_PATHS.exporteren,
   color: "accent",
+};
+
+export const MELDINGEN_LINK: NavLink = {
+  key: "meldingen",
+  href: "/dashboard/meldingen",
+  label: "Meldingen",
+  icon: NAV_ICON_PATHS.meldingen,
+  color: "gold",
 };
 
 /** Per groepslabel de volgorde (array van link-keys) zoals de gebruiker die zelf heeft ingesteld. */

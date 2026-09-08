@@ -132,6 +132,13 @@ export default function NotificationBell({ reminders }: { reminders: Reminder[] 
                 </Link>
               ))
             )}
+            <Link
+              href="/dashboard/meldingen"
+              onClick={() => setOpen(false)}
+              className="mt-1 block rounded-lg border-t border-border px-2 pt-2 pb-1 text-center text-xs text-muted hover:text-[var(--huis-accent)]"
+            >
+              Alle meldingen bekijken
+            </Link>
           </div>,
           document.body,
         )}

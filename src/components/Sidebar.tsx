@@ -12,6 +12,7 @@ import {
   NAV_COLOR_CLASSES,
   TOP_LINK,
   EXPORT_LINK,
+  MELDINGEN_LINK,
   computeEffectiveNavGroups,
   type NavColor,
   type NavOrder,
@@ -222,6 +223,21 @@ export default function Sidebar({
         </div>
 
         <div className="flex flex-col gap-1 px-3 pb-6">
+          <Link
+            href={MELDINGEN_LINK.href}
+            onClick={() => setOpen(false)}
+            className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition ${
+              pathname === MELDINGEN_LINK.href ? "bg-white/10 text-white" : "text-gray-200 hover:bg-white/10"
+            }`}
+          >
+            <NavIcon path={MELDINGEN_LINK.icon} color={MELDINGEN_LINK.color} active={pathname === MELDINGEN_LINK.href} />
+            <span className="flex-1">{MELDINGEN_LINK.label}</span>
+            {reminders.length > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--huis-accent)] px-1 text-[10px] font-semibold text-white">
+                {reminders.length}
+              </span>
+            )}
+          </Link>
           <Link
             href={EXPORT_LINK.href}
             onClick={() => setOpen(false)}
