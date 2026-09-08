@@ -18,6 +18,7 @@ export const NAV_ICON_PATHS: Record<string, string> = {
   onderhoud: "M14.5 3.5l6 6-2 2-6-6zM3 21l4-1 8.5-8.5-3-3L4 17z",
   tips: "M12 3l2.6 5.6 6.2.6-4.6 4.2 1.3 6.1L12 16.9 6.5 19.5l1.3-6.1L3.2 9.2l6.2-.6z",
   vuilnis: "M4 7h16M9 4h6v3M7 7l1 13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l1-13M10 11v6M14 11v6",
+  vakmensen: "M8 7a4 4 0 1 1 8 0 4 4 0 0 1-8 0zM3 21c0-4 4-6 9-6s9 2 9 6M16 4a4 4 0 0 1 0 8",
 };
 
 export type NavColor = "accent" | "success" | "teal" | "blue" | "gold" | "plum";
@@ -70,6 +71,7 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
       { key: "inspiratie", href: "/dashboard/inspiratie", label: "Inspiratie", icon: NAV_ICON_PATHS.inspiratie, color: "plum" },
       { key: "tijdlijn", href: "/dashboard/tijdlijn", label: "Tijdlijn", icon: NAV_ICON_PATHS.tijdlijn, color: "blue" },
       { key: "onderhoud", href: "/dashboard/onderhoud", label: "Onderhoud", icon: NAV_ICON_PATHS.onderhoud, color: "gold" },
+      { key: "vakmensen", href: "/dashboard/vakmensen", label: "Vakmensen", icon: NAV_ICON_PATHS.vakmensen, color: "plum" },
       { key: "vuilnis", href: "/dashboard/vuilnis", label: "Vuilnis", icon: NAV_ICON_PATHS.vuilnis, color: "success" },
       { key: "tips", href: "/dashboard/tips", label: "Tips", icon: NAV_ICON_PATHS.tips, color: "teal" },
     ],
