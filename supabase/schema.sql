@@ -588,3 +588,17 @@ create table if not exists contractors (
 alter table contractors enable row level security;
 create policy "eigen vakmensen" on contractors
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 36. Boodschappen voor de bouwmarkt/klus: een simpel af-te-vinken lijstje, los van de financiële
+-- Aankopen-pagina (die gaat over grotere, bijgehouden bouw-aankopen met bedragen/bonnetjes).
+create table if not exists shopping_items (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name text not null,
+  note text,
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table shopping_items enable row level security;
+create policy "eigen boodschappen" on shopping_items
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
