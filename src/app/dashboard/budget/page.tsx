@@ -52,6 +52,7 @@ export default async function BudgetPage() {
   const schattingInkomen = monthlyFor((item, s) => s?.type === "inkomsten" && item.is_estimate);
   const schattingSparen = monthlyFor((item, s) => s?.role === "sparen" && item.is_estimate);
   const schattingUitgaven = monthlyFor((item, s) => s?.type === "uitgaven" && s.role !== "sparen" && item.is_estimate);
+  const totaalSchatting = schattingInkomen + schattingSparen + schattingUitgaven;
 
   const aantalSchattingen = items.filter((item) => item.is_estimate).length;
 
@@ -64,51 +65,44 @@ export default async function BudgetPage() {
         subtitle="Je vaste, maandelijkse inkomsten en uitgaven — het basisplan, automatisch omgerekend naar een maandbedrag."
       />
 
+      {aantalSchattingen > 0 && (
+        <div className="rounded-xl bg-yellow-500/10 p-4 text-sm text-yellow-700">
+          <span className="font-medium">
+            {aantalSchattingen} van de {items.length} {aantalSchattingen === 1 ? "post is" : "posten zijn"} nog
+            een schatting
+          </span>
+          , samen ongeveer {formatCurrency(totaalSchatting)}/maand. Dat bedrag zit <em>niet</em> in de
+          cijfers hieronder — pas als je bij een post het vinkje &quot;Dit bedrag is nog een schatting&quot; uitzet,
+          telt hij automatisch mee. Posten die nog een schatting zijn, herken je verderop aan het gele label.
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <div className="rounded-xl bg-surface p-5 shadow-sm">
           <p className="text-sm text-muted">Inkomen / maand</p>
           <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">
             {formatCurrency(totaalInkomen)}
           </p>
-          {schattingInkomen > 0 && (
-            <p className="mt-1 text-xs text-yellow-600">+ {formatCurrency(schattingInkomen)} schatting</p>
-          )}
         </div>
         <div className="rounded-xl bg-surface p-5 shadow-sm">
           <p className="text-sm text-muted">Sparen / maand</p>
           <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">
             {formatCurrency(totaalSparen)}
           </p>
-          {schattingSparen > 0 && (
-            <p className="mt-1 text-xs text-yellow-600">+ {formatCurrency(schattingSparen)} schatting</p>
-          )}
         </div>
         <div className="rounded-xl bg-surface p-5 shadow-sm">
           <p className="text-sm text-muted">Uitgaven / maand</p>
           <p className="mt-1 text-xl font-semibold text-[var(--huis-accent)]">
             {formatCurrency(totaalUitgaven)}
           </p>
-          {schattingUitgaven > 0 && (
-            <p className="mt-1 text-xs text-yellow-600">+ {formatCurrency(schattingUitgaven)} schatting</p>
-          )}
         </div>
         <div className="rounded-xl bg-surface p-5 shadow-sm">
           <p className="text-sm text-muted">{saldo >= 0 ? "Overschot" : "Tekort"} / maand</p>
           <p className={`mt-1 text-xl font-semibold ${saldo >= 0 ? "text-[var(--huis-groen)]" : "text-danger"}`}>
             {formatCurrency(saldo)}
           </p>
-          <p className="mt-1 text-xs text-muted">Alleen definitieve posten.</p>
         </div>
       </div>
-
-      {aantalSchattingen > 0 && (
-        <div className="rounded-xl bg-yellow-500/10 p-4 text-sm text-yellow-700">
-          {aantalSchattingen} van de {items.length} {aantalSchattingen === 1 ? "post is" : "posten zijn"} nog
-          een schatting. Die tellen niet mee in de bedragen hierboven, maar staan er als aparte
-          &quot;+ schatting&quot;-regel bij. Zet het vinkje &quot;Dit bedrag is nog een schatting&quot; uit zodra je het
-          echte bedrag weet, dan telt de post automatisch mee.
-        </div>
-      )}
 
       <CollapsibleSection
         id="kostenverdeler"

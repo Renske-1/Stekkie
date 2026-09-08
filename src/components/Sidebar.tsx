@@ -78,7 +78,9 @@ export default function Sidebar({
   return (
     <>
       <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between bg-[var(--color-sidebar-bg)] px-4 py-3 text-white md:hidden">
-        <span className="text-lg font-semibold">Mijn huisje</span>
+        <Link href={TOP_LINK.href} className="text-lg font-semibold">
+          Mijn huisje
+        </Link>
         <div className="flex items-center gap-1">
           <NotificationBell reminders={reminders} />
           <button
@@ -109,7 +111,9 @@ export default function Sidebar({
       >
         <div>
           <div className="flex items-center justify-between px-5 py-6">
-            <span className="text-lg font-semibold">Mijn huisje</span>
+            <Link href={TOP_LINK.href} onClick={() => setOpen(false)} className="text-lg font-semibold">
+              Mijn huisje
+            </Link>
             <div className="flex items-center gap-1">
               <NotificationBell reminders={reminders} />
               <button

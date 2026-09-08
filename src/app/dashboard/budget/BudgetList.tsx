@@ -126,7 +126,7 @@ export default function BudgetList({
         const sectionItems = bySection.get(section.id) ?? [];
         const isCollapsed = collapsed.has(section.id);
         const definitiefTotal = sectionTotal(section.id, false);
-        const schattingTotal = sectionTotal(section.id, true);
+        const schattingCount = sectionItems.filter((item) => item.is_estimate).length;
         return (
           <div key={section.id} className="rounded-xl bg-surface shadow-sm">
             <div className="flex items-center justify-between gap-3 px-5 py-3">
@@ -147,14 +147,15 @@ export default function BudgetList({
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
                 </svg>
                 <h3 className="truncate text-sm font-medium text-foreground">
-                  {section.label} <span className="text-muted">({sectionItems.length})</span>
+                  {section.label}{" "}
+                  <span className="text-muted">
+                    ({sectionItems.length}
+                    {schattingCount > 0 && `, ${schattingCount} schatting`})
+                  </span>
                 </h3>
               </button>
-              <span className="shrink-0 text-right text-sm">
-                <span className="font-semibold text-foreground">{formatCurrency(definitiefTotal)} / maand</span>
-                {schattingTotal > 0 && (
-                  <span className="block text-xs text-yellow-600">+ {formatCurrency(schattingTotal)} schatting</span>
-                )}
+              <span className="shrink-0 text-right text-sm font-semibold text-foreground">
+                {formatCurrency(definitiefTotal)} / maand
               </span>
               <ConfirmDeleteButton
                 action={deleteBudgetSection.bind(null, section.id)}
