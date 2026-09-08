@@ -4,8 +4,7 @@ export const NAV_ICON_PATHS: Record<string, string> = {
   extraInkomsten: "M4 16l6-6 4 4 6-7M15 7h5v5",
   kosten: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
   schenkingen: "M4 9h16v11H4zM4 9h16v4H4zM12 9v11M7.5 9C6 6 9 5.5 12 9c3-3.5 6-3 4.5 0h-9z",
-  spaardoelen: "M5 21V4M5 5h13l-3 4 3 4H5",
-  spaarpotjes: "M9 3h6v3.5l2.5 2A5 5 0 0 1 19 12v7H5v-7a5 5 0 0 1 1.5-3.5L9 6.5zM10 13.5h4",
+  sparen: "M9 3h6v3.5l2.5 2A5 5 0 0 1 19 12v7H5v-7a5 5 0 0 1 1.5-3.5L9 6.5zM10 13.5h4",
   planning: "M4 5h16v15H4zM4 9h16M8 3v4M16 3v4",
   aankopen: "M6 8h12l-1 12H7zM9 8V6a3 3 0 0 1 6 0v2",
   fotos: "M3 4h18v16H3zM8.5 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3M3 16l5-5 4 4 3-3 6 6",
@@ -60,8 +59,7 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
       },
       { key: "kosten", href: "/dashboard/kosten", label: "Kosten", icon: NAV_ICON_PATHS.kosten, color: "gold" },
       { key: "schenkingen", href: "/dashboard/schenkingen", label: "Schenkingen", icon: NAV_ICON_PATHS.schenkingen, color: "teal" },
-      { key: "spaardoelen", href: "/dashboard/spaardoelen", label: "Spaardoelen", icon: NAV_ICON_PATHS.spaardoelen, color: "blue" },
-      { key: "spaarpotjes", href: "/dashboard/spaarpotjes", label: "Spaarpotjes", icon: NAV_ICON_PATHS.spaarpotjes, color: "success" },
+      { key: "sparen", href: "/dashboard/sparen", label: "Sparen", icon: NAV_ICON_PATHS.sparen, color: "success" },
     ],
   },
   {
@@ -121,10 +119,16 @@ export function computeEffectiveNavGroups(navOrder?: NavOrder): { label: string;
 
   return NAV_GROUPS.map((group) => {
     const stored = navOrder[group.label];
-    if (stored) {
-      const links = stored.map((key) => allLinksByKey.get(key)).filter((l): l is NavLink => Boolean(l));
-      return { label: group.label, links };
-    }
-    return { label: group.label, links: group.links.filter((l) => !claimedKeys.has(l.key)) };
+    const resolved = stored
+      ? stored.map((key) => allLinksByKey.get(key)).filter((l): l is NavLink => Boolean(l))
+      : [];
+    const resolvedKeys = new Set(resolved.map((l) => l.key));
+
+    // Pagina's die standaard bij deze groep horen maar nog niet in de opgeslagen volgorde staan
+    // (nieuw toegevoegd, of nergens anders meer geclaimd) — gewoon achteraan toevoegen i.p.v. te
+    // laten verdwijnen.
+    const missingDefaults = group.links.filter((l) => !resolvedKeys.has(l.key) && !claimedKeys.has(l.key));
+
+    return { label: group.label, links: [...resolved, ...missingDefaults] };
   });
 }

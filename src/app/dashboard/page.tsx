@@ -214,7 +214,7 @@ export default async function OverzichtPage() {
             {formatCurrency(beschikbaar)}
           </p>
           <p className="mt-1 text-xs text-muted">
-            <Link href="/dashboard/spaardoelen" className="underline hover:text-[var(--huis-accent)]">
+            <Link href="/dashboard/sparen" className="underline hover:text-[var(--huis-accent)]">
               Spaargeld
             </Link>{" "}
             +{" "}

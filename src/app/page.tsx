@@ -13,8 +13,7 @@ const FEATURE_GROEPEN = [
       "Extra inkomsten",
       "Kosten",
       "Schenkingen",
-      "Spaardoelen",
-      "Spaarpotjes",
+      "Sparen",
     ],
   },
   {
@@ -56,7 +55,7 @@ export default async function Home() {
             Houd overzicht tijdens de bouw of verbouwing van je huis
           </h1>
           <p className="mt-4 text-muted">
-            Budget, gemaakte kosten, aankopen per kamer, schenkingen, spaardoelen, planning met
+            Budget, gemaakte kosten, aankopen per kamer, schenkingen, sparen, planning met
             vakmensen, bouwfoto&apos;s en inspiratie &mdash; allemaal op één plek. Gratis, en alleen
             zichtbaar voor jou.
           </p>
