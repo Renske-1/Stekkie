@@ -7,7 +7,16 @@ import { logout } from "@/app/actions/auth";
 import ThemeToggle from "@/components/ThemeToggle";
 import NotificationBell from "@/components/NotificationBell";
 import type { Reminder } from "@/lib/notifications";
-import { NAV_GROUPS, NAV_ICON_PATHS, NAV_COLOR_CLASSES, TOP_LINK, EXPORT_LINK, type NavColor } from "@/lib/navigation";
+import {
+  NAV_GROUPS,
+  NAV_ICON_PATHS,
+  NAV_COLOR_CLASSES,
+  TOP_LINK,
+  EXPORT_LINK,
+  applyNavOrder,
+  type NavColor,
+  type NavOrder,
+} from "@/lib/navigation";
 
 function NavIcon({ path, color, active }: { path: string; color: NavColor; active: boolean }) {
   const classes = NAV_COLOR_CLASSES[color];
@@ -37,9 +46,11 @@ function NavIcon({ path, color, active }: { path: string; color: NavColor; activ
 export default function Sidebar({
   reminders = [],
   hiddenPages = [],
+  navOrder,
 }: {
   reminders?: Reminder[];
   hiddenPages?: string[];
+  navOrder?: NavOrder;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -72,7 +83,7 @@ export default function Sidebar({
 
   const visibleGroups = NAV_GROUPS.map((group) => ({
     ...group,
-    links: group.links.filter((link) => !hiddenPages.includes(link.key)),
+    links: applyNavOrder(group.links, navOrder?.[group.label]).filter((link) => !hiddenPages.includes(link.key)),
   })).filter((group) => group.links.length > 0);
 
   return (

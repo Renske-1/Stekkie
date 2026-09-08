@@ -46,6 +46,7 @@ export async function updateTaskStatus(id: string, status: string) {
   const { error } = await supabase.from("planning_tasks").update({ status }).eq("id", id);
   if (error) throw new Error(friendlyError(error));
   revalidatePath("/dashboard/planning");
+  revalidatePath("/dashboard", "layout");
 }
 
 export async function deleteTask(id: string) {

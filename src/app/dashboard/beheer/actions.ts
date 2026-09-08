@@ -32,6 +32,32 @@ export async function setPageHidden(key: string, hidden: boolean) {
   revalidatePath("/dashboard", "layout");
 }
 
+export async function updateNavOrder(groupLabel: string, order: string[]) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Niet ingelogd.");
+
+  const { data: existing } = await supabase
+    .from("house_settings")
+    .select("nav_order")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  const navOrder = { ...(existing?.nav_order ?? {}), [groupLabel]: order };
+
+  const { error } = await supabase.from("house_settings").upsert({
+    user_id: user.id,
+    nav_order: navOrder,
+    updated_at: new Date().toISOString(),
+  });
+
+  if (error) throw new Error(friendlyError(error));
+
+  revalidatePath("/dashboard", "layout");
+}
+
 export async function setOverviewPhoto(path: string) {
   const supabase = await createClient();
   const {

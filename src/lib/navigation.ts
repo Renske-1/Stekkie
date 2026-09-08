@@ -64,18 +64,23 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
     ],
   },
   {
-    label: "Huis",
+    label: "Bouw & verhuizen",
     links: [
       { key: "planning", href: "/dashboard/planning", label: "Planning", icon: NAV_ICON_PATHS.planning, color: "accent" },
       { key: "aankopen", href: "/dashboard/aankopen", label: "Aankopen", icon: NAV_ICON_PATHS.aankopen, color: "gold" },
-      { key: "fotos", href: "/dashboard/fotos", label: "Bouwfoto's", icon: NAV_ICON_PATHS.fotos, color: "plum" },
-      { key: "documenten", href: "/dashboard/documenten", label: "Documenten", icon: NAV_ICON_PATHS.documenten, color: "blue" },
       { key: "inspiratie", href: "/dashboard/inspiratie", label: "Inspiratie", icon: NAV_ICON_PATHS.inspiratie, color: "plum" },
+      { key: "fotos", href: "/dashboard/fotos", label: "Bouwfoto's", icon: NAV_ICON_PATHS.fotos, color: "plum" },
       { key: "tijdlijn", href: "/dashboard/tijdlijn", label: "Tijdlijn", icon: NAV_ICON_PATHS.tijdlijn, color: "blue" },
+    ],
+  },
+  {
+    label: "Huis",
+    links: [
       { key: "onderhoud", href: "/dashboard/onderhoud", label: "Onderhoud", icon: NAV_ICON_PATHS.onderhoud, color: "gold" },
       { key: "vakmensen", href: "/dashboard/vakmensen", label: "Vakmensen", icon: NAV_ICON_PATHS.vakmensen, color: "plum" },
       { key: "boodschappen", href: "/dashboard/boodschappen", label: "Boodschappen", icon: NAV_ICON_PATHS.boodschappen, color: "teal" },
       { key: "vuilnis", href: "/dashboard/vuilnis", label: "Vuilnis", icon: NAV_ICON_PATHS.vuilnis, color: "success" },
+      { key: "documenten", href: "/dashboard/documenten", label: "Documenten", icon: NAV_ICON_PATHS.documenten, color: "blue" },
       { key: "tips", href: "/dashboard/tips", label: "Tips", icon: NAV_ICON_PATHS.tips, color: "teal" },
     ],
   },
@@ -89,5 +94,17 @@ export const EXPORT_LINK: NavLink = {
   color: "accent",
 };
 
-/** Alle pagina's die een gebruiker mag verbergen via Beheer (Overzicht/Exporteren/Beheer zelf niet). */
-export const HIDABLE_LINKS: NavLink[] = NAV_GROUPS.flatMap((g) => g.links);
+export type NavOrder = Record<string, string[]>;
+
+/**
+ * Herschikt de links van een groep volgens een opgeslagen volgorde (array van keys). Keys die niet
+ * (meer) in de opgeslagen volgorde staan (bv. een nieuwe pagina) komen achteraan, in de standaard
+ * volgorde. Zonder opgeslagen volgorde blijft de standaard NAV_GROUPS-volgorde gewoon staan.
+ */
+export function applyNavOrder(links: NavLink[], order: string[] | undefined): NavLink[] {
+  if (!order || order.length === 0) return links;
+  const byKey = new Map(links.map((l) => [l.key, l]));
+  const ordered = order.map((key) => byKey.get(key)).filter((l): l is NavLink => Boolean(l));
+  const remaining = links.filter((l) => !order.includes(l.key));
+  return [...ordered, ...remaining];
+}

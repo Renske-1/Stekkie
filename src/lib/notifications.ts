@@ -4,7 +4,14 @@ import { currentWeekStart, daysBetween } from "./format";
 import { nextMaintenanceDue } from "./maintenance";
 import { fetchVuilnisOphaaldata } from "./vuilnis";
 
-export type Reminder = { id: string; message: string; href: string };
+export type Reminder = {
+  id: string;
+  message: string;
+  href: string;
+  /** Aanwezig als deze herinnering direct vanuit het belletje op "Gereed" gezet kan worden. */
+  kind?: "planning" | "onderhoud";
+  entityId?: string;
+};
 
 /**
  * Berekent de herinneringen voor één specifieke gebruiker. Filtert overal expliciet op user_id
@@ -42,6 +49,8 @@ export async function computeRemindersForUser(supabase: SupabaseClient, userId: 
           ? `Planning: ${t.name} start vandaag`
           : `Planning: ${t.name} start over ${dagen} ${dagen === 1 ? "dag" : "dagen"}`,
       href: "/dashboard/planning",
+      kind: "planning",
+      entityId: t.id as string,
     });
   }
 
@@ -65,6 +74,8 @@ export async function computeRemindersForUser(supabase: SupabaseClient, userId: 
           ? `Onderhoud: ${m.name} is aan de beurt`
           : `Onderhoud: ${m.name} is over ${dagen} ${dagen === 1 ? "dag" : "dagen"} aan de beurt`,
       href: "/dashboard/onderhoud",
+      kind: "onderhoud",
+      entityId: m.id as string,
     });
   }
 

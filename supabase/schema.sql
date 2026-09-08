@@ -602,3 +602,8 @@ create table if not exists shopping_items (
 alter table shopping_items enable row level security;
 create policy "eigen boodschappen" on shopping_items
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 37. Zelf de volgorde van de navigatie-links kunnen slepen via Beheer. Per groep (bv. "Huis")
+-- een array van link-keys in de gewenste volgorde; ontbrekende/nieuwe links vallen terug op de
+-- standaardvolgorde uit src/lib/navigation.ts.
+alter table house_settings add column if not exists nav_order jsonb;

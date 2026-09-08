@@ -45,6 +45,7 @@ export async function markMaintenanceDoneToday(id: string) {
     .eq("id", id);
   if (error) throw new Error(friendlyError(error));
   revalidatePath("/dashboard/onderhoud");
+  revalidatePath("/dashboard", "layout");
 }
 
 export async function deleteMaintenanceTask(id: string) {

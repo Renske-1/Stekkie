@@ -4,15 +4,40 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Reminder } from "@/lib/notifications";
+import { updateTaskStatus } from "@/app/dashboard/planning/actions";
+import { markMaintenanceDoneToday } from "@/app/dashboard/onderhoud/actions";
+import { useToast } from "@/components/ToastProvider";
 
 const DROPDOWN_WIDTH = 256;
 const MARGIN = 16;
 
 export default function NotificationBell({ reminders }: { reminders: Reminder[] }) {
+  const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+  const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+  const [markingId, setMarkingId] = useState<string | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const visibleReminders = reminders.filter((r) => !dismissed.has(r.id));
+
+  async function markDone(r: Reminder, e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!r.kind || !r.entityId) return;
+    setMarkingId(r.id);
+    try {
+      if (r.kind === "planning") await updateTaskStatus(r.entityId, "klaar");
+      else if (r.kind === "onderhoud") await markMaintenanceDoneToday(r.entityId);
+      setDismissed((prev) => new Set(prev).add(r.id));
+      showToast("Gemarkeerd als gereed.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Gereed melden mislukt.", "error");
+    } finally {
+      setMarkingId(null);
+    }
+  }
 
   function updatePosition() {
     const btn = buttonRef.current;
@@ -67,9 +92,9 @@ export default function NotificationBell({ reminders }: { reminders: Reminder[] 
           />
           <path strokeLinecap="round" d="M13.73 21a2 2 0 0 1-3.46 0" />
         </svg>
-        {reminders.length > 0 && (
+        {visibleReminders.length > 0 && (
           <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--huis-accent)] text-[10px] font-semibold text-white">
-            {reminders.length}
+            {visibleReminders.length}
           </span>
         )}
       </button>
@@ -83,17 +108,27 @@ export default function NotificationBell({ reminders }: { reminders: Reminder[] 
             style={{ top: `${position.top}px`, left: `${position.left}px`, width: `${DROPDOWN_WIDTH}px` }}
             className="fixed z-50 rounded-lg bg-surface p-2 text-foreground shadow-xl"
           >
-            {reminders.length === 0 ? (
+            {visibleReminders.length === 0 ? (
               <p className="px-2 py-3 text-sm text-muted">Geen herinneringen.</p>
             ) : (
-              reminders.map((r) => (
+              visibleReminders.map((r) => (
                 <Link
                   key={r.id}
                   href={r.href}
                   onClick={() => setOpen(false)}
-                  className="block rounded-lg px-2 py-2 text-sm hover:bg-black/5"
+                  className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-black/5"
                 >
-                  {r.message}
+                  <span className="min-w-0 flex-1">{r.message}</span>
+                  {r.kind && (
+                    <button
+                      type="button"
+                      onClick={(e) => markDone(r, e)}
+                      disabled={markingId === r.id}
+                      className="shrink-0 text-xs text-muted hover:text-[var(--huis-accent)] disabled:opacity-60"
+                    >
+                      {markingId === r.id ? "Bezig…" : "Gereed"}
+                    </button>
+                  )}
                 </Link>
               ))
             )}

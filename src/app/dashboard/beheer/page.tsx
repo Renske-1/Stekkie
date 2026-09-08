@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { HIDABLE_LINKS, NAV_ICON_PATHS } from "@/lib/navigation";
+import { NAV_GROUPS, NAV_ICON_PATHS, applyNavOrder } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
 import { getOverviewPhotoUrl } from "../actions";
 import BeheerForm from "./BeheerForm";
@@ -11,10 +11,14 @@ export default async function BeheerPage() {
   const supabase = await createClient();
   const { data: settings } = await supabase
     .from("house_settings")
-    .select("hidden_pages, overview_photo_path, lock_code_hash")
+    .select("hidden_pages, overview_photo_path, lock_code_hash, nav_order")
     .maybeSingle();
 
   const hiddenPages = settings?.hidden_pages ?? [];
+  const groups = NAV_GROUPS.map((group) => ({
+    label: group.label,
+    links: applyNavOrder(group.links, settings?.nav_order?.[group.label]),
+  }));
   const photoUrl = await getOverviewPhotoUrl(settings?.overview_photo_path ?? null);
 
   return (
@@ -32,7 +36,7 @@ export default async function BeheerPage() {
 
       <PushNotificationForm />
 
-      <BeheerForm links={HIDABLE_LINKS} hiddenPages={hiddenPages} />
+      <BeheerForm groups={groups} hiddenPages={hiddenPages} />
     </div>
   );
 }
