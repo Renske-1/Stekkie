@@ -3,6 +3,7 @@ import { formatCurrency } from "@/lib/format";
 import { monthlyAmount, type BudgetSectionRow } from "@/lib/budget";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
+import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import BudgetList from "./BudgetList";
 import CostSplitCard from "./CostSplitCard";
 import SharedLedger from "./SharedLedger";
@@ -109,9 +110,17 @@ export default async function BudgetPage() {
         </div>
       )}
 
-      <CostSplitCard totaalUitgaven={totaalUitgaven} split={split} />
-
-      <SharedLedger split={split} expenses={sharedExpenses} />
+      <CollapsibleSection
+        id="kostenverdeler"
+        title="Kostenverdeler"
+        subtitle="Alleen relevant als je de kosten met iemand anders deelt."
+        defaultCollapsed
+      >
+        <div className="flex flex-col gap-4">
+          <CostSplitCard totaalUitgaven={totaalUitgaven} split={split} />
+          <SharedLedger split={split} expenses={sharedExpenses} />
+        </div>
+      </CollapsibleSection>
 
       <BudgetList sections={sections} items={items} />
     </div>
