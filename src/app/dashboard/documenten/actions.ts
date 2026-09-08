@@ -38,6 +38,44 @@ export async function deleteDocument(id: string, storagePath: string) {
   revalidatePath("/dashboard/documenten");
 }
 
+/**
+ * Verplaatst een document naar Bouwfoto's: bestand overzetten naar de andere storage-bucket, een
+ * nieuwe rij in photos aanmaken, en de oude document-rij + het oude bestand opruimen.
+ */
+export async function moveDocumentToFotos(id: string, storagePath: string, name: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Niet ingelogd.");
+
+  const { data: file, error: downloadError } = await supabase.storage.from("documenten").download(storagePath);
+  if (downloadError || !file) throw new Error(friendlyError(downloadError ?? { message: "Bestand niet gevonden." }));
+
+  const filename = storagePath.split("/").pop() ?? "bestand";
+  const newPath = `${user.id}/${filename}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from("bouwfotos")
+    .upload(newPath, file, { contentType: file.type });
+  if (uploadError) throw new Error(friendlyError(uploadError));
+
+  const { error: insertError } = await supabase
+    .from("photos")
+    .insert({ storage_path: newPath, caption: name, taken_on: null, folder: null });
+  if (insertError) {
+    await supabase.storage.from("bouwfotos").remove([newPath]);
+    throw new Error(friendlyError(insertError));
+  }
+
+  const { error: deleteError } = await supabase.from("documents").delete().eq("id", id);
+  if (deleteError) throw new Error(friendlyError(deleteError));
+  await supabase.storage.from("documenten").remove([storagePath]);
+
+  revalidatePath("/dashboard/documenten");
+  revalidatePath("/dashboard/fotos");
+}
+
 export async function getDocumentUrl(path: string) {
   const supabase = await createClient();
   const { data } = await supabase.storage.from("documenten").createSignedUrl(path, 60 * 5);

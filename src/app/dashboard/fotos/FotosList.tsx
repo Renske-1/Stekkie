@@ -6,7 +6,8 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
-import { deletePhoto, updatePhoto } from "./actions";
+import { useToast } from "@/components/ToastProvider";
+import { deletePhoto, movePhotoToDocuments, updatePhoto } from "./actions";
 
 function isPdf(path: string) {
   return path.toLowerCase().endsWith(".pdf");
@@ -26,9 +27,23 @@ type Photo = {
 };
 
 export default function FotosList({ rows }: { rows: Photo[] }) {
+  const { showToast } = useToast();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [movingId, setMovingId] = useState<string | null>(null);
+
+  async function handleMoveToDocuments(p: Photo) {
+    setMovingId(p.id);
+    try {
+      await movePhotoToDocuments(p.id, p.storage_path, p.caption);
+      showToast("Verplaatst naar Documenten.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Verplaatsen mislukt.", "error");
+    } finally {
+      setMovingId(null);
+    }
+  }
 
   const editingRow = rows.find((r) => r.id === editingId) ?? null;
 
@@ -96,7 +111,7 @@ export default function FotosList({ rows }: { rows: Photo[] }) {
                 <div className="p-3">
                   {p.taken_on && <p className="text-xs text-muted">{formatDate(p.taken_on)}</p>}
                   {p.caption && <p className="text-sm text-foreground">{p.caption}</p>}
-                  <div className="mt-1 flex gap-3">
+                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
                     <button
                       type="button"
                       onClick={() => {
@@ -106,6 +121,14 @@ export default function FotosList({ rows }: { rows: Photo[] }) {
                       className="text-xs text-muted hover:text-[var(--huis-accent)]"
                     >
                       Bewerken
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleMoveToDocuments(p)}
+                      disabled={movingId === p.id}
+                      className="text-xs text-muted hover:text-[var(--huis-accent)] disabled:opacity-60"
+                    >
+                      {movingId === p.id ? "Bezig…" : "Naar Documenten"}
                     </button>
                     <ConfirmDeleteButton action={deletePhoto.bind(null, p.id, p.storage_path)} />
                   </div>

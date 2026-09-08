@@ -6,7 +6,8 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
-import { deleteDocument, updateDocument } from "./actions";
+import { useToast } from "@/components/ToastProvider";
+import { deleteDocument, moveDocumentToFotos, updateDocument } from "./actions";
 
 type DocumentRow = {
   id: string;
@@ -17,9 +18,23 @@ type DocumentRow = {
 };
 
 export default function DocumentenList({ rows }: { rows: DocumentRow[] }) {
+  const { showToast } = useToast();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [movingId, setMovingId] = useState<string | null>(null);
+
+  async function handleMoveToFotos(d: DocumentRow) {
+    setMovingId(d.id);
+    try {
+      await moveDocumentToFotos(d.id, d.storage_path, d.name);
+      showToast("Verplaatst naar Bouwfoto's.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Verplaatsen mislukt.", "error");
+    } finally {
+      setMovingId(null);
+    }
+  }
 
   const editingRow = rows.find((r) => r.id === editingId) ?? null;
 
@@ -80,6 +95,14 @@ export default function DocumentenList({ rows }: { rows: DocumentRow[] }) {
                   className="mr-3 text-xs text-muted hover:text-[var(--huis-accent)]"
                 >
                   Bewerken
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleMoveToFotos(d)}
+                  disabled={movingId === d.id}
+                  className="mr-3 text-xs text-muted hover:text-[var(--huis-accent)] disabled:opacity-60"
+                >
+                  {movingId === d.id ? "Bezig…" : "Naar Bouwfoto's"}
                 </button>
                 <ConfirmDeleteButton action={deleteDocument.bind(null, d.id, d.storage_path)} formClassName="inline-flex" />
               </td>
