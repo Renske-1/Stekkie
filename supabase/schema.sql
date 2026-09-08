@@ -627,3 +627,6 @@ create policy "eigen geziene meldingen" on seen_notifications
 -- zodat nav_order daar via diezelfde id naar kan blijven verwijzen).
 alter table house_settings add column if not exists nav_labels jsonb;
 alter table house_settings add column if not exists nav_groups jsonb;
+
+-- 40. Opmerkingen bij documenten, bv. "betaald op 9-9".
+alter table documents add column if not exists note text;

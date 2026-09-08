@@ -9,9 +9,10 @@ export async function addDocument(formData: FormData) {
 
   const path = String(formData.get("path") ?? "");
   const name = String(formData.get("name") ?? "");
+  const note = String(formData.get("note") ?? "").trim() || null;
   if (!path || !name) throw new Error("Kies een bestand.");
 
-  const { error } = await supabase.from("documents").insert({ storage_path: path, name });
+  const { error } = await supabase.from("documents").insert({ storage_path: path, name, note });
   if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/documenten");
@@ -22,7 +23,10 @@ export async function updateDocument(id: string, formData: FormData) {
 
   const { error } = await supabase
     .from("documents")
-    .update({ name: String(formData.get("name")) })
+    .update({
+      name: String(formData.get("name")),
+      note: String(formData.get("note") ?? "").trim() || null,
+    })
     .eq("id", id);
 
   if (error) throw new Error(friendlyError(error));

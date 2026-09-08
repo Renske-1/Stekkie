@@ -12,6 +12,7 @@ import { deleteDocument, moveDocumentToFotos, updateDocument } from "./actions";
 type DocumentRow = {
   id: string;
   name: string;
+  note: string | null;
   storage_path: string;
   created_at: string;
   url: string | null;
@@ -83,6 +84,7 @@ export default function DocumentenList({ rows }: { rows: DocumentRow[] }) {
                 >
                   {d.name}
                 </a>
+                {d.note && <p className="text-xs text-muted">{d.note}</p>}
               </td>
               <td className="px-5 py-3 text-muted">{formatDate(d.created_at)}</td>
               <td className="px-5 py-3 text-right whitespace-nowrap">
@@ -116,6 +118,7 @@ export default function DocumentenList({ rows }: { rows: DocumentRow[] }) {
         {editingRow && (
           <form onSubmit={(e) => handleEditSubmit(editingRow.id, e)} className="flex flex-col gap-4">
             <Input label="Naam" name="name" defaultValue={editingRow.name} required />
+            <Input label="Notitie (optioneel)" name="note" defaultValue={editingRow.note ?? ""} placeholder="Bv. betaald op 9-9" />
             {error && <p className="text-xs text-danger">{error}</p>}
             <Button type="submit" disabled={saving} className="w-fit">
               {saving ? "Bezig…" : "Opslaan"}
