@@ -541,3 +541,9 @@ alter table house_settings add column if not exists welcome_dismissed boolean no
 -- bouw/verbouwing. Het resterende bedrag wordt op de Kosten-pagina berekend als dit totaal
 -- min wat er al daadwerkelijk aan build_costs betaald is.
 alter table house_settings add column if not exists bouwdepot_totaal numeric;
+
+-- 33. Vuilnis-herinnering: adres (als BAG-id + leesbare omschrijving) bij de Afvalstoffendienst
+-- ('s-Hertogenbosch e.o.), zodat de eerstvolgende ophaaldata per afvalstroom live opgehaald
+-- kunnen worden op de nieuwe Vuilnis-pagina. Eenmalig ingesteld via postcode + huisnummer.
+alter table house_settings add column if not exists vuilnis_bagid text;
+alter table house_settings add column if not exists vuilnis_adres text;

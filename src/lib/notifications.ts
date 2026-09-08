@@ -1,6 +1,7 @@
 import { createClient } from "./supabase/server";
 import { currentWeekStart, daysBetween } from "./format";
 import { nextMaintenanceDue } from "./maintenance";
+import { fetchVuilnisOphaaldata } from "./vuilnis";
 
 export type Reminder = { id: string; message: string; href: string };
 
@@ -9,7 +10,7 @@ export async function getReminders(): Promise<Reminder[]> {
   const today = new Date().toISOString().slice(0, 10);
   const in7Days = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-  const [tasks, thisWeekIncome, anyIncome, maintenanceTasks] = await Promise.all([
+  const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings] = await Promise.all([
     supabase
       .from("planning_tasks")
       .select("id, name, start_date")
@@ -20,6 +21,7 @@ export async function getReminders(): Promise<Reminder[]> {
     supabase.from("extra_income").select("id").eq("week_start", currentWeekStart()).maybeSingle(),
     supabase.from("extra_income").select("id").limit(1).maybeSingle(),
     supabase.from("maintenance_tasks").select("id, name, frequency_months, last_done"),
+    supabase.from("house_settings").select("vuilnis_bagid").maybeSingle(),
   ]);
 
   const reminders: Reminder[] = [];
@@ -57,6 +59,24 @@ export async function getReminders(): Promise<Reminder[]> {
           : `Onderhoud: ${m.name} is over ${dagen} ${dagen === 1 ? "dag" : "dagen"} aan de beurt`,
       href: "/dashboard/onderhoud",
     });
+  }
+
+  // Externe koppeling (Afvalstoffendienst) mag de rest van het belletje niet breken als die faalt.
+  if (houseSettings.data?.vuilnis_bagid) {
+    try {
+      const ophalingen = await fetchVuilnisOphaaldata(houseSettings.data.vuilnis_bagid);
+      for (const o of ophalingen) {
+        const dagen = daysBetween(today, o.datum);
+        if (dagen < 0 || dagen > 1) continue;
+        reminders.push({
+          id: `vuilnis-${o.afvalstroomId}-${o.datum}`,
+          message: dagen === 0 ? `Vuilnis: ${o.label} moet vandaag aan de straat` : `Vuilnis: ${o.label} moet morgen aan de straat`,
+          href: "/dashboard/vuilnis",
+        });
+      }
+    } catch {
+      // Genegeerd: geen herinnering als de externe afvalkalender niet bereikbaar is.
+    }
   }
 
   return reminders;
