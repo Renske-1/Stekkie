@@ -11,11 +11,15 @@ export default async function BeheerPage() {
   const supabase = await createClient();
   const { data: settings } = await supabase
     .from("house_settings")
-    .select("hidden_pages, overview_photo_path, lock_code_hash, nav_order")
+    .select("hidden_pages, overview_photo_path, lock_code_hash, nav_order, nav_groups, nav_labels")
     .maybeSingle();
 
   const hiddenPages = settings?.hidden_pages ?? [];
-  const groups = computeEffectiveNavGroups(settings?.nav_order ?? undefined);
+  const groups = computeEffectiveNavGroups({
+    groups: settings?.nav_groups ?? undefined,
+    order: settings?.nav_order ?? undefined,
+    labels: settings?.nav_labels ?? undefined,
+  });
   const photoUrl = await getOverviewPhotoUrl(settings?.overview_photo_path ?? null);
 
   return (

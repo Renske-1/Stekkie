@@ -15,7 +15,7 @@ import {
   MELDINGEN_LINK,
   computeEffectiveNavGroups,
   type NavColor,
-  type NavOrder,
+  type NavConfig,
 } from "@/lib/navigation";
 
 function NavIcon({ path, color, active }: { path: string; color: NavColor; active: boolean }) {
@@ -46,11 +46,11 @@ function NavIcon({ path, color, active }: { path: string; color: NavColor; activ
 export default function Sidebar({
   reminders = [],
   hiddenPages = [],
-  navOrder,
+  navConfig,
 }: {
   reminders?: Reminder[];
   hiddenPages?: string[];
-  navOrder?: NavOrder;
+  navConfig?: NavConfig;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -67,11 +67,11 @@ export default function Sidebar({
     }
   }, []);
 
-  function toggleGroup(label: string) {
+  function toggleGroup(groupId: string) {
     setCollapsedGroups((prev) => {
       const next = new Set(prev);
-      if (next.has(label)) next.delete(label);
-      else next.add(label);
+      if (next.has(groupId)) next.delete(groupId);
+      else next.add(groupId);
       try {
         localStorage.setItem("sidebar-collapsed-groups", JSON.stringify([...next]));
       } catch {
@@ -81,7 +81,7 @@ export default function Sidebar({
     });
   }
 
-  const visibleGroups = computeEffectiveNavGroups(navOrder)
+  const visibleGroups = computeEffectiveNavGroups(navConfig)
     .map((group) => ({
       ...group,
       links: group.links.filter((link) => !hiddenPages.includes(link.key)),
@@ -175,12 +175,12 @@ export default function Sidebar({
             </Link>
             {visibleGroups.map((group) => {
               const hasActiveLink = group.links.some((link) => link.href === pathname);
-              const isCollapsed = collapsedGroups.has(group.label) && !hasActiveLink;
+              const isCollapsed = collapsedGroups.has(group.id) && !hasActiveLink;
               return (
-                <div key={group.label}>
+                <div key={group.id}>
                   <button
                     type="button"
-                    onClick={() => toggleGroup(group.label)}
+                    onClick={() => toggleGroup(group.id)}
                     className="flex w-full items-center gap-1 px-2 pb-1 text-xs font-semibold tracking-wide text-gray-400 uppercase hover:text-gray-200"
                   >
                     <svg

@@ -9,15 +9,23 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const supabase = await createClient();
   const [reminders, { data: settings }] = await Promise.all([
     getReminders(),
-    supabase.from("house_settings").select("hidden_pages, lock_code_hash, nav_order").maybeSingle(),
+    supabase
+      .from("house_settings")
+      .select("hidden_pages, lock_code_hash, nav_order, nav_groups, nav_labels")
+      .maybeSingle(),
   ]);
 
   const hiddenPages = settings?.hidden_pages ?? [];
+  const navConfig = {
+    groups: settings?.nav_groups ?? undefined,
+    order: settings?.nav_order ?? undefined,
+    labels: settings?.nav_labels ?? undefined,
+  };
 
   return (
     <ToastProvider>
       <div className="flex min-h-screen">
-        <Sidebar reminders={reminders} hiddenPages={hiddenPages} navOrder={settings?.nav_order ?? undefined} />
+        <Sidebar reminders={reminders} hiddenPages={hiddenPages} navConfig={navConfig} />
         <main className="flex-1 overflow-x-hidden bg-[var(--background)] px-6 pb-6 pt-20 sm:px-10 sm:pb-10 md:pt-10">
           {children}
         </main>

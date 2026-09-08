@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { NavLink } from "@/lib/navigation";
-import { setPageHidden, updateNavOrder } from "./actions";
+import { DEFAULT_LINK_LABELS, type NavGroupDef, type NavLabels, type NavLink } from "@/lib/navigation";
+import { setPageHidden, updateNavGroups, updateNavLabels, updateNavOrder } from "./actions";
 
-type Group = { label: string; links: NavLink[] };
+type Group = { id: string; label: string; links: NavLink[] };
 
 const EMPTY_KEY_PREFIX = "__empty__:";
 
@@ -27,11 +27,43 @@ function DragHandle({ onPointerDown }: { onPointerDown: (e: React.PointerEvent) 
   );
 }
 
+function InlineTextEdit({
+  value,
+  onSave,
+  className,
+  placeholder,
+}: {
+  value: string;
+  onSave: (value: string) => void;
+  className: string;
+  placeholder?: string;
+}) {
+  const [text, setText] = useState(value);
+
+  return (
+    <input
+      value={text}
+      placeholder={placeholder}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={() => {
+        const trimmed = text.trim();
+        if (trimmed && trimmed !== value) onSave(trimmed);
+        else if (!trimmed) setText(value);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+      }}
+      className={className}
+    />
+  );
+}
+
 export default function BeheerForm({ groups: initialGroups, hiddenPages }: { groups: Group[]; hiddenPages: string[] }) {
   const [groups, setGroups] = useState<Group[]>(initialGroups);
   const [hidden, setHidden] = useState<Set<string>>(new Set(hiddenPages));
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [dragKey, setDragKey] = useState<string | null>(null);
+  const [dragGroupId, setDragGroupId] = useState<string | null>(null);
 
   const groupsRef = useRef(groups);
   useEffect(() => {
@@ -42,6 +74,25 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
   // van de ene hoofdgroep (bv. Huis) naar de andere (bv. Bouw & verhuizen). Lege groepen krijgen
   // een placeholder-rij met een speciale key, zodat je er ook nog iets naartoe kunt slepen.
   const rowRefs = useRef<Map<string, HTMLLIElement>>(new Map());
+  const groupRowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+
+  function persistGroups(next: Group[]) {
+    const defs: NavGroupDef[] = next.map((g) => ({ id: g.id, label: g.label }));
+    updateNavGroups(defs).catch(() => {
+      // Bij een fout blijft de wijziging lokaal zichtbaar; een paginaherlaad herstelt de laatst
+      // opgeslagen versie. Niet kritiek genoeg voor een aparte foutmelding hier.
+    });
+  }
+
+  function currentLabelOverrides(source: Group[]): NavLabels {
+    const labels: NavLabels = {};
+    for (const g of source) {
+      for (const l of g.links) {
+        if (l.label !== DEFAULT_LINK_LABELS[l.key]) labels[l.key] = l.label;
+      }
+    }
+    return labels;
+  }
 
   async function toggle(key: string) {
     const willHide = !hidden.has(key);
@@ -64,6 +115,33 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
     } finally {
       setSavingKey(null);
     }
+  }
+
+  function renameLink(key: string, newLabel: string) {
+    const next = groups.map((g) => ({
+      ...g,
+      links: g.links.map((l) => (l.key === key ? { ...l, label: newLabel } : l)),
+    }));
+    setGroups(next);
+    updateNavLabels(currentLabelOverrides(next)).catch(() => {});
+  }
+
+  function renameGroup(id: string, newLabel: string) {
+    const next = groups.map((g) => (g.id === id ? { ...g, label: newLabel } : g));
+    setGroups(next);
+    persistGroups(next);
+  }
+
+  function addGroup() {
+    const next = [...groups, { id: crypto.randomUUID(), label: "Nieuwe groep", links: [] }];
+    setGroups(next);
+    persistGroups(next);
+  }
+
+  function deleteGroup(id: string) {
+    const next = groups.filter((g) => g.id !== id);
+    setGroups(next);
+    persistGroups(next);
   }
 
   function handlePointerDown(key: string, e: React.PointerEvent) {
@@ -99,8 +177,8 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
     let toGroupIndex: number;
     let insertIndex: number;
     if (closestKey.startsWith(EMPTY_KEY_PREFIX)) {
-      const label = closestKey.slice(EMPTY_KEY_PREFIX.length);
-      toGroupIndex = next.findIndex((g) => g.label === label);
+      const id = closestKey.slice(EMPTY_KEY_PREFIX.length);
+      toGroupIndex = next.findIndex((g) => g.id === id);
       insertIndex = 0;
     } else {
       toGroupIndex = next.findIndex((g) => g.links.some((l) => l.key === closestKey));
@@ -115,21 +193,84 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
   function handlePointerUp() {
     if (!dragKey) return;
     setDragKey(null);
-    const navOrder = Object.fromEntries(groupsRef.current.map((g) => [g.label, g.links.map((l) => l.key)]));
+    const navOrder = Object.fromEntries(groupsRef.current.map((g) => [g.id, g.links.map((l) => l.key)]));
     updateNavOrder(navOrder).catch(() => {
-      // Bij een fout blijft de nieuwe indeling lokaal zichtbaar; een paginaherlaad herstelt de
-      // laatst opgeslagen indeling. Niet kritiek genoeg voor een aparte foutmelding hier.
+      // Zelfde afweging als hierboven: lokaal blijft het zichtbaar, een herlaad herstelt anders.
     });
+  }
+
+  function handleGroupPointerDown(id: string, e: React.PointerEvent) {
+    e.preventDefault();
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    setDragGroupId(id);
+  }
+
+  function handleGroupPointerMove(e: React.PointerEvent) {
+    if (!dragGroupId) return;
+
+    let closestId: string | null = null;
+    let closestDist = Infinity;
+    for (const [id, el] of groupRowRefs.current) {
+      if (id === dragGroupId) continue;
+      const rect = el.getBoundingClientRect();
+      const mid = rect.top + rect.height / 2;
+      const dist = Math.abs(e.clientY - mid);
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestId = id;
+      }
+    }
+    if (!closestId) return;
+
+    const current = groupsRef.current;
+    const fromIndex = current.findIndex((g) => g.id === dragGroupId);
+    const toIndex = current.findIndex((g) => g.id === closestId);
+    if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) return;
+
+    const next = [...current];
+    const [moved] = next.splice(fromIndex, 1);
+    next.splice(toIndex, 0, moved);
+    setGroups(next);
+  }
+
+  function handleGroupPointerUp() {
+    if (!dragGroupId) return;
+    setDragGroupId(null);
+    persistGroups(groupsRef.current);
   }
 
   return (
     <div className="flex flex-col gap-4">
       {groups.map((group) => (
-        <div key={group.label} className="rounded-xl bg-surface shadow-sm">
-          <h3 className="px-5 pt-3 text-xs font-semibold tracking-wide text-muted uppercase">{group.label}</h3>
-          <p className="px-5 pb-1 text-xs text-muted">
-            Sleep aan de stippen om te herschikken — ook naar een andere groep.
-          </p>
+        <div
+          key={group.id}
+          ref={(el) => {
+            if (el) groupRowRefs.current.set(group.id, el);
+            else groupRowRefs.current.delete(group.id);
+          }}
+          onPointerMove={handleGroupPointerMove}
+          onPointerUp={handleGroupPointerUp}
+          onPointerCancel={handleGroupPointerUp}
+          className={`rounded-xl bg-surface shadow-sm ${dragGroupId === group.id ? "bg-black/5" : ""}`}
+        >
+          <div className="flex items-center gap-2 px-5 pt-3">
+            <DragHandle onPointerDown={(e) => handleGroupPointerDown(group.id, e)} />
+            <InlineTextEdit
+              value={group.label}
+              onSave={(v) => renameGroup(group.id, v)}
+              className="min-w-0 flex-1 bg-transparent text-xs font-semibold tracking-wide text-muted uppercase focus:text-foreground focus:outline-none"
+            />
+            {group.links.length === 0 && (
+              <button
+                type="button"
+                onClick={() => deleteGroup(group.id)}
+                className="shrink-0 text-xs text-muted hover:text-danger"
+              >
+                Verwijderen
+              </button>
+            )}
+          </div>
+          <p className="px-5 pt-1 pb-1 pl-11 text-xs text-muted">Sleep aan de stippen om te herschikken.</p>
           <ul className="divide-y divide-border">
             {group.links.map((link) => {
               const isHidden = hidden.has(link.key);
@@ -146,7 +287,12 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
                   className={`flex items-center gap-3 px-5 py-3 ${dragKey === link.key ? "bg-black/5" : ""}`}
                 >
                   <DragHandle onPointerDown={(e) => handlePointerDown(link.key, e)} />
-                  <span className="flex-1 text-sm text-foreground">{link.label}</span>
+                  <InlineTextEdit
+                    value={link.label}
+                    onSave={(v) => renameLink(link.key, v)}
+                    placeholder={DEFAULT_LINK_LABELS[link.key]}
+                    className="min-w-0 flex-1 bg-transparent text-sm text-foreground focus:outline-none focus:underline"
+                  />
                   <button
                     type="button"
                     role="switch"
@@ -169,7 +315,7 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
             {group.links.length === 0 && (
               <li
                 ref={(el) => {
-                  const key = `${EMPTY_KEY_PREFIX}${group.label}`;
+                  const key = `${EMPTY_KEY_PREFIX}${group.id}`;
                   if (el) rowRefs.current.set(key, el);
                   else rowRefs.current.delete(key);
                 }}
@@ -184,6 +330,14 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
           </ul>
         </div>
       ))}
+
+      <button
+        type="button"
+        onClick={addGroup}
+        className="w-fit rounded-lg px-3 py-2 text-sm text-muted hover:bg-black/5 hover:text-foreground"
+      >
+        + Nieuwe groep
+      </button>
     </div>
   );
 }

@@ -620,3 +620,10 @@ create table if not exists seen_notifications (
 alter table seen_notifications enable row level security;
 create policy "eigen geziene meldingen" on seen_notifications
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 39. Navigatie verder aanpasbaar via Beheer: eigen namen voor pagina's (nav_labels, key -> tekst)
+-- en zelf hoofdgroepen kunnen aanmaken/hernoemen/herschikken (nav_groups, geordende lijst van
+-- {id, label} — id blijft vast zodra een groep bestaat, ook als de gebruiker 'm later hernoemt,
+-- zodat nav_order daar via diezelfde id naar kan blijven verwijzen).
+alter table house_settings add column if not exists nav_labels jsonb;
+alter table house_settings add column if not exists nav_groups jsonb;

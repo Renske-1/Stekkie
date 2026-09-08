@@ -101,34 +101,71 @@ export const MELDINGEN_LINK: NavLink = {
   color: "gold",
 };
 
-/** Per groepslabel de volgorde (array van link-keys) zoals de gebruiker die zelf heeft ingesteld. */
+/** Per groeps-id de volgorde (array van link-keys) zoals de gebruiker die zelf heeft ingesteld. */
 export type NavOrder = Record<string, string[]>;
 
+/** Een hoofdgroep in de zijbalk: `id` blijft vast (ook na hernoemen), `label` is de zichtbare naam. */
+export type NavGroupDef = { id: string; label: string };
+
+/** Per link-key een eigen naam i.p.v. de standaardlabel uit NAV_GROUPS. */
+export type NavLabels = Record<string, string>;
+
+export type NavConfig = {
+  groups?: NavGroupDef[];
+  order?: NavOrder;
+  labels?: NavLabels;
+};
+
+/** Standaard-groepenlijst — id === label zolang de gebruiker een groep nog niet heeft hernoemd. */
+export const DEFAULT_NAV_GROUP_DEFS: NavGroupDef[] = NAV_GROUPS.map((g) => ({ id: g.label, label: g.label }));
+
+/** Standaardnaam per link-key, om te bepalen of een eigen naam nog afwijkt (en om op te resetten). */
+export const DEFAULT_LINK_LABELS: NavLabels = Object.fromEntries(
+  NAV_GROUPS.flatMap((g) => g.links).map((l) => [l.key, l.label]),
+);
+
 /**
- * Berekent de daadwerkelijke groepsindeling + volgorde, rekening houdend met een eventueel
- * opgeslagen `nav_order`. Een key kan zo van de ene naar de andere groep versleept zijn — de groep
- * waarin een `nav_order`-array een key noemt, wint altijd van de standaard NAV_GROUPS-indeling.
- * Keys die nergens expliciet genoemd worden (nieuwe pagina, of de gebruiker heeft nooit gesleept)
- * vallen terug op hun standaardgroep, in de standaardvolgorde.
+ * Berekent de daadwerkelijke groepsindeling (namen, volgorde, samenstelling) en link-namen,
+ * rekening houdend met wat de gebruiker via Beheer heeft aangepast:
+ * - `config.groups`: welke hoofdgroepen er zijn, hun naam en hun onderlinge volgorde. Zonder eigen
+ *   aanpassing vallen we terug op de standaard drie groepen (Financieel/Bouw & verhuizen/Huis).
+ * - `config.order`: per groeps-id welke links erin zitten en in welke volgorde (een link kan zo
+ *   van de ene naar de andere groep versleept zijn — ook naar een zelf aangemaakte groep).
+ * - `config.labels`: per link-key een eigen naam i.p.v. de standaardnaam.
+ * Links die nergens expliciet genoemd worden (nieuwe pagina, of nooit aangepast) vallen terug op
+ * hun oorspronkelijke standaardgroep — die blijft daarvoor bestaan via de vaste `id`, ook als de
+ * gebruiker die groep intussen heeft hernoemd.
  */
-export function computeEffectiveNavGroups(navOrder?: NavOrder): { label: string; links: NavLink[] }[] {
-  if (!navOrder || Object.keys(navOrder).length === 0) return NAV_GROUPS;
+export function computeEffectiveNavGroups(
+  config?: NavConfig,
+): { id: string; label: string; links: NavLink[] }[] {
+  const groupDefs = config?.groups && config.groups.length > 0 ? config.groups : DEFAULT_NAV_GROUP_DEFS;
+  const order = config?.order ?? {};
+  const labels = config?.labels ?? {};
 
-  const allLinksByKey = new Map(NAV_GROUPS.flatMap((g) => g.links).map((l) => [l.key, l]));
-  const claimedKeys = new Set(Object.values(navOrder).flat());
+  const allLinks = NAV_GROUPS.flatMap((g) => g.links);
+  const allLinksByKey = new Map(allLinks.map((l) => [l.key, l]));
+  const claimedKeys = new Set(Object.values(order).flat());
+  const defaultGroupIdForKey = new Map(NAV_GROUPS.flatMap((g) => g.links.map((l) => [l.key, g.label] as const)));
 
-  return NAV_GROUPS.map((group) => {
-    const stored = navOrder[group.label];
-    const resolved = stored
-      ? stored.map((key) => allLinksByKey.get(key)).filter((l): l is NavLink => Boolean(l))
-      : [];
+  function withLabel(link: NavLink): NavLink {
+    const custom = labels[link.key];
+    return custom ? { ...link, label: custom } : link;
+  }
+
+  return groupDefs.map((groupDef) => {
+    const stored = order[groupDef.id];
+    const resolved = (stored ?? []).map((key) => allLinksByKey.get(key)).filter((l): l is NavLink => Boolean(l));
     const resolvedKeys = new Set(resolved.map((l) => l.key));
 
     // Pagina's die standaard bij deze groep horen maar nog niet in de opgeslagen volgorde staan
     // (nieuw toegevoegd, of nergens anders meer geclaimd) — gewoon achteraan toevoegen i.p.v. te
-    // laten verdwijnen.
-    const missingDefaults = group.links.filter((l) => !resolvedKeys.has(l.key) && !claimedKeys.has(l.key));
+    // laten verdwijnen. Geldt alleen voor de standaardgroepen; zelf aangemaakte groepen krijgen
+    // nooit ongevraagd standaardlinks.
+    const missingDefaults = allLinks.filter(
+      (l) => defaultGroupIdForKey.get(l.key) === groupDef.id && !resolvedKeys.has(l.key) && !claimedKeys.has(l.key),
+    );
 
-    return { label: group.label, links: [...resolved, ...missingDefaults] };
+    return { id: groupDef.id, label: groupDef.label, links: [...resolved, ...missingDefaults].map(withLabel) };
   });
 }

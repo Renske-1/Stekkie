@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
-import type { NavOrder } from "@/lib/navigation";
+import type { NavGroupDef, NavLabels, NavOrder } from "@/lib/navigation";
 
 export async function setPageHidden(key: string, hidden: boolean) {
   const supabase = await createClient();
@@ -48,6 +48,44 @@ export async function updateNavOrder(navOrder: NavOrder) {
   const { error } = await supabase.from("house_settings").upsert({
     user_id: user.id,
     nav_order: navOrder,
+    updated_at: new Date().toISOString(),
+  });
+
+  if (error) throw new Error(friendlyError(error));
+
+  revalidatePath("/dashboard", "layout");
+}
+
+/** Vervangt de volledige groepenlijst (namen + volgorde) in één keer — zelfde reden als updateNavOrder. */
+export async function updateNavGroups(groups: NavGroupDef[]) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Niet ingelogd.");
+
+  const { error } = await supabase.from("house_settings").upsert({
+    user_id: user.id,
+    nav_groups: groups,
+    updated_at: new Date().toISOString(),
+  });
+
+  if (error) throw new Error(friendlyError(error));
+
+  revalidatePath("/dashboard", "layout");
+}
+
+/** Vervangt de volledige set eigen paginanamen in één keer. */
+export async function updateNavLabels(labels: NavLabels) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Niet ingelogd.");
+
+  const { error } = await supabase.from("house_settings").upsert({
+    user_id: user.id,
+    nav_labels: labels,
     updated_at: new Date().toISOString(),
   });
 
