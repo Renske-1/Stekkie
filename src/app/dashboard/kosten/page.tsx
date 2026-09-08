@@ -5,13 +5,14 @@ import PageHeader from "@/components/PageHeader";
 import { getReceiptUrl } from "./actions";
 import { AddCostForm } from "./CostForms";
 import KostenList from "./KostenList";
+import BouwdepotCard from "./BouwdepotCard";
 
 export default async function KostenPage() {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("build_costs")
-    .select("*")
-    .order("date", { ascending: false });
+  const [{ data }, { data: settings }] = await Promise.all([
+    supabase.from("build_costs").select("*").order("date", { ascending: false }),
+    supabase.from("house_settings").select("bouwdepot_totaal").maybeSingle(),
+  ]);
 
   const rows = data ?? [];
   const totaal = rows.reduce((sum, r) => sum + Number(r.amount), 0);
@@ -64,6 +65,8 @@ export default async function KostenPage() {
           />
         </div>
       </div>
+
+      <BouwdepotCard bouwdepotTotaal={settings?.bouwdepot_totaal ?? null} betaald={betaald} />
 
       <AddCostForm />
 

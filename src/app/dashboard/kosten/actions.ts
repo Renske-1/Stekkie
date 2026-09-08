@@ -55,3 +55,22 @@ export async function getReceiptUrl(path: string) {
   const { data } = await supabase.storage.from("documenten").createSignedUrl(path, 60 * 5);
   return data?.signedUrl ?? null;
 }
+
+export async function updateBouwdepot(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Niet ingelogd.");
+
+  const raw = String(formData.get("bouwdepot_totaal") ?? "");
+  const value = raw === "" ? null : Number(raw);
+
+  const { error } = await supabase
+    .from("house_settings")
+    .upsert({ user_id: user.id, bouwdepot_totaal: value, updated_at: new Date().toISOString() });
+
+  if (error) throw new Error(friendlyError(error));
+
+  revalidatePath("/dashboard/kosten");
+}

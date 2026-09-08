@@ -536,3 +536,8 @@ alter table house_settings add column if not exists lock_locked_until timestampt
 -- 31. Welkomstbanner op Overzicht voor nieuwe gebruikers (kritiekpunt: geen "wat nu?"-moment
 -- na registratie). Blijft staan tot de gebruiker 'm zelf wegklikt.
 alter table house_settings add column if not exists welcome_dismissed boolean not null default false;
+
+-- 32. Bouwdepot: het totale bedrag dat gereserveerd is bij de hypotheekverstrekker voor de
+-- bouw/verbouwing. Het resterende bedrag wordt op de Kosten-pagina berekend als dit totaal
+-- min wat er al daadwerkelijk aan build_costs betaald is.
+alter table house_settings add column if not exists bouwdepot_totaal numeric;
