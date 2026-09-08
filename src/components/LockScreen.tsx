@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { verifyLockCode } from "@/app/dashboard/lockActions";
 
 const IDLE_LIMIT_MS = 10 * 60 * 1000;
@@ -24,7 +24,6 @@ const KEYPAD: { digit: string; letters?: string }[] = [
 
 export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
   const lastActivityRef = useRef(0);
-  const hiddenInputRef = useRef<HTMLInputElement>(null);
   const [locked, setLocked] = useState(false);
   const [showWarning, setShowWarning] = useState(false);
   const [code, setCode] = useState("");
@@ -73,11 +72,12 @@ export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
     return () => clearInterval(interval);
   }, [lockedForSeconds]);
 
+  const codeRef = useRef(code);
   useEffect(() => {
-    if (locked) hiddenInputRef.current?.focus();
-  }, [locked]);
+    codeRef.current = code;
+  }, [code]);
 
-  async function submit(value: string) {
+  const submit = useCallback(async (value: string) => {
     if (value.length < MIN_CODE_LENGTH || verifying || lockedForSeconds > 0) return;
     setError(null);
     setVerifying(true);
@@ -102,18 +102,38 @@ export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
     } finally {
       setVerifying(false);
     }
-  }
+  }, [verifying, lockedForSeconds]);
+
+  // Fysiek toetsenbord (desktop) blijft werken naast het getekende toetsenblok — zonder hiervoor
+  // een echt <input>-veld te gebruiken, want dat roept op een telefoon het systeem-toetsenbord op
+  // (precies het "dubbele toetsenbord"-probleem dat we willen vermijden).
+  useEffect(() => {
+    if (!locked) return;
+
+    function onKeyDown(e: KeyboardEvent) {
+      if (lockedForSeconds > 0 || verifying) return;
+      if (/^[0-9]$/.test(e.key)) {
+        setError(null);
+        setCode((c) => c + e.key);
+      } else if (e.key === "Backspace") {
+        setCode((c) => c.slice(0, -1));
+      } else if (e.key === "Enter") {
+        submit(codeRef.current);
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [locked, lockedForSeconds, verifying, submit]);
 
   function appendDigit(digit: string) {
     if (lockedForSeconds > 0 || verifying) return;
     setError(null);
     setCode((c) => c + digit);
-    hiddenInputRef.current?.focus();
   }
 
   function backspace() {
     setCode((c) => c.slice(0, -1));
-    hiddenInputRef.current?.focus();
   }
 
   if (!hasLockCode) return null;
@@ -141,24 +161,6 @@ export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
         }
         .lockscreen-shake { animation: lockscreen-shake 0.4s; }
       `}</style>
-
-      <input
-        ref={hiddenInputRef}
-        type="password"
-        inputMode="numeric"
-        autoFocus
-        value={code}
-        disabled={lockedForSeconds > 0 || verifying}
-        onChange={(e) => {
-          setError(null);
-          setCode(e.target.value.replace(/\D/g, ""));
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") submit(code);
-        }}
-        className="absolute h-px w-px opacity-0"
-        aria-label="Toegangscode"
-      />
 
       <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-4 opacity-80" aria-hidden="true">
         <rect x="4" y="10" width="16" height="10" rx="2" />
