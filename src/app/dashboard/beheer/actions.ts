@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
+import type { NavOrder } from "@/lib/navigation";
 
 export async function setPageHidden(key: string, hidden: boolean) {
   const supabase = await createClient();
@@ -32,20 +33,17 @@ export async function setPageHidden(key: string, hidden: boolean) {
   revalidatePath("/dashboard", "layout");
 }
 
-export async function updateNavOrder(groupLabel: string, order: string[]) {
+/**
+ * Vervangt de volledige navigatie-indeling in één keer (alle groepen tegelijk) — nodig omdat een
+ * enkele sleepactie een link van de ene naar de andere groep kan verplaatsen, wat dus twee groepen
+ * tegelijk raakt.
+ */
+export async function updateNavOrder(navOrder: NavOrder) {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Niet ingelogd.");
-
-  const { data: existing } = await supabase
-    .from("house_settings")
-    .select("nav_order")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  const navOrder = { ...(existing?.nav_order ?? {}), [groupLabel]: order };
 
   const { error } = await supabase.from("house_settings").upsert({
     user_id: user.id,

@@ -8,12 +8,11 @@ import ThemeToggle from "@/components/ThemeToggle";
 import NotificationBell from "@/components/NotificationBell";
 import type { Reminder } from "@/lib/notifications";
 import {
-  NAV_GROUPS,
   NAV_ICON_PATHS,
   NAV_COLOR_CLASSES,
   TOP_LINK,
   EXPORT_LINK,
-  applyNavOrder,
+  computeEffectiveNavGroups,
   type NavColor,
   type NavOrder,
 } from "@/lib/navigation";
@@ -81,10 +80,12 @@ export default function Sidebar({
     });
   }
 
-  const visibleGroups = NAV_GROUPS.map((group) => ({
-    ...group,
-    links: applyNavOrder(group.links, navOrder?.[group.label]).filter((link) => !hiddenPages.includes(link.key)),
-  })).filter((group) => group.links.length > 0);
+  const visibleGroups = computeEffectiveNavGroups(navOrder)
+    .map((group) => ({
+      ...group,
+      links: group.links.filter((link) => !hiddenPages.includes(link.key)),
+    }))
+    .filter((group) => group.links.length > 0);
 
   return (
     <>

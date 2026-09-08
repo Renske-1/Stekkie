@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { NAV_GROUPS, NAV_ICON_PATHS, applyNavOrder } from "@/lib/navigation";
+import { NAV_ICON_PATHS, computeEffectiveNavGroups } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
 import { getOverviewPhotoUrl } from "../actions";
 import BeheerForm from "./BeheerForm";
@@ -15,10 +15,7 @@ export default async function BeheerPage() {
     .maybeSingle();
 
   const hiddenPages = settings?.hidden_pages ?? [];
-  const groups = NAV_GROUPS.map((group) => ({
-    label: group.label,
-    links: applyNavOrder(group.links, settings?.nav_order?.[group.label]),
-  }));
+  const groups = computeEffectiveNavGroups(settings?.nav_order ?? undefined);
   const photoUrl = await getOverviewPhotoUrl(settings?.overview_photo_path ?? null);
 
   return (

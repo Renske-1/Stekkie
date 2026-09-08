@@ -94,17 +94,28 @@ export const EXPORT_LINK: NavLink = {
   color: "accent",
 };
 
+/** Per groepslabel de volgorde (array van link-keys) zoals de gebruiker die zelf heeft ingesteld. */
 export type NavOrder = Record<string, string[]>;
 
 /**
- * Herschikt de links van een groep volgens een opgeslagen volgorde (array van keys). Keys die niet
- * (meer) in de opgeslagen volgorde staan (bv. een nieuwe pagina) komen achteraan, in de standaard
- * volgorde. Zonder opgeslagen volgorde blijft de standaard NAV_GROUPS-volgorde gewoon staan.
+ * Berekent de daadwerkelijke groepsindeling + volgorde, rekening houdend met een eventueel
+ * opgeslagen `nav_order`. Een key kan zo van de ene naar de andere groep versleept zijn — de groep
+ * waarin een `nav_order`-array een key noemt, wint altijd van de standaard NAV_GROUPS-indeling.
+ * Keys die nergens expliciet genoemd worden (nieuwe pagina, of de gebruiker heeft nooit gesleept)
+ * vallen terug op hun standaardgroep, in de standaardvolgorde.
  */
-export function applyNavOrder(links: NavLink[], order: string[] | undefined): NavLink[] {
-  if (!order || order.length === 0) return links;
-  const byKey = new Map(links.map((l) => [l.key, l]));
-  const ordered = order.map((key) => byKey.get(key)).filter((l): l is NavLink => Boolean(l));
-  const remaining = links.filter((l) => !order.includes(l.key));
-  return [...ordered, ...remaining];
+export function computeEffectiveNavGroups(navOrder?: NavOrder): { label: string; links: NavLink[] }[] {
+  if (!navOrder || Object.keys(navOrder).length === 0) return NAV_GROUPS;
+
+  const allLinksByKey = new Map(NAV_GROUPS.flatMap((g) => g.links).map((l) => [l.key, l]));
+  const claimedKeys = new Set(Object.values(navOrder).flat());
+
+  return NAV_GROUPS.map((group) => {
+    const stored = navOrder[group.label];
+    if (stored) {
+      const links = stored.map((key) => allLinksByKey.get(key)).filter((l): l is NavLink => Boolean(l));
+      return { label: group.label, links };
+    }
+    return { label: group.label, links: group.links.filter((l) => !claimedKeys.has(l.key)) };
+  });
 }

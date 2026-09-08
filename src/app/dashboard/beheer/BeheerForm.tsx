@@ -6,6 +6,8 @@ import { setPageHidden, updateNavOrder } from "./actions";
 
 type Group = { label: string; links: NavLink[] };
 
+const EMPTY_KEY_PREFIX = "__empty__:";
+
 function DragHandle({ onPointerDown }: { onPointerDown: (e: React.PointerEvent) => void }) {
   return (
     <span
@@ -25,115 +27,21 @@ function DragHandle({ onPointerDown }: { onPointerDown: (e: React.PointerEvent) 
   );
 }
 
-function GroupSection({
-  group,
-  hidden,
-  savingKey,
-  onToggle,
-  onReorder,
-}: {
-  group: Group;
-  hidden: Set<string>;
-  savingKey: string | null;
-  onToggle: (key: string) => void;
-  onReorder: (groupLabel: string, links: NavLink[]) => void;
-}) {
-  const [dragKey, setDragKey] = useState<string | null>(null);
-  const rowRefs = useRef<Map<string, HTMLLIElement>>(new Map());
-  const linksRef = useRef(group.links);
-  useEffect(() => {
-    linksRef.current = group.links;
-  }, [group.links]);
-
-  function handlePointerDown(key: string, e: React.PointerEvent) {
-    e.preventDefault();
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-    setDragKey(key);
-  }
-
-  function handlePointerMove(e: React.PointerEvent) {
-    if (!dragKey) return;
-    const pointerY = e.clientY;
-    let closestKey: string | null = null;
-    let closestDist = Infinity;
-    for (const [key, el] of rowRefs.current) {
-      const rect = el.getBoundingClientRect();
-      const mid = rect.top + rect.height / 2;
-      const dist = Math.abs(pointerY - mid);
-      if (dist < closestDist) {
-        closestDist = dist;
-        closestKey = key;
-      }
-    }
-    if (!closestKey || closestKey === dragKey) return;
-
-    const current = linksRef.current;
-    const fromIndex = current.findIndex((l) => l.key === dragKey);
-    const toIndex = current.findIndex((l) => l.key === closestKey);
-    if (fromIndex === -1 || toIndex === -1) return;
-
-    const next = [...current];
-    const [moved] = next.splice(fromIndex, 1);
-    next.splice(toIndex, 0, moved);
-    onReorder(group.label, next);
-  }
-
-  function handlePointerUp() {
-    setDragKey(null);
-  }
-
-  return (
-    <div className="rounded-xl bg-surface shadow-sm">
-      <h3 className="px-5 pt-3 text-xs font-semibold tracking-wide text-muted uppercase">{group.label}</h3>
-      <p className="px-5 pb-1 text-xs text-muted">Sleep aan de stippen om de volgorde in de zijbalk aan te passen.</p>
-      <ul className="divide-y divide-border">
-        {group.links.map((link) => {
-          const isHidden = hidden.has(link.key);
-          return (
-            <li
-              key={link.key}
-              ref={(el) => {
-                if (el) rowRefs.current.set(link.key, el);
-                else rowRefs.current.delete(link.key);
-              }}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerCancel={handlePointerUp}
-              className={`flex items-center gap-3 px-5 py-3 ${dragKey === link.key ? "bg-black/5" : ""}`}
-            >
-              <DragHandle onPointerDown={(e) => handlePointerDown(link.key, e)} />
-              <span className="flex-1 text-sm text-foreground">{link.label}</span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={!isHidden}
-                onClick={() => onToggle(link.key)}
-                disabled={savingKey === link.key}
-                className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 ${
-                  isHidden ? "bg-black/15" : "bg-[var(--huis-accent)]"
-                }`}
-              >
-                <span
-                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-                    isHidden ? "translate-x-0.5" : "translate-x-5"
-                  }`}
-                />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
-export default function BeheerForm({ groups, hiddenPages }: { groups: Group[]; hiddenPages: string[] }) {
-  const [groupLinks, setGroupLinks] = useState<Record<string, NavLink[]>>(
-    Object.fromEntries(groups.map((g) => [g.label, g.links])),
-  );
+export default function BeheerForm({ groups: initialGroups, hiddenPages }: { groups: Group[]; hiddenPages: string[] }) {
+  const [groups, setGroups] = useState<Group[]>(initialGroups);
   const [hidden, setHidden] = useState<Set<string>>(new Set(hiddenPages));
   const [savingKey, setSavingKey] = useState<string | null>(null);
-  const saveTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const [dragKey, setDragKey] = useState<string | null>(null);
+
+  const groupsRef = useRef(groups);
+  useEffect(() => {
+    groupsRef.current = groups;
+  }, [groups]);
+
+  // Eén rijenregister over álle groepen heen (i.p.v. per groep) — nodig om ook te kunnen slepen
+  // van de ene hoofdgroep (bv. Huis) naar de andere (bv. Bouw & verhuizen). Lege groepen krijgen
+  // een placeholder-rij met een speciale key, zodat je er ook nog iets naartoe kunt slepen.
+  const rowRefs = useRef<Map<string, HTMLLIElement>>(new Map());
 
   async function toggle(key: string) {
     const willHide = !hidden.has(key);
@@ -158,34 +66,123 @@ export default function BeheerForm({ groups, hiddenPages }: { groups: Group[]; h
     }
   }
 
-  function reorder(groupLabel: string, links: NavLink[]) {
-    setGroupLinks((prev) => ({ ...prev, [groupLabel]: links }));
+  function handlePointerDown(key: string, e: React.PointerEvent) {
+    e.preventDefault();
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    setDragKey(key);
+  }
 
-    // Tijdens het slepen komen hier veel tussentijdse volgordes voorbij — pas opslaan na een korte
-    // stilte, niet bij elke aanraakbeweging.
-    clearTimeout(saveTimers.current[groupLabel]);
-    saveTimers.current[groupLabel] = setTimeout(() => {
-      updateNavOrder(
-        groupLabel,
-        links.map((l) => l.key),
-      ).catch(() => {
-        // Bij een fout blijft de nieuwe volgorde lokaal zichtbaar; een paginaherlaad herstelt de
-        // laatst opgeslagen volgorde. Niet kritiek genoeg voor een aparte foutmelding hier.
-      });
-    }, 400);
+  function handlePointerMove(e: React.PointerEvent) {
+    if (!dragKey) return;
+
+    let closestKey: string | null = null;
+    let closestDist = Infinity;
+    for (const [key, el] of rowRefs.current) {
+      if (key === dragKey) continue;
+      const rect = el.getBoundingClientRect();
+      const mid = rect.top + rect.height / 2;
+      const dist = Math.abs(e.clientY - mid);
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestKey = key;
+      }
+    }
+    if (!closestKey) return;
+
+    const current = groupsRef.current;
+    const fromGroupIndex = current.findIndex((g) => g.links.some((l) => l.key === dragKey));
+    if (fromGroupIndex === -1) return;
+    const draggedLink = current[fromGroupIndex].links.find((l) => l.key === dragKey)!;
+
+    const next = current.map((g) => ({ ...g, links: g.links.filter((l) => l.key !== dragKey) }));
+
+    let toGroupIndex: number;
+    let insertIndex: number;
+    if (closestKey.startsWith(EMPTY_KEY_PREFIX)) {
+      const label = closestKey.slice(EMPTY_KEY_PREFIX.length);
+      toGroupIndex = next.findIndex((g) => g.label === label);
+      insertIndex = 0;
+    } else {
+      toGroupIndex = next.findIndex((g) => g.links.some((l) => l.key === closestKey));
+      insertIndex = toGroupIndex === -1 ? -1 : next[toGroupIndex].links.findIndex((l) => l.key === closestKey);
+    }
+    if (toGroupIndex === -1) return;
+
+    next[toGroupIndex].links.splice(insertIndex, 0, draggedLink);
+    setGroups(next);
+  }
+
+  function handlePointerUp() {
+    if (!dragKey) return;
+    setDragKey(null);
+    const navOrder = Object.fromEntries(groupsRef.current.map((g) => [g.label, g.links.map((l) => l.key)]));
+    updateNavOrder(navOrder).catch(() => {
+      // Bij een fout blijft de nieuwe indeling lokaal zichtbaar; een paginaherlaad herstelt de
+      // laatst opgeslagen indeling. Niet kritiek genoeg voor een aparte foutmelding hier.
+    });
   }
 
   return (
     <div className="flex flex-col gap-4">
       {groups.map((group) => (
-        <GroupSection
-          key={group.label}
-          group={{ label: group.label, links: groupLinks[group.label] ?? group.links }}
-          hidden={hidden}
-          savingKey={savingKey}
-          onToggle={toggle}
-          onReorder={reorder}
-        />
+        <div key={group.label} className="rounded-xl bg-surface shadow-sm">
+          <h3 className="px-5 pt-3 text-xs font-semibold tracking-wide text-muted uppercase">{group.label}</h3>
+          <p className="px-5 pb-1 text-xs text-muted">
+            Sleep aan de stippen om te herschikken — ook naar een andere groep.
+          </p>
+          <ul className="divide-y divide-border">
+            {group.links.map((link) => {
+              const isHidden = hidden.has(link.key);
+              return (
+                <li
+                  key={link.key}
+                  ref={(el) => {
+                    if (el) rowRefs.current.set(link.key, el);
+                    else rowRefs.current.delete(link.key);
+                  }}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerCancel={handlePointerUp}
+                  className={`flex items-center gap-3 px-5 py-3 ${dragKey === link.key ? "bg-black/5" : ""}`}
+                >
+                  <DragHandle onPointerDown={(e) => handlePointerDown(link.key, e)} />
+                  <span className="flex-1 text-sm text-foreground">{link.label}</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={!isHidden}
+                    onClick={() => toggle(link.key)}
+                    disabled={savingKey === link.key}
+                    className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 ${
+                      isHidden ? "bg-black/15" : "bg-[var(--huis-accent)]"
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                        isHidden ? "translate-x-0.5" : "translate-x-5"
+                      }`}
+                    />
+                  </button>
+                </li>
+              );
+            })}
+            {group.links.length === 0 && (
+              <li
+                ref={(el) => {
+                  const key = `${EMPTY_KEY_PREFIX}${group.label}`;
+                  if (el) rowRefs.current.set(key, el);
+                  else rowRefs.current.delete(key);
+                }}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerCancel={handlePointerUp}
+                className="px-5 py-4 text-sm text-muted"
+              >
+                Sleep hier een pagina naartoe.
+              </li>
+            )}
+          </ul>
+        </div>
       ))}
     </div>
   );
