@@ -81,12 +81,16 @@ export default function BudgetList({
     bySection.set(item.section_id, list);
   }
 
-  const sectionTotal = (sectionId: string, isEstimate: boolean) =>
+  const sectionTotal = (sectionId: string) =>
     (bySection.get(sectionId) ?? [])
-      .filter((item) => item.is_estimate === isEstimate)
+      .filter((item) => !item.is_estimate)
       .reduce((sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency), 0);
 
   const tabSections = sections.filter((s) => s.type === tab);
+  const sectionById = new Map(tabSections.map((s) => [s.id, s]));
+
+  const pendingItems = items.filter((item) => item.is_estimate && sectionById.has(item.section_id));
+  const totaalPending = pendingItems.reduce((sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency), 0);
 
   async function handleEditSubmit(id: string, e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -122,11 +126,44 @@ export default function BudgetList({
 
       <AddBudgetItemForm sections={tabSections} />
 
+      {pendingItems.length > 0 && (
+        <div className="rounded-xl border-l-4 border-yellow-500 bg-yellow-500/5 p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-foreground">Nog te bevestigen ({pendingItems.length})</h2>
+            <span className="text-sm font-semibold text-yellow-700">{formatCurrency(totaalPending)} / maand</span>
+          </div>
+          <p className="mt-1 text-xs text-muted">
+            Schattingen — ze tellen nog niet mee in de bedragen op deze pagina. Klik op een post om het echte
+            bedrag in te vullen; hij verschijnt dan vanzelf bij zijn hoofdpost hieronder.
+          </p>
+          <div className="mt-3 flex flex-col divide-y divide-border">
+            {pendingItems.map((item) => (
+              <div key={item.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 text-sm">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setEditingId(item.id);
+                  }}
+                  className="text-foreground hover:text-[var(--huis-accent)] hover:underline"
+                >
+                  {item.name}
+                </button>
+                <span className="text-xs text-muted">{sectionById.get(item.section_id)?.label}</span>
+                <span className="text-foreground">
+                  {formatCurrency(Number(item.amount))} / {FREQUENTIE_LABEL[item.frequency]}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {tabSections.map((section) => {
-        const sectionItems = bySection.get(section.id) ?? [];
+        const sectionItems = (bySection.get(section.id) ?? []).filter((item) => !item.is_estimate);
+        const allSectionItems = bySection.get(section.id) ?? [];
         const isCollapsed = collapsed.has(section.id);
-        const definitiefTotal = sectionTotal(section.id, false);
-        const schattingCount = sectionItems.filter((item) => item.is_estimate).length;
+        const definitiefTotal = sectionTotal(section.id);
         return (
           <div key={section.id} className="rounded-xl bg-surface shadow-sm">
             <div className="flex items-center justify-between gap-3 px-5 py-3">
@@ -147,11 +184,7 @@ export default function BudgetList({
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
                 </svg>
                 <h3 className="truncate text-sm font-medium text-foreground">
-                  {section.label}{" "}
-                  <span className="text-muted">
-                    ({sectionItems.length}
-                    {schattingCount > 0 && `, ${schattingCount} schatting`})
-                  </span>
+                  {section.label} <span className="text-muted">({sectionItems.length})</span>
                 </h3>
               </button>
               <span className="shrink-0 text-right text-sm font-semibold text-foreground">
@@ -159,17 +192,19 @@ export default function BudgetList({
               </span>
               <ConfirmDeleteButton
                 action={deleteBudgetSection.bind(null, section.id)}
-                label={`Verwijderen${sectionItems.length > 0 ? ` (${sectionItems.length} posten)` : ""}`}
+                label={`Verwijderen${allSectionItems.length > 0 ? ` (${allSectionItems.length} posten)` : ""}`}
                 confirmText={
-                  sectionItems.length > 0
-                    ? `Verwijdert ook de ${sectionItems.length} posten hierin. Weet je het zeker?`
+                  allSectionItems.length > 0
+                    ? `Verwijdert ook de ${allSectionItems.length} posten hierin. Weet je het zeker?`
                     : undefined
                 }
                 className="shrink-0 text-xs text-muted hover:text-danger"
               />
             </div>
             {!isCollapsed && (sectionItems.length === 0 ? (
-              <p className="border-t border-border px-5 py-4 text-sm text-muted">Nog geen posten.</p>
+              <p className="border-t border-border px-5 py-4 text-sm text-muted">
+                {allSectionItems.length > 0 ? "Alle posten hierin staan nog bij “Nog te bevestigen” hierboven." : "Nog geen posten."}
+              </p>
             ) : (
               <div className="overflow-x-auto border-t border-border">
               <table className="w-full text-sm">
@@ -187,11 +222,6 @@ export default function BudgetList({
                         >
                           {item.name}
                         </button>
-                        {item.is_estimate && (
-                          <span className="ml-2 rounded-full bg-yellow-500/10 px-2 py-0.5 text-xs text-yellow-600">
-                            Schatting
-                          </span>
-                        )}
                       </td>
                       <td className="px-5 py-2.5 text-muted">
                         {formatCurrency(Number(item.amount))} / {FREQUENTIE_LABEL[item.frequency]}

@@ -49,13 +49,6 @@ export default async function BudgetPage() {
   const totaalUitgaven = monthlyFor((item, s) => s?.type === "uitgaven" && s.role !== "sparen" && !item.is_estimate);
   const saldo = totaalInkomen - totaalSparen - totaalUitgaven;
 
-  const schattingInkomen = monthlyFor((item, s) => s?.type === "inkomsten" && item.is_estimate);
-  const schattingSparen = monthlyFor((item, s) => s?.role === "sparen" && item.is_estimate);
-  const schattingUitgaven = monthlyFor((item, s) => s?.type === "uitgaven" && s.role !== "sparen" && item.is_estimate);
-  const totaalSchatting = schattingInkomen + schattingSparen + schattingUitgaven;
-
-  const aantalSchattingen = items.filter((item) => item.is_estimate).length;
-
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
@@ -64,18 +57,6 @@ export default async function BudgetPage() {
         title="Vast budget"
         subtitle="Je vaste, maandelijkse inkomsten en uitgaven — het basisplan, automatisch omgerekend naar een maandbedrag."
       />
-
-      {aantalSchattingen > 0 && (
-        <div className="rounded-xl bg-yellow-500/10 p-4 text-sm text-yellow-700">
-          <span className="font-medium">
-            {aantalSchattingen} van de {items.length} {aantalSchattingen === 1 ? "post is" : "posten zijn"} nog
-            een schatting
-          </span>
-          , samen ongeveer {formatCurrency(totaalSchatting)}/maand. Dat bedrag zit <em>niet</em> in de
-          cijfers hieronder — pas als je bij een post het vinkje &quot;Dit bedrag is nog een schatting&quot; uitzet,
-          telt hij automatisch mee. Posten die nog een schatting zijn, herken je verderop aan het gele label.
-        </div>
-      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <div className="rounded-xl bg-surface p-5 shadow-sm">
