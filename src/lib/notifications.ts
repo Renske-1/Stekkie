@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "./supabase/server";
 import { currentWeekStart, daysBetween } from "./format";
 import { nextMaintenanceDue } from "./maintenance";
@@ -5,23 +6,29 @@ import { fetchVuilnisOphaaldata } from "./vuilnis";
 
 export type Reminder = { id: string; message: string; href: string };
 
-export async function getReminders(): Promise<Reminder[]> {
-  const supabase = await createClient();
+/**
+ * Berekent de herinneringen voor één specifieke gebruiker. Filtert overal expliciet op user_id
+ * i.p.v. te leunen op RLS, zodat dit ook werkt met een service-role-client (die RLS negeert) —
+ * nodig voor de pushmeldingen-cronjob, die geen ingelogde gebruiker heeft.
+ */
+export async function computeRemindersForUser(supabase: SupabaseClient, userId: string): Promise<Reminder[]> {
   const today = new Date().toISOString().slice(0, 10);
   const in7Days = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const weekStart = currentWeekStart();
 
   const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings] = await Promise.all([
     supabase
       .from("planning_tasks")
       .select("id, name, start_date")
+      .eq("user_id", userId)
       .neq("status", "klaar")
       .not("start_date", "is", null)
       .gte("start_date", today)
       .lte("start_date", in7Days),
-    supabase.from("extra_income").select("id").eq("week_start", currentWeekStart()).maybeSingle(),
-    supabase.from("extra_income").select("id").limit(1).maybeSingle(),
-    supabase.from("maintenance_tasks").select("id, name, frequency_months, last_done"),
-    supabase.from("house_settings").select("vuilnis_bagid").maybeSingle(),
+    supabase.from("extra_income").select("id").eq("user_id", userId).eq("week_start", weekStart).maybeSingle(),
+    supabase.from("extra_income").select("id").eq("user_id", userId).limit(1).maybeSingle(),
+    supabase.from("maintenance_tasks").select("id, name, frequency_months, last_done").eq("user_id", userId),
+    supabase.from("house_settings").select("vuilnis_bagid").eq("user_id", userId).maybeSingle(),
   ]);
 
   const reminders: Reminder[] = [];
@@ -29,7 +36,7 @@ export async function getReminders(): Promise<Reminder[]> {
   for (const t of tasks.data ?? []) {
     const dagen = daysBetween(today, t.start_date as string);
     reminders.push({
-      id: `planning-${t.id}`,
+      id: `planning-${t.id}-${t.start_date}`,
       message:
         dagen <= 0
           ? `Planning: ${t.name} start vandaag`
@@ -41,7 +48,7 @@ export async function getReminders(): Promise<Reminder[]> {
   // Alleen herinneren als de gebruiker deze functie al eens heeft gebruikt.
   if (anyIncome.data && !thisWeekIncome.data) {
     reminders.push({
-      id: "extra-inkomsten-deze-week",
+      id: `extra-inkomsten-${weekStart}`,
       message: "Extra inkomsten van deze week zijn nog niet ingevuld",
       href: "/dashboard/extra-inkomsten",
     });
@@ -52,7 +59,7 @@ export async function getReminders(): Promise<Reminder[]> {
     const dagen = daysBetween(today, due);
     if (dagen > 30) continue;
     reminders.push({
-      id: `onderhoud-${m.id}`,
+      id: `onderhoud-${m.id}-${due}`,
       message:
         dagen <= 0
           ? `Onderhoud: ${m.name} is aan de beurt`
@@ -80,4 +87,14 @@ export async function getReminders(): Promise<Reminder[]> {
   }
 
   return reminders;
+}
+
+export async function getReminders(): Promise<Reminder[]> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return [];
+
+  return computeRemindersForUser(supabase, user.id);
 }

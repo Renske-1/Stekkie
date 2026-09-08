@@ -547,3 +547,28 @@ alter table house_settings add column if not exists bouwdepot_totaal numeric;
 -- kunnen worden op de nieuwe Vuilnis-pagina. Eenmalig ingesteld via postcode + huisnummer.
 alter table house_settings add column if not exists vuilnis_bagid text;
 alter table house_settings add column if not exists vuilnis_adres text;
+
+-- 34. Pushmeldingen op de telefoon voor de bestaande herinneringen (belletje). Eén gebruiker kan
+-- meerdere abonnementen hebben (telefoon + desktop apart). push_notifications_sent voorkomt dat
+-- dezelfde gebeurtenis dagenlang herhaald wordt gemeld — puur een bewaartabel, geen UI leest hem.
+create table if not exists push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamptz not null default now()
+);
+alter table push_subscriptions enable row level security;
+create policy "eigen pushabonnementen" on push_subscriptions
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create table if not exists push_notifications_sent (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  reminder_id text not null,
+  sent_at timestamptz not null default now(),
+  primary key (user_id, reminder_id)
+);
+alter table push_notifications_sent enable row level security;
+create policy "eigen verstuurde meldingen" on push_notifications_sent
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);

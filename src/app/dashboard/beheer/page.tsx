@@ -5,6 +5,7 @@ import { getOverviewPhotoUrl } from "../actions";
 import BeheerForm from "./BeheerForm";
 import OverviewPhotoForm from "./OverviewPhotoForm";
 import LockCodeForm from "./LockCodeForm";
+import PushNotificationForm from "./PushNotificationForm";
 
 export default async function BeheerPage() {
   const supabase = await createClient();
@@ -28,6 +29,8 @@ export default async function BeheerPage() {
       <OverviewPhotoForm photoUrl={photoUrl} />
 
       <LockCodeForm hasLockCode={!!settings?.lock_code_hash} />
+
+      <PushNotificationForm />
 
       <BeheerForm links={HIDABLE_LINKS} hiddenPages={hiddenPages} />
     </div>
