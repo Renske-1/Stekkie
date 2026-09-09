@@ -1,11 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
 import { NAV_ICON_PATHS, computeEffectiveNavGroups } from "@/lib/navigation";
+import { getSiteContent } from "@/lib/siteContent";
 import PageHeader from "@/components/PageHeader";
 import { getOverviewPhotoUrl } from "../actions";
 import BeheerForm from "./BeheerForm";
 import OverviewPhotoForm from "./OverviewPhotoForm";
 import LockCodeForm from "./LockCodeForm";
 import PushNotificationForm from "./PushNotificationForm";
+import LandingContentForm from "./LandingContentForm";
 
 export default async function BeheerPage() {
   const supabase = await createClient();
@@ -32,13 +34,16 @@ export default async function BeheerPage() {
       />
 
       {settings?.is_admin ? (
-        <div className="rounded-xl bg-accent/10 p-4 text-sm text-foreground">
-          <p className="font-medium">Je hebt een beheerdersaccount.</p>
-          <p className="mt-1 text-muted">
-            Nieuwe functies test ik eerst via een aparte preview-link voordat ze voor iedereen
-            live gaan. Jouw account is de enige met deze rol.
-          </p>
-        </div>
+        <>
+          <div className="rounded-xl bg-accent/10 p-4 text-sm text-foreground">
+            <p className="font-medium">Je hebt een beheerdersaccount.</p>
+            <p className="mt-1 text-muted">
+              Nieuwe functies test ik eerst via een aparte preview-link voordat ze voor iedereen
+              live gaan. Jouw account is de enige met deze rol.
+            </p>
+          </div>
+          <LandingContentForm content={await getSiteContent()} />
+        </>
       ) : (
         <div className="rounded-xl bg-surface p-4 text-sm text-muted shadow-sm">
           Je gebruikt een normaal account. Je kunt hieronder je eigen weergave aanpassen; dat

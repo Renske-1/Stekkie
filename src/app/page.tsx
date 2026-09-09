@@ -2,26 +2,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getSiteContent } from "@/lib/siteContent";
 import ThemeToggle from "@/components/ThemeToggle";
 
-const FEATURE_GROEPEN = [
-  {
-    titel: "Financieel",
-    kleur: "bg-[var(--huis-accent)]",
-    items: [
-      "Vast budget",
-      "Extra inkomsten",
-      "Kosten",
-      "Schenkingen",
-      "Sparen",
-    ],
-  },
-  {
-    titel: "Huis",
-    kleur: "bg-[var(--color-nav-teal)]",
-    items: ["Planning", "Aankopen", "Bouwfoto's", "Documenten", "Inspiratie"],
-  },
-];
+const BULLET_COLOR: Record<string, string> = {
+  accent: "bg-[var(--color-accent)]",
+  success: "bg-[var(--color-success)]",
+  teal: "bg-[var(--color-nav-teal)]",
+  blue: "bg-[var(--color-nav-blue)]",
+  gold: "bg-[var(--color-nav-gold)]",
+  plum: "bg-[var(--color-nav-plum)]",
+};
 
 export default async function Home() {
   const supabase = await createClient();
@@ -30,6 +21,8 @@ export default async function Home() {
   } = await supabase.auth.getUser();
 
   if (user) redirect("/dashboard");
+
+  const content = await getSiteContent();
 
   return (
     <div className="min-h-screen bg-background">
@@ -52,14 +45,8 @@ export default async function Home() {
 
       <section className="mx-auto grid max-w-5xl grid-cols-1 items-center gap-8 px-6 py-10 sm:px-10 sm:py-16 md:grid-cols-2">
         <div>
-          <h1 className="text-3xl font-semibold text-[var(--huis-donker)] sm:text-4xl">
-            Houd overzicht tijdens de bouw of verbouwing van je huis
-          </h1>
-          <p className="mt-4 text-muted">
-            Budget, gemaakte kosten, aankopen per kamer, schenkingen, sparen, planning met
-            vakmensen, bouwfoto&apos;s en inspiratie &mdash; allemaal op één plek. Gratis, en alleen
-            zichtbaar voor jou.
-          </p>
+          <h1 className="text-3xl font-semibold text-[var(--huis-donker)] sm:text-4xl">{content.heroTitle}</h1>
+          <p className="mt-4 text-muted">{content.heroSubtitle}</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
               href="/signup"
@@ -77,7 +64,7 @@ export default async function Home() {
         </div>
         <div className="relative h-56 overflow-hidden rounded-2xl shadow-sm sm:h-72">
           <Image
-            src="/huis-impressie.jpg"
+            src={content.heroImageUrl ?? "/huis-impressie.jpg"}
             alt="Impressie van een huis"
             fill
             priority
@@ -92,13 +79,13 @@ export default async function Home() {
           Alles wat je nodig hebt
         </h2>
         <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
-          {FEATURE_GROEPEN.map((groep) => (
-            <div key={groep.titel} className="rounded-xl bg-surface p-6 shadow-sm">
-              <h3 className="text-sm font-semibold text-[var(--huis-donker)]">{groep.titel}</h3>
+          {content.featureGroups.map((groep) => (
+            <div key={groep.title} className="rounded-xl bg-surface p-6 shadow-sm">
+              <h3 className="text-sm font-semibold text-[var(--huis-donker)]">{groep.title}</h3>
               <ul className="mt-3 flex flex-col gap-2 text-sm text-muted">
                 {groep.items.map((item) => (
                   <li key={item} className="flex items-center gap-2">
-                    <span className={`h-1.5 w-1.5 rounded-full ${groep.kleur}`} />
+                    <span className={`h-1.5 w-1.5 rounded-full ${BULLET_COLOR[groep.color] ?? BULLET_COLOR.accent}`} />
                     {item}
                   </li>
                 ))}

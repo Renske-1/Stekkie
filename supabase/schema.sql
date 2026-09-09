@@ -639,3 +639,42 @@ alter table house_settings add column if not exists is_admin boolean not null de
 insert into house_settings (user_id, is_admin)
 select id, true from auth.users where email = 'renskeroovers7@gmail.com'
 on conflict (user_id) do update set is_admin = true;
+
+-- 42. Landingspagina-inhoud zelf aan te passen door de beheerder (titel, tekst, functielijstjes,
+-- hero-afbeelding). Eén gedeelde rij i.p.v. per-gebruiker — de landingspagina is ook zichtbaar
+-- voor uitgelogde bezoekers, dus publiek leesbaar, maar alleen door de beheerder te wijzigen.
+create table if not exists site_content (
+  id text primary key default 'landing',
+  hero_title text not null default 'Houd overzicht tijdens de bouw of verbouwing van je huis',
+  hero_subtitle text not null default 'Budget, gemaakte kosten, aankopen per kamer, schenkingen, sparen, planning met vakmensen, bouwfoto''s en inspiratie — allemaal op één plek. Gratis, en alleen zichtbaar voor jou.',
+  hero_image_path text,
+  feature_groups jsonb not null default '[{"title":"Financieel","color":"accent","items":["Vast budget","Extra inkomsten","Kosten","Schenkingen","Sparen"]},{"title":"Huis","color":"teal","items":["Planning","Aankopen","Bouwfoto''s","Documenten","Inspiratie"]}]',
+  updated_at timestamptz not null default now()
+);
+
+insert into site_content (id) values ('landing') on conflict (id) do nothing;
+
+alter table site_content enable row level security;
+
+create policy "iedereen kan de landingspagina-inhoud lezen" on site_content
+  for select using (true);
+
+create policy "alleen beheerder kan de landingspagina-inhoud wijzigen" on site_content
+  for update using (
+    exists (select 1 from house_settings where house_settings.user_id = auth.uid() and house_settings.is_admin = true)
+  )
+  with check (
+    exists (select 1 from house_settings where house_settings.user_id = auth.uid() and house_settings.is_admin = true)
+  );
+
+insert into storage.buckets (id, name, public)
+values ('site-content', 'site-content', true)
+on conflict (id) do nothing;
+
+create policy "alleen beheerder kan de hero-afbeelding wijzigen" on storage.objects
+  for all using (
+    bucket_id = 'site-content' and exists (select 1 from house_settings where house_settings.user_id = auth.uid() and house_settings.is_admin = true)
+  )
+  with check (
+    bucket_id = 'site-content' and exists (select 1 from house_settings where house_settings.user_id = auth.uid() and house_settings.is_admin = true)
+  );
