@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Mijn huisje",
-    short_name: "Mijn huisje",
+    name: "Stekkie",
+    short_name: "Stekkie",
     description: "Overzicht van bouwkosten, huishoudbudget en bouwfoto's",
     start_url: "/dashboard",
     display: "standalone",

@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
   const pdf = await PDFDocument.create();
   const { drawLine, font, maxTextWidth } = await createPdfDrawer(pdf);
 
-  drawLine("Mijn huisje — export", { bold: true, size: 16 });
+  drawLine("Stekkie — export", { bold: true, size: 16 });
   drawLine(new Intl.DateTimeFormat("nl-NL", { dateStyle: "long" }).format(new Date()));
 
   for (const section of sections) {

@@ -26,7 +26,7 @@ export default function WelcomeBanner() {
     <div className="rounded-xl bg-surface p-5 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-medium text-foreground">Welkom bij Mijn huisje!</h2>
+          <h2 className="text-sm font-medium text-foreground">Welkom bij Stekkie!</h2>
           <p className="mt-1 text-sm text-muted">
             Begin bij <Link href="/dashboard/budget" className="underline hover:text-[var(--huis-accent)]">Vast budget</Link>{" "}
             om je inkomsten en vaste lasten in te vullen — dat is de basis voor alle cijfers hier op

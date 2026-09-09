@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Mijn huisje",
+  title: "Stekkie",
   description: "Overzicht van bouwkosten, huishoudbudget en bouwfoto's",
 };
 

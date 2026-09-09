@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
   const sections = await getExportData(sectionKeys);
 
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Mijn huisje";
+  workbook.creator = "Stekkie";
   workbook.created = new Date();
 
   for (const section of sections) {

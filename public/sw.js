@@ -35,7 +35,7 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  let data = { title: "Mijn huisje", body: "", href: "/dashboard" };
+  let data = { title: "Stekkie", body: "", href: "/dashboard" };
   try {
     if (event.data) data = { ...data, ...event.data.json() };
   } catch {

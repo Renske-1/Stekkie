@@ -1,4 +1,4 @@
--- Mijn huisje — database schema
+-- Stekkie — database schema
 -- Voer dit één keer uit in de Supabase SQL editor van je project.
 
 -- 1. Maandelijkse inkomsten & uitgaven (huishoudboekje)

@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
   const pdf = await PDFDocument.create();
   const { drawLine } = await createPdfDrawer(pdf);
 
-  drawLine("Mijn huisje — gegevens voor de belastingaangifte", { bold: true, size: 16 });
+  drawLine("Stekkie — gegevens voor de belastingaangifte", { bold: true, size: 16 });
   drawLine(`Jaar ${year}`);
   drawLine("");
   drawLine("Dit is geen belastingadvies en berekent geen aftrekbare bedragen.", { size: 9 });
@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
   drawLine(`Betaalde hypotheekrente ${year}: ${formatCurrency(rente)}`);
   drawLine(`WOZ-waarde: ${formatCurrency(woz)}`);
   drawLine("");
-  drawLine("Uit Mijn huisje", { bold: true, size: 12 });
+  drawLine("Uit Stekkie", { bold: true, size: 12 });
   drawLine(`Woonlasten per maand (huidig ingesteld): ${formatCurrency(wonenPerMaand)}`);
   drawLine(`Woonlasten op jaarbasis (geschat, o.b.v. huidige maandlasten): ${formatCurrency(wonenPerJaar)}`);
   drawLine(`Eenmalige kosten in ${year} (notaris, NHG, e.d.): ${formatCurrency(eenmaligeKostenDitJaar)}`);

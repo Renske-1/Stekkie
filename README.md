@@ -1,4 +1,4 @@
-# Mijn huisje
+# Stekkie
 
 Website om alles rond je huis bij te houden: budget, bouwkosten, aankopen, planning,
 bouwfoto's, documenten en meer. Iedereen kan een eigen gratis account aanmaken — elk account

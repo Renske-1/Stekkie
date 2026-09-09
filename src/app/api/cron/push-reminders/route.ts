@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
       for (const sub of userSubs) {
         const result = await sendPush(
           { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
-          { title: "Mijn huisje", body: reminder.message, href: reminder.href },
+          { title: "Stekkie", body: reminder.message, href: reminder.href },
         );
         if (result === "gone") {
           await supabase.from("push_subscriptions").delete().eq("id", sub.id);

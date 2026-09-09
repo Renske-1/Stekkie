@@ -34,7 +34,7 @@ export default async function Home() {
   return (
     <div className="min-h-screen bg-background">
       <header className="flex items-center justify-between px-6 py-5 sm:px-10">
-        <span className="text-lg font-semibold text-[var(--huis-donker)]">Mijn huisje</span>
+        <span className="text-lg font-semibold text-[var(--huis-donker)]">Stekkie</span>
         <nav className="flex items-center gap-4 text-sm">
           <ThemeToggle className="text-muted hover:bg-black/5" />
           <Link href="/login" className="text-muted hover:text-[var(--huis-accent)]">
@@ -120,7 +120,7 @@ export default async function Home() {
       </section>
 
       <footer className="border-t border-border px-6 py-6 text-center text-xs text-muted sm:px-10">
-        Mijn huisje
+        Stekkie
       </footer>
     </div>
   );
