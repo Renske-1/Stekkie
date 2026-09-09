@@ -1,12 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { formatDate } from "@/lib/format";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
-import CodeUnlockDialog from "@/components/ui/CodeUnlockDialog";
 import { useToast } from "@/components/ToastProvider";
 import { deleteDocument, moveDocumentToFotos, updateDocument } from "./actions";
 
@@ -19,48 +18,19 @@ type DocumentRow = {
   url: string | null;
 };
 
-export default function DocumentenList({ rows, hasLockCode }: { rows: DocumentRow[]; hasLockCode: boolean }) {
+export default function DocumentenList({ rows, onChanged }: { rows: DocumentRow[]; onChanged?: () => void }) {
   const { showToast } = useToast();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [movingId, setMovingId] = useState<string | null>(null);
-  const [pendingUrl, setPendingUrl] = useState<string | null>(null);
-  const pendingWindowRef = useRef<Window | null>(null);
-
-  function handleOpen(d: DocumentRow) {
-    if (!d.url) return;
-    if (!hasLockCode) {
-      window.open(d.url, "_blank", "noopener,noreferrer");
-      return;
-    }
-    // Vast browsers blokkeren een window.open() die pas ná het (async) controleren van de code
-    // gebeurt, want dat telt niet meer als een directe gebruikersactie. Daarom nu al een leeg
-    // tabblad openen (dat mag wel, dit is de directe klik) en pas na een juiste code daarheen
-    // navigeren.
-    pendingWindowRef.current = window.open("about:blank", "_blank");
-    setPendingUrl(d.url);
-  }
-
-  function handleUnlocked() {
-    if (pendingWindowRef.current && pendingUrl) {
-      pendingWindowRef.current.location.href = pendingUrl;
-    }
-    pendingWindowRef.current = null;
-    setPendingUrl(null);
-  }
-
-  function handleCancelUnlock() {
-    pendingWindowRef.current?.close();
-    pendingWindowRef.current = null;
-    setPendingUrl(null);
-  }
 
   async function handleMoveToFotos(d: DocumentRow) {
     setMovingId(d.id);
     try {
       await moveDocumentToFotos(d.id, d.storage_path, d.name);
       showToast("Verplaatst naar Bouwfoto's.");
+      onChanged?.();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Verplaatsen mislukt.", "error");
     } finally {
@@ -78,6 +48,7 @@ export default function DocumentenList({ rows, hasLockCode }: { rows: DocumentRo
       const formData = new FormData(e.currentTarget);
       await updateDocument(id, formData);
       setEditingId(null);
+      onChanged?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Opslaan mislukt.");
     } finally {
@@ -85,18 +56,13 @@ export default function DocumentenList({ rows, hasLockCode }: { rows: DocumentRo
     }
   }
 
+  async function handleDelete(d: DocumentRow) {
+    await deleteDocument(d.id, d.storage_path);
+    onChanged?.();
+  }
+
   return (
-    <>
-      {!hasLockCode && (
-        <p className="mb-3 text-xs text-muted">
-          Documenten openen zonder extra controle. Stel een toegangscode in via{" "}
-          <a href="/dashboard/beheer" className="underline hover:text-[var(--huis-accent)]">
-            Beheer
-          </a>{" "}
-          om die eerst te moeten invoeren — handig als er gevoelige informatie in kan staan.
-        </p>
-      )}
-      <div className="rounded-xl bg-surface shadow-sm">
+    <div className="rounded-xl bg-surface shadow-sm">
       <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
@@ -117,13 +83,14 @@ export default function DocumentenList({ rows, hasLockCode }: { rows: DocumentRo
           {rows.map((d) => (
             <tr key={d.id} className="border-b border-border last:border-0">
               <td className="px-5 py-3">
-                <button
-                  type="button"
-                  onClick={() => handleOpen(d)}
-                  className="text-left text-[var(--huis-accent)] underline"
+                <a
+                  href={d.url ?? "#"}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[var(--huis-accent)] underline"
                 >
                   {d.name}
-                </button>
+                </a>
                 {d.note && <p className="text-xs text-muted">{d.note}</p>}
               </td>
               <td className="px-5 py-3 text-muted">{formatDate(d.created_at)}</td>
@@ -146,7 +113,7 @@ export default function DocumentenList({ rows, hasLockCode }: { rows: DocumentRo
                 >
                   {movingId === d.id ? "Bezig…" : "Naar Bouwfoto's"}
                 </button>
-                <ConfirmDeleteButton action={deleteDocument.bind(null, d.id, d.storage_path)} formClassName="inline-flex" />
+                <ConfirmDeleteButton action={() => handleDelete(d)} formClassName="inline-flex" />
               </td>
             </tr>
           ))}
@@ -166,14 +133,6 @@ export default function DocumentenList({ rows, hasLockCode }: { rows: DocumentRo
           </form>
         )}
       </EditDialog>
-      </div>
-
-      <CodeUnlockDialog
-        open={pendingUrl !== null}
-        onClose={handleCancelUnlock}
-        onUnlocked={handleUnlocked}
-        message="Voer je toegangscode in om dit document te openen."
-      />
-    </>
+    </div>
   );
 }

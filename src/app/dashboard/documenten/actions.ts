@@ -85,3 +85,16 @@ export async function getDocumentUrl(path: string) {
   const { data } = await supabase.storage.from("documenten").createSignedUrl(path, 60 * 5);
   return data?.signedUrl ?? null;
 }
+
+/**
+ * Haalt de documenten (incl. ondertekende links) pas op nadat de toegangscode is bevestigd —
+ * bewust een aparte actie i.p.v. server-side in page.tsx, zodat de bestandsnamen/links niet al
+ * met de eerste paginalading meekomen als er een code vereist is.
+ */
+export async function getDocuments() {
+  const supabase = await createClient();
+  const { data } = await supabase.from("documents").select("*").order("created_at", { ascending: false });
+
+  const rows = data ?? [];
+  return Promise.all(rows.map(async (d) => ({ ...d, url: await getDocumentUrl(d.storage_path) })));
+}

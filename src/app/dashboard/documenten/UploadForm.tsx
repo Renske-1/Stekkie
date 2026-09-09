@@ -7,7 +7,7 @@ import Button from "@/components/ui/Button";
 import AddCard from "@/components/ui/AddCard";
 import { addDocument } from "./actions";
 
-export default function UploadForm() {
+export default function UploadForm({ onUploaded }: { onUploaded?: () => void }) {
   const [open, setOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,6 +33,7 @@ export default function UploadForm() {
       await addDocument(meta);
       form.reset();
       setOpen(false);
+      onUploaded?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Uploaden mislukt.");
     } finally {
