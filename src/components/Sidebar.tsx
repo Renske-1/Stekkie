@@ -48,10 +48,12 @@ export default function Sidebar({
   reminders = [],
   hiddenPages = [],
   navConfig,
+  isAdmin = false,
 }: {
   reminders?: Reminder[];
   hiddenPages?: string[];
   navConfig?: NavConfig;
+  isAdmin?: boolean;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -142,6 +144,13 @@ export default function Sidebar({
               </button>
             </div>
           </div>
+          {isAdmin && (
+            <div className="-mt-4 px-5 pb-4">
+              <span className="inline-flex items-center rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-medium tracking-wide text-gray-300 uppercase">
+                Beheerder
+              </span>
+            </div>
+          )}
           <div className="px-3 pb-4">
             <button
               type="button"

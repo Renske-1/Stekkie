@@ -630,3 +630,12 @@ alter table house_settings add column if not exists nav_groups jsonb;
 
 -- 40. Opmerkingen bij documenten, bv. "betaald op 9-9".
 alter table documents add column if not exists note text;
+
+-- 41. Beheerdersaccount: los van gewone gebruikersaccounts, kan (in de toekomst) functies zien
+-- die nog niet voor iedereen live staan. Standaard uit; hieronder meteen aangezet voor Renske's
+-- eigen account (enige beheerder).
+alter table house_settings add column if not exists is_admin boolean not null default false;
+
+insert into house_settings (user_id, is_admin)
+select id, true from auth.users where email = 'renskeroovers7@gmail.com'
+on conflict (user_id) do update set is_admin = true;
