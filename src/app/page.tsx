@@ -3,16 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteContent } from "@/lib/siteContent";
+import { NAV_SOLID_BG } from "@/lib/navigation";
 import ThemeToggle from "@/components/ThemeToggle";
-
-const BULLET_COLOR: Record<string, string> = {
-  accent: "bg-[var(--color-accent)]",
-  success: "bg-[var(--color-success)]",
-  teal: "bg-[var(--color-nav-teal)]",
-  blue: "bg-[var(--color-nav-blue)]",
-  gold: "bg-[var(--color-nav-gold)]",
-  plum: "bg-[var(--color-nav-plum)]",
-};
 
 export default async function Home() {
   const supabase = await createClient();
@@ -85,7 +77,7 @@ export default async function Home() {
               <ul className="mt-3 flex flex-col gap-2 text-sm text-muted">
                 {groep.items.map((item) => (
                   <li key={item} className="flex items-center gap-2">
-                    <span className={`h-1.5 w-1.5 rounded-full ${BULLET_COLOR[groep.color] ?? BULLET_COLOR.accent}`} />
+                    <span className={`h-1.5 w-1.5 rounded-full ${NAV_SOLID_BG[groep.color] ?? NAV_SOLID_BG.accent}`} />
                     {item}
                   </li>
                 ))}

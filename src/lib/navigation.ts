@@ -37,6 +37,16 @@ export const NAV_COLOR_CLASSES: Record<NavColor, { badge: string; active: string
   plum: { badge: "bg-nav-plum/12 text-nav-plum", active: "bg-nav-plum text-white" },
 };
 
+/** Effen achtergrondkleur per kleursleutel — bv. voor bullet-stipjes op de landingspagina. */
+export const NAV_SOLID_BG: Record<NavColor, string> = {
+  accent: "bg-accent",
+  success: "bg-success",
+  teal: "bg-nav-teal",
+  blue: "bg-nav-blue",
+  gold: "bg-nav-gold",
+  plum: "bg-nav-plum",
+};
+
 export const TOP_LINK: NavLink = {
   key: "overzicht",
   href: "/dashboard",

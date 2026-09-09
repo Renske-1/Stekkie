@@ -6,6 +6,7 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import type { FeatureGroup, SiteContent } from "@/lib/siteContent";
 import { removeHeroImage, setHeroImage, updateSiteContent } from "./actions";
+import LandingPreview from "./LandingPreview";
 
 type GroupDraft = { title: string; color: FeatureGroup["color"]; itemsText: string };
 
@@ -23,6 +24,21 @@ export default function LandingContentForm({ content }: { content: SiteContent }
 
   const [imageUploading, setImageUploading] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
+  const [previewImageUrl, setPreviewImageUrl] = useState(content.heroImageUrl);
+
+  const previewFeatureGroups: FeatureGroup[] = groups.map((g) => ({
+    title: g.title,
+    color: g.color,
+    items: g.itemsText
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean),
+  }));
+
+  function handleImagePicked(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    setPreviewImageUrl(file ? URL.createObjectURL(file) : content.heroImageUrl);
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -94,6 +110,18 @@ export default function LandingContentForm({ content }: { content: SiteContent }
         De inhoud van de openbare pagina die bezoekers zien vóórdat ze inloggen.
       </p>
 
+      <div className="mb-6">
+        <LandingPreview
+          heroTitle={heroTitle}
+          heroSubtitle={heroSubtitle}
+          heroImageUrl={previewImageUrl}
+          featureGroups={previewFeatureGroups}
+        />
+        <p className="mt-2 text-xs text-muted">
+          Dit voorbeeld werkt live mee terwijl je hieronder typt — je hoeft niet eerst op te slaan.
+        </p>
+      </div>
+
       <div className="mb-6 border-b border-border pb-6">
         <p className="mb-2 text-xs font-medium text-foreground">Foto naast de hoofdtekst</p>
         {content.heroImageUrl && (
@@ -111,7 +139,7 @@ export default function LandingContentForm({ content }: { content: SiteContent }
           </div>
         )}
         <form onSubmit={handleImageUpload} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <input type="file" name="hero_image" accept="image/*" className="text-sm" />
+          <input type="file" name="hero_image" accept="image/*" onChange={handleImagePicked} className="text-sm" />
           <Button type="submit" disabled={imageUploading} variant="secondary" className="sm:w-fit">
             {imageUploading ? "Bezig…" : content.heroImageUrl ? "Vervangen" : "Uploaden"}
           </Button>
