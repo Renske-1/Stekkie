@@ -17,7 +17,9 @@ export default function UploadForm() {
     setError(null);
     const form = e.currentTarget;
     const formData = new FormData(form);
-    const files = formData.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0);
+    const files = [...formData.getAll("photos"), ...formData.getAll("pdfs")].filter(
+      (f): f is File => f instanceof File && f.size > 0,
+    );
 
     if (files.length === 0) {
       setError("Kies eerst een foto of pdf.");
@@ -46,8 +48,12 @@ export default function UploadForm() {
     <AddCard open={open} onOpenChange={setOpen} label="Foto's uploaden" title="Foto's uploaden">
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end">
         <div className="flex flex-col gap-1 sm:col-span-2">
-          <label className="text-xs text-muted">Foto&apos;s / pdf&apos;s</label>
-          <input type="file" name="photos" accept="image/*,.pdf" multiple required className="text-sm" />
+          <label className="text-xs text-muted">Foto&apos;s</label>
+          <input type="file" name="photos" accept="image/*" multiple className="text-sm" />
+        </div>
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <label className="text-xs text-muted">Pdf&apos;s (optioneel, bv. tekeningen)</label>
+          <input type="file" name="pdfs" accept=".pdf,application/pdf" multiple className="text-sm" />
         </div>
         <Input label="Map (optioneel)" list="fotomappen" name="folder" placeholder="bv. Tekeningen" />
         <Input label="Datum" type="date" name="taken_on" />
