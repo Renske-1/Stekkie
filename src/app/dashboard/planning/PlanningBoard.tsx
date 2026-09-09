@@ -95,7 +95,7 @@ export default function PlanningBoard({ tasks }: { tasks: Task[] }) {
       </div>
 
       {view === "agenda" ? (
-        <PlanningCalendar tasks={tasks} />
+        <PlanningCalendar tasks={tasks} onSelectTask={setEditingId} />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {STATUSSEN.map((status) => {

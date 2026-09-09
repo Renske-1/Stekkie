@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
+import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { clearVuilnisAdres, setVuilnisAdres } from "./actions";
 
 export default function VuilnisAdresForm({ adres }: { adres: string | null }) {
@@ -19,19 +20,6 @@ export default function VuilnisAdresForm({ adres }: { adres: string | null }) {
       setEditing(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Opslaan mislukt.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleRemove() {
-    setError(null);
-    setSaving(true);
-    try {
-      await clearVuilnisAdres();
-      setEditing(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Verwijderen mislukt.");
     } finally {
       setSaving(false);
     }
@@ -81,9 +69,12 @@ export default function VuilnisAdresForm({ adres }: { adres: string | null }) {
       </form>
       {error && <p className="mt-2 text-xs text-danger">{error}</p>}
       {adres && (
-        <button type="button" onClick={handleRemove} disabled={saving} className="mt-3 text-xs text-muted hover:text-danger">
-          Adres verwijderen
-        </button>
+        <ConfirmDeleteButton
+          action={clearVuilnisAdres}
+          label="Adres verwijderen"
+          confirmText="Adres verwijderen?"
+          className="mt-3 text-xs text-muted hover:text-danger"
+        />
       )}
     </div>
   );

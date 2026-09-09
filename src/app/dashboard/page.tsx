@@ -6,9 +6,10 @@ import { knownSavingsBalanceSeries } from "@/lib/savings";
 import Card from "@/components/ui/Card";
 import DonutChart from "@/components/charts/DonutChart";
 import LineChart from "@/components/charts/LineChart";
-import { getOverviewPhotoUrl, updateMoveInDate } from "./actions";
+import { getOverviewPhotoUrl } from "./actions";
 import PageHeader from "@/components/PageHeader";
 import WelcomeBanner from "@/components/WelcomeBanner";
+import MoveInDateForm from "./MoveInDateForm";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 
 export default async function OverzichtPage() {
@@ -235,20 +236,7 @@ export default async function OverzichtPage() {
       <Card>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-sm font-medium text-foreground">Verhuizing</h2>
-          <form action={updateMoveInDate} className="flex items-center gap-2">
-            <input
-              type="date"
-              name="move_in_date"
-              defaultValue={moveInDate ?? ""}
-              className="rounded-lg border border-border bg-surface px-2 py-1 text-sm"
-            />
-            <button
-              type="submit"
-              className="rounded-lg border border-border px-3 py-1 text-xs text-muted hover:bg-black/5"
-            >
-              Opslaan
-            </button>
-          </form>
+          <MoveInDateForm moveInDate={moveInDate} />
         </div>
 
         {moveInDate ? (

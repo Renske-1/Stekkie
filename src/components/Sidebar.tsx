@@ -8,11 +8,11 @@ import ThemeToggle from "@/components/ThemeToggle";
 import NotificationBell from "@/components/NotificationBell";
 import type { Reminder } from "@/lib/notifications";
 import {
-  NAV_ICON_PATHS,
   NAV_COLOR_CLASSES,
   TOP_LINK,
   EXPORT_LINK,
   MELDINGEN_LINK,
+  BEHEER_LINK,
   computeEffectiveNavGroups,
   type NavColor,
   type NavConfig,
@@ -249,14 +249,14 @@ export default function Sidebar({
             {EXPORT_LINK.label}
           </Link>
           <Link
-            href="/dashboard/beheer"
+            href={BEHEER_LINK.href}
             onClick={() => setOpen(false)}
             className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition ${
-              pathname === "/dashboard/beheer" ? "bg-white/10 text-white" : "text-gray-200 hover:bg-white/10"
+              pathname === BEHEER_LINK.href ? "bg-white/10 text-white" : "text-gray-200 hover:bg-white/10"
             }`}
           >
-            <NavIcon path={NAV_ICON_PATHS.beheer} color="accent" active={pathname === "/dashboard/beheer"} />
-            Beheer
+            <NavIcon path={BEHEER_LINK.icon} color={BEHEER_LINK.color} active={pathname === BEHEER_LINK.href} />
+            {BEHEER_LINK.label}
           </Link>
           <div className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-gray-300">
             <span>Thema</span>

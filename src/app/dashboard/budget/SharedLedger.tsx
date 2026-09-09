@@ -27,6 +27,24 @@ type Expense = {
 
 export default function SharedLedger({ split, expenses }: { split: Split; expenses: Expense[] }) {
   const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setSaving(true);
+    try {
+      const form = e.currentTarget;
+      await addSharedExpense(new FormData(form));
+      form.reset();
+      setOpen(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const totalIncome = split.person1_income + split.person2_income;
   const gelijk = split.method === "gelijk" || totalIncome <= 0;
@@ -69,11 +87,7 @@ export default function SharedLedger({ split, expenses }: { split: Split; expens
       )}
 
       <AddCard open={open} onOpenChange={setOpen} label="Uitgave toevoegen" title="Gedeelde uitgave toevoegen">
-        <form
-          action={addSharedExpense}
-          onSubmit={() => setOpen(false)}
-          className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end"
-        >
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end">
           <Input
             label="Datum"
             type="date"
@@ -89,8 +103,9 @@ export default function SharedLedger({ split, expenses }: { split: Split; expens
             <option value="person1">{split.person1_name}</option>
             <option value="person2">{split.person2_name}</option>
           </Select>
-          <Button type="submit" className="sm:col-span-4 sm:w-fit">
-            Toevoegen
+          {error && <p className="text-xs text-danger sm:col-span-4">{error}</p>}
+          <Button type="submit" disabled={saving} className="sm:col-span-4 sm:w-fit">
+            {saving ? "Bezig…" : "Toevoegen"}
           </Button>
         </form>
       </AddCard>

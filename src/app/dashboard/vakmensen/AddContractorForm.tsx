@@ -8,14 +8,28 @@ import { addContractor } from "./actions";
 
 export default function AddContractorForm() {
   const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setSaving(true);
+    try {
+      const form = e.currentTarget;
+      await addContractor(new FormData(form));
+      form.reset();
+      setOpen(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <AddCard open={open} onOpenChange={setOpen} label="Nieuw contact" title="Nieuw contact">
-      <form
-        action={addContractor}
-        onSubmit={() => setOpen(false)}
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2"
-      >
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Input label="Naam" name="name" required />
         <Input label="Vakgebied" name="trade" list="vakgebieden" placeholder="Loodgieter" />
         <Input label="Telefoonnummer" name="phone" type="tel" />
@@ -23,8 +37,9 @@ export default function AddContractorForm() {
         <div className="sm:col-span-2">
           <Input label="Notitie" name="note" placeholder="Bv. snel en netjes geholpen bij de badkamer" />
         </div>
-        <Button type="submit" className="sm:col-span-2 sm:w-fit">
-          Toevoegen
+        {error && <p className="text-xs text-danger sm:col-span-2">{error}</p>}
+        <Button type="submit" disabled={saving} className="sm:col-span-2 sm:w-fit">
+          {saving ? "Bezig…" : "Toevoegen"}
         </Button>
       </form>
     </AddCard>

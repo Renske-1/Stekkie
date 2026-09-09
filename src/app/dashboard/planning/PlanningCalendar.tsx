@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
 type Task = {
@@ -42,7 +41,7 @@ const STATUS_STYLE: Record<string, string> = {
   klaar: "bg-success/10 text-[var(--huis-groen)]",
 };
 
-export default function PlanningCalendar({ tasks }: { tasks: Task[] }) {
+export default function PlanningCalendar({ tasks, onSelectTask }: { tasks: Task[]; onSelectTask: (id: string) => void }) {
   const today = new Date();
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
@@ -126,14 +125,15 @@ export default function PlanningCalendar({ tasks }: { tasks: Task[] }) {
               </p>
               <div className="mt-1 flex flex-col gap-0.5">
                 {dayTasks.map((t) => (
-                  <Link
+                  <button
                     key={t.id}
-                    href={`/dashboard/planning?edit=${t.id}`}
+                    type="button"
+                    onClick={() => onSelectTask(t.id)}
                     title={`${t.name}${t.contractor ? ` — ${t.contractor}` : ""}`}
-                    className={`truncate rounded px-1 py-0.5 text-[10px] leading-tight ${STATUS_STYLE[t.status] ?? STATUS_STYLE.gepland}`}
+                    className={`truncate rounded px-1 py-0.5 text-left text-[10px] leading-tight ${STATUS_STYLE[t.status] ?? STATUS_STYLE.gepland}`}
                   >
                     {t.name}
-                  </Link>
+                  </button>
                 ))}
               </div>
             </div>

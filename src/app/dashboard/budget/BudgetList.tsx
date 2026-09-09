@@ -23,14 +23,28 @@ type BudgetItem = {
 
 function AddSectionForm({ type }: { type: "inkomsten" | "uitgaven" }) {
   const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setSaving(true);
+    try {
+      const form = e.currentTarget;
+      await addBudgetSection(new FormData(form));
+      form.reset();
+      setOpen(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <AddCard open={open} onOpenChange={setOpen} label="Nieuwe hoofdpost" title="Nieuwe hoofdpost">
-      <form
-        action={addBudgetSection}
-        onSubmit={() => setOpen(false)}
-        className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end"
-      >
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
         <input type="hidden" name="type" value={type} />
         <div className="sm:col-span-2">
           <Input label="Naam" name="label" required />
@@ -42,8 +56,9 @@ function AddSectionForm({ type }: { type: "inkomsten" | "uitgaven" }) {
             <option value="wonen">Woonlasten</option>
           </Select>
         )}
-        <Button type="submit" className="sm:w-fit">
-          Toevoegen
+        {error && <p className="text-xs text-danger sm:col-span-3">{error}</p>}
+        <Button type="submit" disabled={saving} className="sm:w-fit">
+          {saving ? "Bezig…" : "Toevoegen"}
         </Button>
       </form>
     </AddCard>

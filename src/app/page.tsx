@@ -42,9 +42,10 @@ export default async function Home() {
           </Link>
           <Link
             href="/signup"
-            className="rounded-lg bg-[var(--huis-accent)] px-4 py-2 font-medium text-white transition hover:opacity-90"
+            className="shrink-0 whitespace-nowrap rounded-lg bg-[var(--huis-accent)] px-4 py-2 font-medium text-white transition hover:opacity-90"
           >
-            Gratis account maken
+            <span className="hidden sm:inline">Gratis account maken</span>
+            <span className="sm:hidden">Account maken</span>
           </Link>
         </nav>
       </header>

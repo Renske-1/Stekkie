@@ -10,6 +10,8 @@ import { addBudgetItem } from "./actions";
 
 export default function AddBudgetItemForm({ sections }: { sections: BudgetSectionRow[] }) {
   const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (sections.length === 0) {
     return (
@@ -19,13 +21,25 @@ export default function AddBudgetItemForm({ sections }: { sections: BudgetSectio
     );
   }
 
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setSaving(true);
+    try {
+      const form = e.currentTarget;
+      await addBudgetItem(new FormData(form));
+      form.reset();
+      setOpen(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <AddCard open={open} onOpenChange={setOpen} label="Nieuwe post toevoegen" title="Nieuwe post toevoegen">
-      <form
-        action={addBudgetItem}
-        onSubmit={() => setOpen(false)}
-        className="grid grid-cols-1 gap-4 sm:grid-cols-4"
-      >
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <Select label="Hoofdpost" name="section_id" required>
           {sections.map((s) => (
             <option key={s.id} value={s.id}>
@@ -48,8 +62,9 @@ export default function AddBudgetItemForm({ sections }: { sections: BudgetSectio
           <input type="checkbox" name="is_estimate" defaultChecked className="h-4 w-4" />
           Dit bedrag is nog een schatting
         </label>
-        <Button type="submit" className="sm:w-fit">
-          Toevoegen
+        {error && <p className="text-xs text-danger sm:col-span-4">{error}</p>}
+        <Button type="submit" disabled={saving} className="sm:w-fit">
+          {saving ? "Bezig…" : "Toevoegen"}
         </Button>
       </form>
     </AddCard>

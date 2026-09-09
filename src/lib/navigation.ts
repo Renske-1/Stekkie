@@ -101,6 +101,14 @@ export const MELDINGEN_LINK: NavLink = {
   color: "gold",
 };
 
+export const BEHEER_LINK: NavLink = {
+  key: "beheer",
+  href: "/dashboard/beheer",
+  label: "Beheer",
+  icon: NAV_ICON_PATHS.beheer,
+  color: "accent",
+};
+
 /** Per groeps-id de volgorde (array van link-keys) zoals de gebruiker die zelf heeft ingesteld. */
 export type NavOrder = Record<string, string[]>;
 

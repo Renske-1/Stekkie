@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_LINK_LABELS, type NavGroupDef, type NavLabels, type NavLink } from "@/lib/navigation";
+import { useToast } from "@/components/ToastProvider";
+import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { setPageHidden, updateNavGroups, updateNavLabels, updateNavOrder } from "./actions";
 
 type Group = { id: string; label: string; links: NavLink[] };
@@ -59,6 +61,7 @@ function InlineTextEdit({
 }
 
 export default function BeheerForm({ groups: initialGroups, hiddenPages }: { groups: Group[]; hiddenPages: string[] }) {
+  const { showToast } = useToast();
   const [groups, setGroups] = useState<Group[]>(initialGroups);
   const [hidden, setHidden] = useState<Set<string>>(new Set(hiddenPages));
   const [savingKey, setSavingKey] = useState<string | null>(null);
@@ -78,9 +81,8 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
 
   function persistGroups(next: Group[]) {
     const defs: NavGroupDef[] = next.map((g) => ({ id: g.id, label: g.label }));
-    updateNavGroups(defs).catch(() => {
-      // Bij een fout blijft de wijziging lokaal zichtbaar; een paginaherlaad herstelt de laatst
-      // opgeslagen versie. Niet kritiek genoeg voor een aparte foutmelding hier.
+    updateNavGroups(defs).catch((err) => {
+      showToast(err instanceof Error ? err.message : "Opslaan van groepen mislukt.", "error");
     });
   }
 
@@ -123,7 +125,9 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
       links: g.links.map((l) => (l.key === key ? { ...l, label: newLabel } : l)),
     }));
     setGroups(next);
-    updateNavLabels(currentLabelOverrides(next)).catch(() => {});
+    updateNavLabels(currentLabelOverrides(next)).catch((err) => {
+      showToast(err instanceof Error ? err.message : "Naam opslaan mislukt.", "error");
+    });
   }
 
   function renameGroup(id: string, newLabel: string) {
@@ -139,9 +143,11 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
   }
 
   function deleteGroup(id: string) {
-    const next = groups.filter((g) => g.id !== id);
-    setGroups(next);
-    persistGroups(next);
+    return async () => {
+      const next = groups.filter((g) => g.id !== id);
+      setGroups(next);
+      await updateNavGroups(next.map((g) => ({ id: g.id, label: g.label })));
+    };
   }
 
   function handlePointerDown(key: string, e: React.PointerEvent) {
@@ -194,8 +200,8 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
     if (!dragKey) return;
     setDragKey(null);
     const navOrder = Object.fromEntries(groupsRef.current.map((g) => [g.id, g.links.map((l) => l.key)]));
-    updateNavOrder(navOrder).catch(() => {
-      // Zelfde afweging als hierboven: lokaal blijft het zichtbaar, een herlaad herstelt anders.
+    updateNavOrder(navOrder).catch((err) => {
+      showToast(err instanceof Error ? err.message : "Volgorde opslaan mislukt.", "error");
     });
   }
 
@@ -261,13 +267,11 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
               className="min-w-0 flex-1 bg-transparent text-xs font-semibold tracking-wide text-muted uppercase focus:text-foreground focus:outline-none"
             />
             {group.links.length === 0 && (
-              <button
-                type="button"
-                onClick={() => deleteGroup(group.id)}
+              <ConfirmDeleteButton
+                action={deleteGroup(group.id)}
+                confirmText="Groep verwijderen?"
                 className="shrink-0 text-xs text-muted hover:text-danger"
-              >
-                Verwijderen
-              </button>
+              />
             )}
           </div>
           <p className="px-5 pt-1 pb-1 pl-11 text-xs text-muted">Sleep aan de stippen om te herschikken.</p>

@@ -9,14 +9,28 @@ import { addGift } from "./actions";
 
 export default function AddGiftForm() {
   const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setSaving(true);
+    try {
+      const form = e.currentTarget;
+      await addGift(new FormData(form));
+      form.reset();
+      setOpen(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <AddCard open={open} onOpenChange={setOpen} label="Nieuwe schenking" title="Nieuwe schenking">
-      <form
-        action={addGift}
-        onSubmit={() => setOpen(false)}
-        className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end"
-      >
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end">
         <Input
           label="Datum"
           type="date"
@@ -30,8 +44,9 @@ export default function AddGiftForm() {
           <option value="ontvangen">Ontvangen</option>
         </Select>
         <Input label="Geregeld door" name="arranged_by" />
-        <Button type="submit" className="sm:col-span-4 sm:w-fit">
-          Toevoegen
+        {error && <p className="text-xs text-danger sm:col-span-4">{error}</p>}
+        <Button type="submit" disabled={saving} className="sm:col-span-4 sm:w-fit">
+          {saving ? "Bezig…" : "Toevoegen"}
         </Button>
       </form>
     </AddCard>
