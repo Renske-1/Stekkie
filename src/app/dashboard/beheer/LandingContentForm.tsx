@@ -25,6 +25,7 @@ export default function LandingContentForm({ content }: { content: SiteContent }
   const [imageUploading, setImageUploading] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const [previewImageUrl, setPreviewImageUrl] = useState(content.heroImageUrl);
+  const [showPreview, setShowPreview] = useState(false);
 
   const previewFeatureGroups: FeatureGroup[] = groups.map((g) => ({
     title: g.title,
@@ -111,15 +112,42 @@ export default function LandingContentForm({ content }: { content: SiteContent }
       </p>
 
       <div className="mb-6">
-        <LandingPreview
-          heroTitle={heroTitle}
-          heroSubtitle={heroSubtitle}
-          heroImageUrl={previewImageUrl}
-          featureGroups={previewFeatureGroups}
-        />
-        <p className="mt-2 text-xs text-muted">
-          Dit voorbeeld werkt live mee terwijl je hieronder typt — je hoeft niet eerst op te slaan.
-        </p>
+        <button
+          type="button"
+          onClick={() => setShowPreview((v) => !v)}
+          className="flex items-center gap-2 text-xs font-medium text-muted hover:text-foreground"
+        >
+          {showPreview ? (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 3l18 18" />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M10.6 10.6a2 2 0 0 0 2.8 2.8M9.4 5.5A9.9 9.9 0 0 1 12 5c5 0 9 4 10 7-.3 1-1 2.2-2 3.3M6.3 6.7C4.4 8 3 9.9 2 12c1 3 5 7 10 7 1.2 0 2.3-.2 3.4-.6"
+              />
+            </svg>
+          ) : (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          )}
+          {showPreview ? "Voorbeeld verbergen" : "Voorbeeld tonen"}
+        </button>
+
+        {showPreview && (
+          <div className="mt-3">
+            <LandingPreview
+              heroTitle={heroTitle}
+              heroSubtitle={heroSubtitle}
+              heroImageUrl={previewImageUrl}
+              featureGroups={previewFeatureGroups}
+            />
+            <p className="mt-2 text-xs text-muted">
+              Dit voorbeeld werkt live mee terwijl je hieronder typt — je hoeft niet eerst op te slaan.
+            </p>
+          </div>
+        )}
       </div>
 
       <div className="mb-6 border-b border-border pb-6">
