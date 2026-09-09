@@ -13,7 +13,7 @@ heeft zijn eigen volledig afgeschermde gegevens. Gebouwd met Next.js (App Router
 3. Ga naar **Authentication → Providers → Email** en zet **Confirm email** aan, zodat nieuwe
    gebruikers hun e-mailadres moeten bevestigen voordat ze kunnen inloggen.
 4. Ga naar **Authentication → URL Configuration** en voeg zowel `http://localhost:3000` als je
-   productie-URL (bijv. `https://huisportaal.vercel.app`) toe aan **Redirect URLs**. Zonder dit
+   productie-URL (bijv. `https://onsstekkie.vercel.app`) toe aan **Redirect URLs**. Zonder dit
    werken de bevestigings- en wachtwoord-reset-links niet.
 5. Ga naar **Project Settings → API** en kopieer de **Project URL** en **anon public key**.
 
