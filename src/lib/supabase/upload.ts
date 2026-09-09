@@ -33,7 +33,12 @@ export async function uploadFile(bucket: string, folder: string, file: File) {
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Niet ingelogd.");
 
-  const path = `${user.id}/${folder ? `${folder}/` : ""}${Date.now()}-${sanitizeFileName(file.name)}`;
+  // Willekeurige component erbij i.p.v. alleen Date.now(): bij meerdere foto's tegelijk
+  // uploaden (bv. vanuit de iPhone-fotobibliotheek, die vaak identieke bestandsnamen als
+  // "image.jpg" teruggeeft) kan anders hetzelfde pad twee keer voorkomen binnen dezelfde
+  // milliseconde, wat de upload laat mislukken.
+  const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const path = `${user.id}/${folder ? `${folder}/` : ""}${unique}-${sanitizeFileName(file.name)}`;
   const { error } = await supabase.storage.from(bucket).upload(path, file);
   if (error) throw new Error(friendlyError(error));
 
