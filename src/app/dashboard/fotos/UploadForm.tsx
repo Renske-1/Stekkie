@@ -10,6 +10,7 @@ import { addPhoto } from "./actions";
 export default function UploadForm() {
   const [open, setOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -27,8 +28,17 @@ export default function UploadForm() {
     }
 
     setUploading(true);
+    setProgress({ done: 0, total: files.length });
     try {
-      const paths = await Promise.all(files.map((file) => uploadFile("bouwfotos", "", file)));
+      // Één voor één uploaden i.p.v. allemaal tegelijk: bij meerdere grote foto's vanaf een
+      // telefoon verdringen gelijktijdige uploads elkaars bandbreedte, waardoor alles traag
+      // wordt en uiteindelijk vastloopt. Zo krijgt elke foto de volle verbinding, en zie je
+      // voortgang i.p.v. alleen een spinner.
+      const paths: string[] = [];
+      for (const file of files) {
+        paths.push(await uploadFile("bouwfotos", "", file));
+        setProgress({ done: paths.length, total: files.length });
+      }
       const meta = new FormData();
       for (const path of paths) meta.append("paths", path);
       meta.set("caption", String(formData.get("caption") ?? ""));
@@ -41,6 +51,7 @@ export default function UploadForm() {
       setError(err instanceof Error ? err.message : "Uploaden mislukt.");
     } finally {
       setUploading(false);
+      setProgress(null);
     }
   }
 
@@ -60,7 +71,7 @@ export default function UploadForm() {
         <Input label="Bijschrift" name="caption" />
         {error && <p className="text-xs text-danger sm:col-span-4">{error}</p>}
         <Button type="submit" disabled={uploading} className="sm:col-span-4 sm:w-fit">
-          {uploading ? "Uploaden…" : "Uploaden"}
+          {uploading ? `Uploaden… (${progress?.done ?? 0}/${progress?.total ?? 0})` : "Uploaden"}
         </Button>
       </form>
     </AddCard>
