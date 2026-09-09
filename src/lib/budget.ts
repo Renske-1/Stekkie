@@ -33,4 +33,4 @@ export type BudgetSectionRow = {
 };
 
 /** Kleuren voor de donutgrafiek op Overzicht — hoofdposten zijn nu vrij benoembaar, dus op volgorde toegekend i.p.v. op naam. */
-export const SECTION_PALETTE = ["#e2572c", "#2f6fb0", "#3f9142", "#9c3f7a", "#1d8f8a", "#c9962a"];
+export const SECTION_PALETTE = ["#149a5e", "#2f6fb0", "#3f9142", "#9c3f7a", "#2b6f66", "#d99b52"];
