@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { formatDate } from "@/lib/format";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
+import CodeUnlockDialog from "@/components/ui/CodeUnlockDialog";
 import { useToast } from "@/components/ToastProvider";
 import { deleteDocument, moveDocumentToFotos, updateDocument } from "./actions";
 
@@ -18,12 +19,42 @@ type DocumentRow = {
   url: string | null;
 };
 
-export default function DocumentenList({ rows }: { rows: DocumentRow[] }) {
+export default function DocumentenList({ rows, hasLockCode }: { rows: DocumentRow[]; hasLockCode: boolean }) {
   const { showToast } = useToast();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [movingId, setMovingId] = useState<string | null>(null);
+  const [pendingUrl, setPendingUrl] = useState<string | null>(null);
+  const pendingWindowRef = useRef<Window | null>(null);
+
+  function handleOpen(d: DocumentRow) {
+    if (!d.url) return;
+    if (!hasLockCode) {
+      window.open(d.url, "_blank", "noopener,noreferrer");
+      return;
+    }
+    // Vast browsers blokkeren een window.open() die pas ná het (async) controleren van de code
+    // gebeurt, want dat telt niet meer als een directe gebruikersactie. Daarom nu al een leeg
+    // tabblad openen (dat mag wel, dit is de directe klik) en pas na een juiste code daarheen
+    // navigeren.
+    pendingWindowRef.current = window.open("about:blank", "_blank");
+    setPendingUrl(d.url);
+  }
+
+  function handleUnlocked() {
+    if (pendingWindowRef.current && pendingUrl) {
+      pendingWindowRef.current.location.href = pendingUrl;
+    }
+    pendingWindowRef.current = null;
+    setPendingUrl(null);
+  }
+
+  function handleCancelUnlock() {
+    pendingWindowRef.current?.close();
+    pendingWindowRef.current = null;
+    setPendingUrl(null);
+  }
 
   async function handleMoveToFotos(d: DocumentRow) {
     setMovingId(d.id);
@@ -55,7 +86,17 @@ export default function DocumentenList({ rows }: { rows: DocumentRow[] }) {
   }
 
   return (
-    <div className="rounded-xl bg-surface shadow-sm">
+    <>
+      {!hasLockCode && (
+        <p className="mb-3 text-xs text-muted">
+          Documenten openen zonder extra controle. Stel een toegangscode in via{" "}
+          <a href="/dashboard/beheer" className="underline hover:text-[var(--huis-accent)]">
+            Beheer
+          </a>{" "}
+          om die eerst te moeten invoeren — handig als er gevoelige informatie in kan staan.
+        </p>
+      )}
+      <div className="rounded-xl bg-surface shadow-sm">
       <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
@@ -76,14 +117,13 @@ export default function DocumentenList({ rows }: { rows: DocumentRow[] }) {
           {rows.map((d) => (
             <tr key={d.id} className="border-b border-border last:border-0">
               <td className="px-5 py-3">
-                <a
-                  href={d.url ?? "#"}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-[var(--huis-accent)] underline"
+                <button
+                  type="button"
+                  onClick={() => handleOpen(d)}
+                  className="text-left text-[var(--huis-accent)] underline"
                 >
                   {d.name}
-                </a>
+                </button>
                 {d.note && <p className="text-xs text-muted">{d.note}</p>}
               </td>
               <td className="px-5 py-3 text-muted">{formatDate(d.created_at)}</td>
@@ -126,6 +166,14 @@ export default function DocumentenList({ rows }: { rows: DocumentRow[] }) {
           </form>
         )}
       </EditDialog>
-    </div>
+      </div>
+
+      <CodeUnlockDialog
+        open={pendingUrl !== null}
+        onClose={handleCancelUnlock}
+        onUnlocked={handleUnlocked}
+        message="Voer je toegangscode in om dit document te openen."
+      />
+    </>
   );
 }
