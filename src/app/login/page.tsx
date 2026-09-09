@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useActionState } from "react";
@@ -28,7 +29,7 @@ export default function LoginPage() {
       <ThemeToggle className="absolute top-4 right-4 text-gray-200 hover:bg-white/10" />
 
       <div className="w-full max-w-sm rounded-2xl bg-surface p-8 shadow-xl">
-        <h1 className="text-xl font-semibold text-[var(--huis-donker)]">Stekkie</h1>
+        <Image src="/logo.png" alt="Stekkie" width={140} height={45} className="h-10 w-auto rounded-lg" />
         <p className="mt-1 mb-6 text-sm text-muted">Log in om verder te gaan.</p>
 
         <Suspense fallback={null}>

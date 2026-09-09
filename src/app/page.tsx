@@ -34,7 +34,7 @@ export default async function Home() {
   return (
     <div className="min-h-screen bg-background">
       <header className="flex items-center justify-between px-6 py-5 sm:px-10">
-        <span className="text-lg font-semibold text-[var(--huis-donker)]">Stekkie</span>
+        <Image src="/logo.png" alt="Stekkie" width={140} height={45} priority className="h-9 w-auto rounded-lg" />
         <nav className="flex items-center gap-4 text-sm">
           <ThemeToggle className="text-muted hover:bg-black/5" />
           <Link href="/login" className="text-muted hover:text-[var(--huis-accent)]">
