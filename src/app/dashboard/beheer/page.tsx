@@ -1,29 +1,65 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { NAV_ICON_PATHS, computeEffectiveNavGroups } from "@/lib/navigation";
-import { getSiteContent } from "@/lib/siteContent";
+import { NAV_ICON_PATHS, NAV_COLOR_CLASSES, type NavColor } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
-import { getOverviewPhotoUrl } from "../actions";
-import BeheerForm from "./BeheerForm";
-import OverviewPhotoForm from "./OverviewPhotoForm";
-import LockCodeForm from "./LockCodeForm";
-import PushNotificationForm from "./PushNotificationForm";
-import LandingContentForm from "./LandingContentForm";
-import ChangePasswordForm from "./ChangePasswordForm";
+import { BEHEER_ICON_PATHS } from "./icons";
+
+type BeheerItem = { href: string; icon: string; color: NavColor; title: string; description: string };
+
+const ITEMS: BeheerItem[] = [
+  {
+    href: "/dashboard/beheer/foto",
+    icon: NAV_ICON_PATHS.fotos,
+    color: "plum",
+    title: "Foto op Overzicht",
+    description: "Een eigen foto bovenaan je Overzicht-pagina.",
+  },
+  {
+    href: "/dashboard/beheer/wachtwoord",
+    icon: BEHEER_ICON_PATHS.wachtwoord,
+    color: "blue",
+    title: "Wachtwoord",
+    description: "Het wachtwoord waarmee je inlogt.",
+  },
+  {
+    href: "/dashboard/beheer/toegangscode",
+    icon: BEHEER_ICON_PATHS.toegangscode,
+    color: "gold",
+    title: "Toegangscode",
+    description: "Vergrendelscherm na inactiviteit en extra check bij Documenten.",
+  },
+  {
+    href: "/dashboard/beheer/pushmeldingen",
+    icon: NAV_ICON_PATHS.meldingen,
+    color: "teal",
+    title: "Pushmeldingen",
+    description: "Herinneringen ook als melding op je telefoon.",
+  },
+  {
+    href: "/dashboard/beheer/paginas",
+    icon: NAV_ICON_PATHS.beheer,
+    color: "success",
+    title: "Pagina's & navigatie",
+    description: "Pagina's verbergen, volgorde slepen, eigen groepen maken.",
+  },
+];
 
 export default async function BeheerPage() {
   const supabase = await createClient();
-  const { data: settings } = await supabase
-    .from("house_settings")
-    .select("hidden_pages, overview_photo_path, lock_code_hash, nav_order, nav_groups, nav_labels, is_admin")
-    .maybeSingle();
+  const { data: settings } = await supabase.from("house_settings").select("is_admin").maybeSingle();
 
-  const hiddenPages = settings?.hidden_pages ?? [];
-  const groups = computeEffectiveNavGroups({
-    groups: settings?.nav_groups ?? undefined,
-    order: settings?.nav_order ?? undefined,
-    labels: settings?.nav_labels ?? undefined,
-  });
-  const photoUrl = await getOverviewPhotoUrl(settings?.overview_photo_path ?? null);
+  const items = settings?.is_admin
+    ? [
+        ...ITEMS,
+        {
+          href: "/dashboard/beheer/landingspagina",
+          icon: BEHEER_ICON_PATHS.landingspagina,
+          color: "accent" as const,
+          title: "Landingspagina",
+          description: "De openbare pagina die bezoekers zien vóórdat ze inloggen.",
+        },
+      ]
+    : ITEMS;
 
   return (
     <div className="flex flex-col gap-8">
@@ -31,36 +67,43 @@ export default async function BeheerPage() {
         icon={NAV_ICON_PATHS.beheer}
         color="accent"
         title="Beheer"
-        subtitle="Verberg pagina&apos;s die je niet gebruikt uit het menu — bijvoorbeeld Schenkingen als daar niemand aan bijdraagt. De gegevens blijven gewoon bewaard; je kunt een pagina hier altijd weer zichtbaar maken."
+        subtitle="Instellingen voor je account en de website."
       />
 
-      {settings?.is_admin ? (
-        <>
-          <div className="rounded-xl bg-accent/10 p-4 text-sm text-foreground">
-            <p className="font-medium">Je hebt een beheerdersaccount.</p>
-            <p className="mt-1 text-muted">
-              Nieuwe functies test ik eerst via een aparte preview-link voordat ze voor iedereen
-              live gaan. Jouw account is de enige met deze rol.
-            </p>
-          </div>
-          <LandingContentForm content={await getSiteContent()} />
-        </>
-      ) : (
-        <div className="rounded-xl bg-surface p-4 text-sm text-muted shadow-sm">
-          Je gebruikt een normaal account. Je kunt hieronder je eigen weergave aanpassen; dat
-          heeft geen invloed op andere accounts of op de website zelf.
+      {settings?.is_admin && (
+        <div className="rounded-xl bg-accent/10 p-4 text-sm text-foreground">
+          <p className="font-medium">Je hebt een beheerdersaccount.</p>
+          <p className="mt-1 text-muted">
+            Nieuwe functies test ik eerst via een aparte preview-link voordat ze voor iedereen
+            live gaan. Jouw account is de enige met deze rol.
+          </p>
         </div>
       )}
 
-      <OverviewPhotoForm photoUrl={photoUrl} />
-
-      <ChangePasswordForm />
-
-      <LockCodeForm hasLockCode={!!settings?.lock_code_hash} />
-
-      <PushNotificationForm />
-
-      <BeheerForm groups={groups} hiddenPages={hiddenPages} />
+      <div className="rounded-xl bg-surface shadow-sm">
+        {items.map((item, i) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`flex items-center gap-4 px-5 py-4 transition hover:bg-black/5 ${
+              i > 0 ? "border-t border-border" : ""
+            }`}
+          >
+            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${NAV_COLOR_CLASSES[item.color].badge}`}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d={item.icon} />
+              </svg>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium text-foreground">{item.title}</span>
+              <span className="block text-xs text-muted">{item.description}</span>
+            </span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }

@@ -1,0 +1,31 @@
+import { createClient } from "@/lib/supabase/server";
+import { NAV_ICON_PATHS, computeEffectiveNavGroups } from "@/lib/navigation";
+import BeheerSubpageHeader from "../BeheerSubpageHeader";
+import BeheerForm from "../BeheerForm";
+
+export default async function BeheerPaginasPage() {
+  const supabase = await createClient();
+  const { data: settings } = await supabase
+    .from("house_settings")
+    .select("hidden_pages, nav_order, nav_groups, nav_labels")
+    .maybeSingle();
+
+  const hiddenPages = settings?.hidden_pages ?? [];
+  const groups = computeEffectiveNavGroups({
+    groups: settings?.nav_groups ?? undefined,
+    order: settings?.nav_order ?? undefined,
+    labels: settings?.nav_labels ?? undefined,
+  });
+
+  return (
+    <div className="flex flex-col gap-8">
+      <BeheerSubpageHeader
+        icon={NAV_ICON_PATHS.beheer}
+        color="success"
+        title="Pagina's & navigatie"
+        subtitle="Verberg pagina's die je niet gebruikt, sleep de volgorde, of maak eigen groepen en namen."
+      />
+      <BeheerForm groups={groups} hiddenPages={hiddenPages} />
+    </div>
+  );
+}
