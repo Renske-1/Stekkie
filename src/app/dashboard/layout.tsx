@@ -11,7 +11,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     getReminders(),
     supabase
       .from("house_settings")
-      .select("hidden_pages, lock_code_hash, nav_order, nav_groups, nav_labels, is_admin")
+      .select("hidden_pages, lock_code_hash, nav_order, nav_groups, nav_labels, is_admin, renovation_mode")
       .maybeSingle(),
   ]);
 
@@ -25,7 +25,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <ToastProvider>
       <div className="flex min-h-screen">
-        <Sidebar reminders={reminders} hiddenPages={hiddenPages} navConfig={navConfig} isAdmin={settings?.is_admin ?? false} />
+        <Sidebar
+          reminders={reminders}
+          hiddenPages={hiddenPages}
+          navConfig={navConfig}
+          isAdmin={settings?.is_admin ?? false}
+          renovationMode={settings?.renovation_mode ?? false}
+        />
         <main className="flex-1 overflow-x-hidden bg-[var(--background)] px-6 pb-6 pt-20 sm:px-10 sm:pb-10 md:pt-10">
           {children}
         </main>

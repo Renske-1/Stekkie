@@ -49,11 +49,13 @@ export default function Sidebar({
   hiddenPages = [],
   navConfig,
   isAdmin = false,
+  renovationMode = false,
 }: {
   reminders?: Reminder[];
   hiddenPages?: string[];
   navConfig?: NavConfig;
   isAdmin?: boolean;
+  renovationMode?: boolean;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -84,7 +86,7 @@ export default function Sidebar({
     });
   }
 
-  const visibleGroups = computeEffectiveNavGroups(navConfig)
+  const visibleGroups = computeEffectiveNavGroups(navConfig, renovationMode)
     .map((group) => ({
       ...group,
       links: group.links.filter((link) => !hiddenPages.includes(link.key)),

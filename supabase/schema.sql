@@ -678,3 +678,12 @@ create policy "alleen beheerder kan de hero-afbeelding wijzigen" on storage.obje
   with check (
     bucket_id = 'site-content' and exists (select 1 from house_settings where house_settings.user_id = auth.uid() and house_settings.is_admin = true)
   );
+
+-- 43. Verbouwing/verhuizing is voor de meeste gebruikers straks een optionele extra, geen
+-- hoofdtaak — een aan/uit-schakelaar (Beheer) toont of verbergt de bouw-specifieke pagina's
+-- (Planning, Aankopen, Bouwfoto's, Inspiratie, Tijdlijn, Boodschappen). Nieuwe accounts starten
+-- met deze functies uit (default false); bestaande accounts behouden hun huidige weergave (hier
+-- expliciet op true gezet).
+alter table house_settings add column if not exists renovation_mode boolean not null default false;
+
+update house_settings set renovation_mode = true;

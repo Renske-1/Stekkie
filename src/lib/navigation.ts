@@ -119,6 +119,20 @@ export const BEHEER_LINK: NavLink = {
   color: "accent",
 };
 
+/**
+ * Pagina's die alleen zinvol zijn tijdens een verbouwing/verhuizing — voor de meeste gebruikers
+ * een optionele extra, geen hoofdtaak. Verborgen tenzij `house_settings.renovation_mode` aan
+ * staat (zie computeEffectiveNavGroups).
+ */
+export const RENOVATION_ONLY_KEYS: ReadonlySet<string> = new Set([
+  "planning",
+  "aankopen",
+  "inspiratie",
+  "fotos",
+  "tijdlijn",
+  "boodschappen",
+]);
+
 /** Per groeps-id de volgorde (array van link-keys) zoals de gebruiker die zelf heeft ingesteld. */
 export type NavOrder = Record<string, string[]>;
 
@@ -156,12 +170,15 @@ export const DEFAULT_LINK_LABELS: NavLabels = Object.fromEntries(
  */
 export function computeEffectiveNavGroups(
   config?: NavConfig,
+  renovationMode: boolean = true,
 ): { id: string; label: string; links: NavLink[] }[] {
   const groupDefs = config?.groups && config.groups.length > 0 ? config.groups : DEFAULT_NAV_GROUP_DEFS;
   const order = config?.order ?? {};
   const labels = config?.labels ?? {};
 
-  const allLinks = NAV_GROUPS.flatMap((g) => g.links);
+  const allLinks = NAV_GROUPS.flatMap((g) => g.links).filter(
+    (l) => renovationMode || !RENOVATION_ONLY_KEYS.has(l.key),
+  );
   const allLinksByKey = new Map(allLinks.map((l) => [l.key, l]));
   const claimedKeys = new Set(Object.values(order).flat());
   const defaultGroupIdForKey = new Map(NAV_GROUPS.flatMap((g) => g.links.map((l) => [l.key, g.label] as const)));

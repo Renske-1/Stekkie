@@ -239,3 +239,21 @@ export async function changePassword(formData: FormData) {
   const { error } = await supabase.auth.updateUser({ password });
   if (error) throw new Error(friendlyError(error));
 }
+
+export async function setRenovationMode(enabled: boolean) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Niet ingelogd.");
+
+  const { error } = await supabase.from("house_settings").upsert({
+    user_id: user.id,
+    renovation_mode: enabled,
+    updated_at: new Date().toISOString(),
+  });
+
+  if (error) throw new Error(friendlyError(error));
+
+  revalidatePath("/dashboard", "layout");
+}

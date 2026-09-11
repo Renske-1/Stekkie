@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { DEFAULT_LINK_LABELS, type NavGroupDef, type NavLabels, type NavLink } from "@/lib/navigation";
+import { DEFAULT_LINK_LABELS, DEFAULT_NAV_GROUP_DEFS, type NavGroupDef, type NavLabels, type NavLink } from "@/lib/navigation";
 import { useToast } from "@/components/ToastProvider";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { setPageHidden, updateNavGroups, updateNavLabels, updateNavOrder } from "./actions";
@@ -266,7 +266,7 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
               onSave={(v) => renameGroup(group.id, v)}
               className="min-w-0 flex-1 bg-transparent text-xs font-semibold tracking-wide text-muted uppercase focus:text-foreground focus:outline-none"
             />
-            {group.links.length === 0 && (
+            {group.links.length === 0 && !DEFAULT_NAV_GROUP_DEFS.some((d) => d.id === group.id) && (
               <ConfirmDeleteButton
                 action={deleteGroup(group.id)}
                 confirmText="Groep verwijderen?"

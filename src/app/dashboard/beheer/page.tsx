@@ -8,6 +8,13 @@ type BeheerItem = { href: string; icon: string; color: NavColor; title: string; 
 
 const ITEMS: BeheerItem[] = [
   {
+    href: "/dashboard/beheer/verbouwing",
+    icon: BEHEER_ICON_PATHS.verbouwing,
+    color: "gold",
+    title: "Verbouwing of verhuizing",
+    description: "Extra pagina's aan- of uitzetten voor wie op dit moment (ver)bouwt of verhuist.",
+  },
+  {
     href: "/dashboard/beheer/foto",
     icon: NAV_ICON_PATHS.fotos,
     color: "plum",
