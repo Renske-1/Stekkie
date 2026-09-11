@@ -8,6 +8,7 @@ import OverviewPhotoForm from "./OverviewPhotoForm";
 import LockCodeForm from "./LockCodeForm";
 import PushNotificationForm from "./PushNotificationForm";
 import LandingContentForm from "./LandingContentForm";
+import ChangePasswordForm from "./ChangePasswordForm";
 
 export default async function BeheerPage() {
   const supabase = await createClient();
@@ -52,6 +53,8 @@ export default async function BeheerPage() {
       )}
 
       <OverviewPhotoForm photoUrl={photoUrl} />
+
+      <ChangePasswordForm />
 
       <LockCodeForm hasLockCode={!!settings?.lock_code_hash} />
 

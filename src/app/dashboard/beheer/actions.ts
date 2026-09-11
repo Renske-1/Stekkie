@@ -227,3 +227,15 @@ export async function removeHeroImage() {
 
   revalidatePath("/");
 }
+
+export async function changePassword(formData: FormData) {
+  const password = String(formData.get("password") ?? "");
+  const confirmPassword = String(formData.get("confirm_password") ?? "");
+
+  if (password.length < 8) throw new Error("Wachtwoord moet minimaal 8 tekens lang zijn.");
+  if (password !== confirmPassword) throw new Error("Wachtwoorden komen niet overeen.");
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw new Error(friendlyError(error));
+}
