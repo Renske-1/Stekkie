@@ -10,9 +10,9 @@ export type SiteContent = {
   featureGroups: FeatureGroup[];
 };
 
-export const DEFAULT_HERO_TITLE = "Houd overzicht tijdens de bouw of verbouwing van je huis";
+export const DEFAULT_HERO_TITLE = "Grip op je huis en huishouden";
 export const DEFAULT_HERO_SUBTITLE =
-  "Budget, gemaakte kosten, aankopen per kamer, schenkingen, sparen, planning met vakmensen, bouwfoto's en inspiratie — allemaal op één plek. Gratis, en alleen zichtbaar voor jou.";
+  "Van vast budget tot klussen en documenten — alles rond je huis en huishouden overzichtelijk op één plek. Gratis, en alleen zichtbaar voor jou.";
 export const DEFAULT_FEATURE_GROUPS: FeatureGroup[] = [
   { title: "Financieel", color: "accent", items: ["Vast budget", "Extra inkomsten", "Kosten", "Schenkingen", "Sparen"] },
   { title: "Huis", color: "teal", items: ["Planning", "Aankopen", "Bouwfoto's", "Documenten", "Inspiratie"] },
