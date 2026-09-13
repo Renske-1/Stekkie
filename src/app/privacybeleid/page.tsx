@@ -1,0 +1,115 @@
+import LegalPage from "@/components/LegalPage";
+
+export const metadata = { title: "Privacybeleid — Stekkie" };
+
+export default function PrivacybeleidPage() {
+  return (
+    <LegalPage title="Privacybeleid">
+      <p className="text-muted">Laatst bijgewerkt: september 2026.</p>
+
+      <section>
+        <h2>Wie is verantwoordelijk</h2>
+        <p>
+          Stekkie is een klein, persoonlijk gemaakt hulpmiddel voor het bijhouden van een
+          huishouden (en optioneel een verbouwing of verhuizing). Voor vragen over je gegevens of
+          dit privacybeleid kun je mailen naar{" "}
+          <a href="mailto:renskeroovers7@gmail.com">renskeroovers7@gmail.com</a>.
+        </p>
+      </section>
+
+      <section>
+        <h2>Welke gegevens verzamelen we</h2>
+        <ul>
+          <li>
+            <strong>Accountgegevens</strong>: je e-mailadres en (versleuteld opgeslagen) wachtwoord,
+            nodig om in te loggen.
+          </li>
+          <li>
+            <strong>De gegevens die je zelf invoert</strong>: bijvoorbeeld je budget, kosten,
+            spaardoelen, foto&apos;s en documenten die je uploadt. Dit is en blijft alleen voor jou
+            zichtbaar.
+          </li>
+          <li>
+            <strong>Technische gegevens</strong>: standaard verkeersgegevens die elke website
+            verzamelt om te werken, zoals IP-adres, browsertype en tijdstip van bezoek — via de
+            logs van onze hostingpartijen.
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Waarvoor gebruiken we deze gegevens</h2>
+        <p>
+          Uitsluitend om Stekkie te laten werken: inloggen, jouw gegevens tonen en opslaan, en (als
+          je dat aanzet) je een e-mail of pushmelding sturen. We gebruiken je gegevens niet voor
+          advertenties, verkopen ze niet door aan derden, en delen ze niet met anderen.
+        </p>
+      </section>
+
+      <section>
+        <h2>Waar wordt het opgeslagen</h2>
+        <p>
+          Je gegevens staan in een database bij <a href="https://supabase.com">Supabase</a>, en de
+          website zelf draait bij <a href="https://vercel.com">Vercel</a>. Beide zijn gangbare,
+          professionele hostingpartijen die zelf ook aan privacywetgeving moeten voldoen. Binnen de
+          database is elk account strikt afgeschermd: jouw gegevens zijn technisch alleen op te
+          vragen met jouw eigen inlog, ook niet door andere gebruikers van Stekkie.
+        </p>
+      </section>
+
+      <section>
+        <h2>Delen met derden</h2>
+        <p>
+          We delen je gegevens niet met derden, met uitzondering van de partijen die nodig zijn om
+          de dienst te laten draaien: Supabase (opslag), Vercel (hosting), en Google/Gmail (voor
+          het versturen van systeemmails zoals een bevestigings- of wachtwoord-reset-mail).
+        </p>
+      </section>
+
+      <section>
+        <h2>Hoe lang bewaren we je gegevens</h2>
+        <p>
+          Zolang je een account hebt. Wil je je account en alle bijbehorende gegevens laten
+          verwijderen, stuur dan een mail naar{" "}
+          <a href="mailto:renskeroovers7@gmail.com">renskeroovers7@gmail.com</a> — we verwijderen
+          dan alles binnen een redelijke termijn.
+        </p>
+      </section>
+
+      <section>
+        <h2>Cookies</h2>
+        <p>
+          Stekkie gebruikt geen advertentie- of trackingcookies. Er wordt alleen een technisch
+          noodzakelijk sessiecookie gebruikt om je ingelogd te houden, en je thema-voorkeur
+          (licht/donker) wordt lokaal in je browser onthouden.
+        </p>
+      </section>
+
+      <section>
+        <h2>Beveiliging</h2>
+        <p>
+          Wachtwoorden worden versleuteld opgeslagen en zijn voor niemand — ook niet voor ons —
+          leesbaar. Je kunt daarnaast optioneel een extra toegangscode instellen voor een
+          vergrendelscherm en voor het openen van documenten.
+        </p>
+      </section>
+
+      <section>
+        <h2>Jouw rechten</h2>
+        <p>
+          Je hebt altijd recht op inzage, correctie en verwijdering van je gegevens. De meeste
+          gegevens kun je zelf direct in de app aanpassen of verwijderen; voor een verzoek om je
+          hele account te verwijderen kun je mailen.
+        </p>
+      </section>
+
+      <section>
+        <h2>Wijzigingen</h2>
+        <p>
+          Dit privacybeleid kan af en toe worden aangepast, bijvoorbeeld als er een nieuwe functie
+          bijkomt. De datum bovenaan deze pagina geeft aan wanneer dat voor het laatst is gebeurd.
+        </p>
+      </section>
+    </LegalPage>
+  );
+}

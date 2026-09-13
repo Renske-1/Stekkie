@@ -99,8 +99,19 @@ export default async function Home() {
         </div>
       </section>
 
-      <footer className="border-t border-border px-6 py-6 text-center text-xs text-muted sm:px-10">
-        Stekkie
+      <footer className="flex flex-col items-center gap-2 border-t border-border px-6 py-6 text-center text-xs text-muted sm:px-10">
+        <span>Stekkie</span>
+        <nav className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+          <Link href="/privacybeleid" className="hover:text-[var(--huis-accent)]">
+            Privacybeleid
+          </Link>
+          <Link href="/voorwaarden" className="hover:text-[var(--huis-accent)]">
+            Gebruiksvoorwaarden
+          </Link>
+          <a href="mailto:renskeroovers7@gmail.com" className="hover:text-[var(--huis-accent)]">
+            Contact
+          </a>
+        </nav>
       </footer>
     </div>
   );
