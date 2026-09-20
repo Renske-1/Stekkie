@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { daysBetween, formatCurrency, formatDate, lastNMonthsRange, monthYearShort } from "@/lib/format";
+import { daysBetween, formatCurrency, formatDate, lastNFourWeekPeriodsRange, monthYearShort } from "@/lib/format";
 import { monthlyAmount, SECTION_PALETTE, type BudgetSectionRow } from "@/lib/budget";
 import { knownSavingsBalanceSeries } from "@/lib/savings";
 import Card from "@/components/ui/Card";
@@ -16,7 +16,7 @@ export default async function OverzichtPage() {
   const supabase = await createClient();
 
   const AVERAGE_MONTHS = 3;
-  const { start: avgStart, end: avgEnd } = lastNMonthsRange(AVERAGE_MONTHS);
+  const { start: avgStart, end: avgEnd } = lastNFourWeekPeriodsRange(AVERAGE_MONTHS);
   const [buildCosts, purchases, gifts, savingsGoals, houseSettings, budgetItems, budgetSections, extraIncome] =
     await Promise.all([
       supabase.from("build_costs").select("amount"),

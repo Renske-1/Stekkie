@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { formatCurrency, lastNMonthsRange } from "@/lib/format";
+import { formatCurrency, lastNFourWeekPeriodsRange } from "@/lib/format";
 import { monthlyAmount, type BudgetSectionRow } from "@/lib/budget";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
@@ -20,7 +20,7 @@ type BudgetItem = {
 export default async function BudgetPage() {
   const supabase = await createClient();
   const AVERAGE_MONTHS = 3;
-  const { start, end } = lastNMonthsRange(AVERAGE_MONTHS);
+  const { start, end } = lastNFourWeekPeriodsRange(AVERAGE_MONTHS);
   const [{ data }, { data: sectionData }, { data: splitData }, { data: expenseData }, { data: extraIncomeData }] =
     await Promise.all([
       supabase.from("budget_items").select("*").order("created_at", { ascending: true }),

@@ -46,12 +46,17 @@ export function daysBetween(from: string, to: string) {
   return Math.round((b - a) / msPerDay);
 }
 
-/** Geeft start- en einddatum (YYYY-MM-DD) van de laatste n hele kalendermaanden, incl. de huidige maand. */
-export function lastNMonthsRange(n: number) {
-  const now = new Date();
-  const endMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0));
-  const startMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (n - 1), 1));
-  return { start: startMonth.toISOString().slice(0, 10), end: endMonth.toISOString().slice(0, 10) };
+/**
+ * Geeft start- en einddatum (YYYY-MM-DD) van de laatste n×4 weken, tot en met vandaag.
+ * Gebruikt vaste blokken van 4 weken i.p.v. kalendermaanden, zodat elke "maand" in het
+ * gemiddelde altijd evenveel weken meetelt (kalendermaanden hebben soms maar 3 volle weken).
+ */
+export function lastNFourWeekPeriodsRange(n: number) {
+  const weeks = n * 4;
+  const end = new Date();
+  const start = new Date(end);
+  start.setDate(start.getDate() - weeks * 7 + 1);
+  return { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) };
 }
 
 export function monthLabel(month: string) {
