@@ -69,11 +69,11 @@ function AddSectionForm({ type }: { type: "inkomsten" | "uitgaven" }) {
 export default function BudgetList({
   sections,
   items,
-  extraInkomstenPer4Weken,
+  extraInkomstenLaatste4,
 }: {
   sections: BudgetSectionRow[];
   items: BudgetItem[];
-  extraInkomstenPer4Weken: number;
+  extraInkomstenLaatste4: number;
 }) {
   const [tab, setTab] = useState<"inkomsten" | "uitgaven">("inkomsten");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -144,13 +144,13 @@ export default function BudgetList({
 
       <AddBudgetItemForm sections={tabSections} />
 
-      {tab === "inkomsten" && extraInkomstenPer4Weken > 0 && (
+      {tab === "inkomsten" && extraInkomstenLaatste4 > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-5 shadow-sm">
           <div>
-            <h2 className="text-sm font-medium text-foreground">Extra inkomsten (gemiddeld per 4 weken)</h2>
+            <h2 className="text-sm font-medium text-foreground">Extra inkomsten (laatste 4 weken)</h2>
             <p className="mt-1 text-xs text-muted">
-              Gemiddelde van de laatste 3 periodes van 4 weken, automatisch meegeteld in het inkomen hierboven —
-              bewerk losse weken via{" "}
+              Som van de 4 meest recente ingevulde weken, automatisch meegeteld in het inkomen hierboven — bewerk
+              losse weken via{" "}
               <Link href="/dashboard/extra-inkomsten" className="text-[var(--huis-accent)] hover:underline">
                 Extra inkomsten
               </Link>
@@ -158,7 +158,7 @@ export default function BudgetList({
             </p>
           </div>
           <span className="text-sm font-semibold text-[var(--huis-groen)]">
-            {formatCurrency(extraInkomstenPer4Weken)} / 4 weken
+            {formatCurrency(extraInkomstenLaatste4)}
           </span>
         </div>
       )}

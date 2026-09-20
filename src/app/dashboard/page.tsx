@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { daysBetween, formatCurrency, formatDate, lastNFourWeekPeriodsRange, monthYearShort } from "@/lib/format";
+import { daysBetween, formatCurrency, formatDate, monthYearShort } from "@/lib/format";
 import { monthlyAmount, SECTION_PALETTE, type BudgetSectionRow } from "@/lib/budget";
 import { knownSavingsBalanceSeries } from "@/lib/savings";
 import Card from "@/components/ui/Card";
@@ -15,8 +15,6 @@ import { NAV_ICON_PATHS } from "@/lib/navigation";
 export default async function OverzichtPage() {
   const supabase = await createClient();
 
-  const PERIODS_4_WEKEN = 3;
-  const { start: avgStart, end: avgEnd } = lastNFourWeekPeriodsRange(PERIODS_4_WEKEN);
   const [buildCosts, purchases, gifts, savingsGoals, houseSettings, budgetItems, budgetSections, extraIncome] =
     await Promise.all([
       supabase.from("build_costs").select("amount"),
@@ -26,11 +24,10 @@ export default async function OverzichtPage() {
       supabase.from("house_settings").select("move_in_date, overview_photo_path, welcome_dismissed").maybeSingle(),
       supabase.from("budget_items").select("section_id, amount, frequency, is_estimate"),
       supabase.from("budget_sections").select("*").order("created_at", { ascending: true }),
-      supabase.from("extra_income").select("amount").gte("week_start", avgStart).lte("week_start", avgEnd),
+      supabase.from("extra_income").select("amount").order("week_start", { ascending: false }).limit(4),
     ]);
 
-  const extraInkomstenPer4Weken =
-    (extraIncome.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0) / PERIODS_4_WEKEN;
+  const extraInkomstenLaatste4 = (extraIncome.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
 
   const overviewPhotoUrl = await getOverviewPhotoUrl(houseSettings.data?.overview_photo_path ?? null);
 
@@ -53,7 +50,7 @@ export default async function OverzichtPage() {
     }))
     .filter((s) => s.value > 0);
 
-  const totaalInkomenPerMaand = monthlyForSection((s) => s?.type === "inkomsten") + extraInkomstenPer4Weken;
+  const totaalInkomenPerMaand = monthlyForSection((s) => s?.type === "inkomsten") + extraInkomstenLaatste4;
   const totaalSparenPerMaand = monthlyForSection((s) => s?.role === "sparen");
   const totaalUitgavenPerMaand = monthlyForSection((s) => s?.type === "uitgaven" && s.role !== "sparen");
   const saldoPerMaand = totaalInkomenPerMaand - totaalSparenPerMaand - totaalUitgavenPerMaand;
@@ -125,9 +122,9 @@ export default async function OverzichtPage() {
           <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">
             {formatCurrency(totaalInkomenPerMaand)}
           </p>
-          {extraInkomstenPer4Weken > 0 && (
+          {extraInkomstenLaatste4 > 0 && (
             <p className="mt-1 text-xs text-muted">
-              Incl. {formatCurrency(extraInkomstenPer4Weken)} Extra inkomsten (gemiddeld per 4 weken)
+              Incl. {formatCurrency(extraInkomstenLaatste4)} Extra inkomsten (som laatste 4 weken)
             </p>
           )}
         </Card>

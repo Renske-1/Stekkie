@@ -46,19 +46,6 @@ export function daysBetween(from: string, to: string) {
   return Math.round((b - a) / msPerDay);
 }
 
-/**
- * Geeft start- en einddatum (YYYY-MM-DD) van de laatste n×4 weken, tot en met vandaag.
- * Gebruikt vaste blokken van 4 weken i.p.v. kalendermaanden, zodat elke "maand" in het
- * gemiddelde altijd evenveel weken meetelt (kalendermaanden hebben soms maar 3 volle weken).
- */
-export function lastNFourWeekPeriodsRange(n: number) {
-  const weeks = n * 4;
-  const end = new Date();
-  const start = new Date(end);
-  start.setDate(start.getDate() - weeks * 7 + 1);
-  return { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) };
-}
-
 export function monthLabel(month: string) {
   const [year, monthNum] = month.split("-").map(Number);
   return new Intl.DateTimeFormat("nl-NL", { month: "long", year: "numeric" }).format(
