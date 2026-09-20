@@ -15,8 +15,8 @@ import { NAV_ICON_PATHS } from "@/lib/navigation";
 export default async function OverzichtPage() {
   const supabase = await createClient();
 
-  const AVERAGE_MONTHS = 3;
-  const { start: avgStart, end: avgEnd } = lastNFourWeekPeriodsRange(AVERAGE_MONTHS);
+  const PERIODS_4_WEKEN = 3;
+  const { start: avgStart, end: avgEnd } = lastNFourWeekPeriodsRange(PERIODS_4_WEKEN);
   const [buildCosts, purchases, gifts, savingsGoals, houseSettings, budgetItems, budgetSections, extraIncome] =
     await Promise.all([
       supabase.from("build_costs").select("amount"),
@@ -29,8 +29,8 @@ export default async function OverzichtPage() {
       supabase.from("extra_income").select("amount").gte("week_start", avgStart).lte("week_start", avgEnd),
     ]);
 
-  const extraInkomstenGemiddeld =
-    (extraIncome.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0) / AVERAGE_MONTHS;
+  const extraInkomstenPer4Weken =
+    (extraIncome.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0) / PERIODS_4_WEKEN;
 
   const overviewPhotoUrl = await getOverviewPhotoUrl(houseSettings.data?.overview_photo_path ?? null);
 
@@ -53,7 +53,7 @@ export default async function OverzichtPage() {
     }))
     .filter((s) => s.value > 0);
 
-  const totaalInkomenPerMaand = monthlyForSection((s) => s?.type === "inkomsten") + extraInkomstenGemiddeld;
+  const totaalInkomenPerMaand = monthlyForSection((s) => s?.type === "inkomsten") + extraInkomstenPer4Weken;
   const totaalSparenPerMaand = monthlyForSection((s) => s?.role === "sparen");
   const totaalUitgavenPerMaand = monthlyForSection((s) => s?.type === "uitgaven" && s.role !== "sparen");
   const saldoPerMaand = totaalInkomenPerMaand - totaalSparenPerMaand - totaalUitgavenPerMaand;
@@ -125,9 +125,9 @@ export default async function OverzichtPage() {
           <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">
             {formatCurrency(totaalInkomenPerMaand)}
           </p>
-          {extraInkomstenGemiddeld > 0 && (
+          {extraInkomstenPer4Weken > 0 && (
             <p className="mt-1 text-xs text-muted">
-              Incl. {formatCurrency(extraInkomstenGemiddeld)} gemiddeld Extra inkomsten / maand
+              Incl. {formatCurrency(extraInkomstenPer4Weken)} Extra inkomsten (gemiddeld per 4 weken)
             </p>
           )}
         </Card>

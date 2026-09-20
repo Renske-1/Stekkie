@@ -19,8 +19,8 @@ type BudgetItem = {
 
 export default async function BudgetPage() {
   const supabase = await createClient();
-  const AVERAGE_MONTHS = 3;
-  const { start, end } = lastNFourWeekPeriodsRange(AVERAGE_MONTHS);
+  const PERIODS_4_WEKEN = 3;
+  const { start, end } = lastNFourWeekPeriodsRange(PERIODS_4_WEKEN);
   const [{ data }, { data: sectionData }, { data: splitData }, { data: expenseData }, { data: extraIncomeData }] =
     await Promise.all([
       supabase.from("budget_items").select("*").order("created_at", { ascending: true }),
@@ -32,7 +32,7 @@ export default async function BudgetPage() {
 
   const sharedExpenses = expenseData ?? [];
   const extraInkomstenTotaal = (extraIncomeData ?? []).reduce((sum, row) => sum + Number(row.amount), 0);
-  const extraInkomstenGemiddeld = extraInkomstenTotaal / AVERAGE_MONTHS;
+  const extraInkomstenPer4Weken = extraInkomstenTotaal / PERIODS_4_WEKEN;
 
   const items = (data ?? []) as BudgetItem[];
   const sections = (sectionData ?? []) as BudgetSectionRow[];
@@ -50,7 +50,8 @@ export default async function BudgetPage() {
       .filter((item) => predicate(item, sectionById.get(item.section_id)))
       .reduce((sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency), 0);
 
-  const totaalInkomen = monthlyFor((item, s) => s?.type === "inkomsten" && !item.is_estimate) + extraInkomstenGemiddeld;
+  const totaalInkomen =
+    monthlyFor((item, s) => s?.type === "inkomsten" && !item.is_estimate) + extraInkomstenPer4Weken;
   const totaalSparen = monthlyFor((item, s) => s?.role === "sparen" && !item.is_estimate);
   const totaalUitgaven = monthlyFor((item, s) => s?.type === "uitgaven" && s.role !== "sparen" && !item.is_estimate);
   const saldo = totaalInkomen - totaalSparen - totaalUitgaven;
@@ -70,9 +71,9 @@ export default async function BudgetPage() {
           <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">
             {formatCurrency(totaalInkomen)}
           </p>
-          {extraInkomstenGemiddeld > 0 && (
+          {extraInkomstenPer4Weken > 0 && (
             <p className="mt-1 text-xs text-muted">
-              Incl. {formatCurrency(extraInkomstenGemiddeld)} gemiddeld Extra inkomsten / maand
+              Incl. {formatCurrency(extraInkomstenPer4Weken)} Extra inkomsten (gemiddeld per 4 weken)
             </p>
           )}
         </div>
@@ -108,7 +109,7 @@ export default async function BudgetPage() {
         </div>
       </CollapsibleSection>
 
-      <BudgetList sections={sections} items={items} extraInkomstenGemiddeld={extraInkomstenGemiddeld} />
+      <BudgetList sections={sections} items={items} extraInkomstenPer4Weken={extraInkomstenPer4Weken} />
     </div>
   );
 }
