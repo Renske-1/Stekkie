@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { daysBetween, formatCurrency, formatDate, monthYearShort } from "@/lib/format";
+import { currentMonth, daysBetween, formatCurrency, formatDate, monthRange, monthYearShort } from "@/lib/format";
 import { monthlyAmount, SECTION_PALETTE, type BudgetSectionRow } from "@/lib/budget";
 import { knownSavingsBalanceSeries } from "@/lib/savings";
 import Card from "@/components/ui/Card";
@@ -15,15 +15,20 @@ import { NAV_ICON_PATHS } from "@/lib/navigation";
 export default async function OverzichtPage() {
   const supabase = await createClient();
 
-  const [buildCosts, purchases, gifts, savingsGoals, houseSettings, budgetItems, budgetSections] = await Promise.all([
-    supabase.from("build_costs").select("amount"),
-    supabase.from("purchases").select("amount_now"),
-    supabase.from("gifts").select("amount, status"),
-    supabase.from("savings_goals").select("month, end_balance").order("month", { ascending: true }),
-    supabase.from("house_settings").select("move_in_date, overview_photo_path, welcome_dismissed").maybeSingle(),
-    supabase.from("budget_items").select("section_id, amount, frequency, is_estimate"),
-    supabase.from("budget_sections").select("*").order("created_at", { ascending: true }),
-  ]);
+  const { start: monthStart, end: monthEnd } = monthRange(currentMonth());
+  const [buildCosts, purchases, gifts, savingsGoals, houseSettings, budgetItems, budgetSections, extraIncome] =
+    await Promise.all([
+      supabase.from("build_costs").select("amount"),
+      supabase.from("purchases").select("amount_now"),
+      supabase.from("gifts").select("amount, status"),
+      supabase.from("savings_goals").select("month, end_balance").order("month", { ascending: true }),
+      supabase.from("house_settings").select("move_in_date, overview_photo_path, welcome_dismissed").maybeSingle(),
+      supabase.from("budget_items").select("section_id, amount, frequency, is_estimate"),
+      supabase.from("budget_sections").select("*").order("created_at", { ascending: true }),
+      supabase.from("extra_income").select("amount").gte("week_start", monthStart).lte("week_start", monthEnd),
+    ]);
+
+  const extraInkomstenDezeMaand = (extraIncome.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
 
   const overviewPhotoUrl = await getOverviewPhotoUrl(houseSettings.data?.overview_photo_path ?? null);
 
@@ -46,7 +51,7 @@ export default async function OverzichtPage() {
     }))
     .filter((s) => s.value > 0);
 
-  const totaalInkomenPerMaand = monthlyForSection((s) => s?.type === "inkomsten");
+  const totaalInkomenPerMaand = monthlyForSection((s) => s?.type === "inkomsten") + extraInkomstenDezeMaand;
   const totaalSparenPerMaand = monthlyForSection((s) => s?.role === "sparen");
   const totaalUitgavenPerMaand = monthlyForSection((s) => s?.type === "uitgaven" && s.role !== "sparen");
   const saldoPerMaand = totaalInkomenPerMaand - totaalSparenPerMaand - totaalUitgavenPerMaand;
@@ -118,6 +123,9 @@ export default async function OverzichtPage() {
           <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">
             {formatCurrency(totaalInkomenPerMaand)}
           </p>
+          {extraInkomstenDezeMaand > 0 && (
+            <p className="mt-1 text-xs text-muted">Incl. {formatCurrency(extraInkomstenDezeMaand)} extra deze maand</p>
+          )}
         </Card>
         <Card>
           <p className="text-sm text-muted">Sparen / maand</p>
