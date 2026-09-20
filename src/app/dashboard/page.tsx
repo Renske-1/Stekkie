@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { currentMonth, daysBetween, formatCurrency, formatDate, monthRange, monthYearShort } from "@/lib/format";
+import { daysBetween, formatCurrency, formatDate, lastNMonthsRange, monthYearShort } from "@/lib/format";
 import { monthlyAmount, SECTION_PALETTE, type BudgetSectionRow } from "@/lib/budget";
 import { knownSavingsBalanceSeries } from "@/lib/savings";
 import Card from "@/components/ui/Card";
@@ -15,7 +15,8 @@ import { NAV_ICON_PATHS } from "@/lib/navigation";
 export default async function OverzichtPage() {
   const supabase = await createClient();
 
-  const { start: monthStart, end: monthEnd } = monthRange(currentMonth());
+  const AVERAGE_MONTHS = 3;
+  const { start: avgStart, end: avgEnd } = lastNMonthsRange(AVERAGE_MONTHS);
   const [buildCosts, purchases, gifts, savingsGoals, houseSettings, budgetItems, budgetSections, extraIncome] =
     await Promise.all([
       supabase.from("build_costs").select("amount"),
@@ -25,10 +26,11 @@ export default async function OverzichtPage() {
       supabase.from("house_settings").select("move_in_date, overview_photo_path, welcome_dismissed").maybeSingle(),
       supabase.from("budget_items").select("section_id, amount, frequency, is_estimate"),
       supabase.from("budget_sections").select("*").order("created_at", { ascending: true }),
-      supabase.from("extra_income").select("amount").gte("week_start", monthStart).lte("week_start", monthEnd),
+      supabase.from("extra_income").select("amount").gte("week_start", avgStart).lte("week_start", avgEnd),
     ]);
 
-  const extraInkomstenDezeMaand = (extraIncome.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
+  const extraInkomstenGemiddeld =
+    (extraIncome.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0) / AVERAGE_MONTHS;
 
   const overviewPhotoUrl = await getOverviewPhotoUrl(houseSettings.data?.overview_photo_path ?? null);
 
@@ -51,7 +53,7 @@ export default async function OverzichtPage() {
     }))
     .filter((s) => s.value > 0);
 
-  const totaalInkomenPerMaand = monthlyForSection((s) => s?.type === "inkomsten") + extraInkomstenDezeMaand;
+  const totaalInkomenPerMaand = monthlyForSection((s) => s?.type === "inkomsten") + extraInkomstenGemiddeld;
   const totaalSparenPerMaand = monthlyForSection((s) => s?.role === "sparen");
   const totaalUitgavenPerMaand = monthlyForSection((s) => s?.type === "uitgaven" && s.role !== "sparen");
   const saldoPerMaand = totaalInkomenPerMaand - totaalSparenPerMaand - totaalUitgavenPerMaand;
@@ -123,8 +125,10 @@ export default async function OverzichtPage() {
           <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">
             {formatCurrency(totaalInkomenPerMaand)}
           </p>
-          {extraInkomstenDezeMaand > 0 && (
-            <p className="mt-1 text-xs text-muted">Incl. {formatCurrency(extraInkomstenDezeMaand)} extra deze maand</p>
+          {extraInkomstenGemiddeld > 0 && (
+            <p className="mt-1 text-xs text-muted">
+              Incl. {formatCurrency(extraInkomstenGemiddeld)} gemiddeld Extra inkomsten / maand
+            </p>
           )}
         </Card>
         <Card>

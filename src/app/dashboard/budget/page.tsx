@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { formatCurrency, currentMonth, monthRange } from "@/lib/format";
+import { formatCurrency, lastNMonthsRange } from "@/lib/format";
 import { monthlyAmount, type BudgetSectionRow } from "@/lib/budget";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
@@ -19,7 +19,8 @@ type BudgetItem = {
 
 export default async function BudgetPage() {
   const supabase = await createClient();
-  const { start, end } = monthRange(currentMonth());
+  const AVERAGE_MONTHS = 3;
+  const { start, end } = lastNMonthsRange(AVERAGE_MONTHS);
   const [{ data }, { data: sectionData }, { data: splitData }, { data: expenseData }, { data: extraIncomeData }] =
     await Promise.all([
       supabase.from("budget_items").select("*").order("created_at", { ascending: true }),
@@ -30,7 +31,8 @@ export default async function BudgetPage() {
     ]);
 
   const sharedExpenses = expenseData ?? [];
-  const extraInkomstenDezeMaand = (extraIncomeData ?? []).reduce((sum, row) => sum + Number(row.amount), 0);
+  const extraInkomstenTotaal = (extraIncomeData ?? []).reduce((sum, row) => sum + Number(row.amount), 0);
+  const extraInkomstenGemiddeld = extraInkomstenTotaal / AVERAGE_MONTHS;
 
   const items = (data ?? []) as BudgetItem[];
   const sections = (sectionData ?? []) as BudgetSectionRow[];
@@ -48,7 +50,7 @@ export default async function BudgetPage() {
       .filter((item) => predicate(item, sectionById.get(item.section_id)))
       .reduce((sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency), 0);
 
-  const totaalInkomen = monthlyFor((item, s) => s?.type === "inkomsten" && !item.is_estimate) + extraInkomstenDezeMaand;
+  const totaalInkomen = monthlyFor((item, s) => s?.type === "inkomsten" && !item.is_estimate) + extraInkomstenGemiddeld;
   const totaalSparen = monthlyFor((item, s) => s?.role === "sparen" && !item.is_estimate);
   const totaalUitgaven = monthlyFor((item, s) => s?.type === "uitgaven" && s.role !== "sparen" && !item.is_estimate);
   const saldo = totaalInkomen - totaalSparen - totaalUitgaven;
@@ -68,9 +70,9 @@ export default async function BudgetPage() {
           <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">
             {formatCurrency(totaalInkomen)}
           </p>
-          {extraInkomstenDezeMaand > 0 && (
+          {extraInkomstenGemiddeld > 0 && (
             <p className="mt-1 text-xs text-muted">
-              Incl. {formatCurrency(extraInkomstenDezeMaand)} Extra inkomsten deze maand
+              Incl. {formatCurrency(extraInkomstenGemiddeld)} gemiddeld Extra inkomsten / maand
             </p>
           )}
         </div>
@@ -106,7 +108,7 @@ export default async function BudgetPage() {
         </div>
       </CollapsibleSection>
 
-      <BudgetList sections={sections} items={items} extraInkomstenDezeMaand={extraInkomstenDezeMaand} />
+      <BudgetList sections={sections} items={items} extraInkomstenGemiddeld={extraInkomstenGemiddeld} />
     </div>
   );
 }
