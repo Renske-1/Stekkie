@@ -24,7 +24,6 @@ export default async function OverzichtPage() {
     houseSettings,
     budgetItems,
     budgetSections,
-    extraIncome,
     unexpectedCosts,
   ] =
     await Promise.all([
@@ -35,11 +34,9 @@ export default async function OverzichtPage() {
       supabase.from("house_settings").select("move_in_date, overview_photo_path, welcome_dismissed").maybeSingle(),
       supabase.from("budget_items").select("section_id, amount, frequency, is_estimate"),
       supabase.from("budget_sections").select("*").order("created_at", { ascending: true }),
-      supabase.from("extra_income").select("amount").order("week_start", { ascending: false }).limit(4),
       supabase.from("unexpected_costs").select("amount").gte("date", monthStart).lte("date", monthEnd),
     ]);
 
-  const extraInkomstenLaatste4 = (extraIncome.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
   const onvoorzienDezeMaand = (unexpectedCosts.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
 
   const overviewPhotoUrl = await getOverviewPhotoUrl(houseSettings.data?.overview_photo_path ?? null);
@@ -63,7 +60,7 @@ export default async function OverzichtPage() {
     }))
     .filter((s) => s.value > 0);
 
-  const totaalInkomenPerMaand = monthlyForSection((s) => s?.type === "inkomsten") + extraInkomstenLaatste4;
+  const totaalInkomenPerMaand = monthlyForSection((s) => s?.type === "inkomsten");
   const totaalSparenPerMaand = monthlyForSection((s) => s?.role === "sparen");
   const totaalUitgavenPerMaand = monthlyForSection((s) => s?.type === "uitgaven" && s.role !== "sparen");
   const saldoPerMaand = totaalInkomenPerMaand - totaalSparenPerMaand - totaalUitgavenPerMaand;
@@ -135,11 +132,6 @@ export default async function OverzichtPage() {
           <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">
             {formatCurrency(totaalInkomenPerMaand)}
           </p>
-          {extraInkomstenLaatste4 > 0 && (
-            <p className="mt-1 text-xs text-muted">
-              Incl. {formatCurrency(extraInkomstenLaatste4)} Extra inkomsten (som laatste 4 weken)
-            </p>
-          )}
         </Card>
         <Card>
           <p className="text-sm text-muted">Sparen / maand</p>
