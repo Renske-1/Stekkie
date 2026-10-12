@@ -107,3 +107,14 @@ export const REPEAT_LABEL: Record<Repeat, string> = {
   maandelijks: "Elke maand",
   jaarlijks: "Elk jaar",
 };
+
+/** De weken (maandag eerst) die in de maandweergave van "YYYY-MM" staan, inclusief dagen van de buurmaanden. */
+export function monthGridRange(month: string) {
+  const first = `${month}-01`;
+  const [year, monthNum] = month.split("-").map(Number);
+  const last = new Date(Date.UTC(year, monthNum, 0)).getUTCDate();
+  const firstWeekday = (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7;
+  const weeks = Math.ceil((firstWeekday + last) / 7);
+  const gridStart = addDays(first, -firstWeekday);
+  return { gridStart, gridEnd: addDays(gridStart, weeks * 7 - 1), weeks, firstWeekday };
+}

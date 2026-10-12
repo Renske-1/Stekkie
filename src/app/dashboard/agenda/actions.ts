@@ -2,7 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { randomBytes } from "node:crypto";
 import { friendlyError } from "@/lib/errors";
+import { getHouseholdOwnerId } from "@/lib/household";
+import { normalizeFeedUrl, parseExternalCalendar } from "@/lib/externalCalendar";
+import { fetchFeedText } from "@/lib/feedFetch";
+import { addDays, todayISO } from "@/lib/format";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -80,6 +85,71 @@ export async function updateEvent(id: string, formData: FormData) {
 export async function deleteEvent(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("calendar_events").delete().eq("id", id);
+  if (error) throw new Error(friendlyError(error));
+  revalidatePath("/dashboard/agenda");
+}
+
+/** Maakt (of vernieuwt) de geheime agenda-link van het huishouden. Een eerdere link werkt daarna niet meer. */
+export async function createAgendaLink() {
+  const supabase = await createClient();
+  const ownerId = await getHouseholdOwnerId(supabase);
+  const token = randomBytes(24).toString("base64url");
+
+  const { error } = await supabase
+    .from("household_settings")
+    .upsert({ owner_id: ownerId, agenda_token: token, updated_at: new Date().toISOString() });
+  if (error) throw new Error(friendlyError(error));
+
+  revalidatePath("/dashboard/agenda");
+  return token;
+}
+
+/** Zet de agenda-link uit: de link werkt niet meer. */
+export async function removeAgendaLink() {
+  const supabase = await createClient();
+  const ownerId = await getHouseholdOwnerId(supabase);
+  const { error } = await supabase
+    .from("household_settings")
+    .upsert({ owner_id: ownerId, agenda_token: null, updated_at: new Date().toISOString() });
+  if (error) throw new Error(friendlyError(error));
+  revalidatePath("/dashboard/agenda");
+}
+
+const MAX_FEEDS = 5;
+
+/** Voegt een andere agenda toe (alleen lezen). De link wordt eerst opgehaald en gecontroleerd. */
+export async function addFeed(formData: FormData) {
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) throw new Error("Geef de agenda een naam.");
+  if (name.length > 60) throw new Error("De naam is te lang (maximaal 60 tekens).");
+
+  const checked = normalizeFeedUrl(String(formData.get("url") ?? ""));
+  if (!checked.ok) throw new Error(checked.reason);
+
+  const supabase = await createClient();
+  const { count } = await supabase.from("calendar_feeds").select("id", { count: "exact", head: true });
+  if ((count ?? 0) >= MAX_FEEDS) throw new Error(`Je kunt maximaal ${MAX_FEEDS} agenda's koppelen.`);
+
+  try {
+    const text = await fetchFeedText(checked.url);
+    parseExternalCalendar(text, name, todayISO(), addDays(todayISO(), 31));
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "";
+    throw new Error(
+      message && !/ICAL|parse|invalid/i.test(message)
+        ? message
+        : "Deze link kon niet als agenda gelezen worden. Controleer of het de agenda-link (.ics) is.",
+    );
+  }
+
+  const { error } = await supabase.from("calendar_feeds").insert({ name, url: checked.url });
+  if (error) throw new Error(friendlyError(error));
+  revalidatePath("/dashboard/agenda");
+}
+
+export async function removeFeed(id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("calendar_feeds").delete().eq("id", id);
   if (error) throw new Error(friendlyError(error));
   revalidatePath("/dashboard/agenda");
 }

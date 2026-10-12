@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { occurrencesBetween, timeLabel, type AgendaEvent } from "./agenda";
+import { monthGridRange, occurrencesBetween, timeLabel, type AgendaEvent } from "./agenda";
 
 const base: AgendaEvent = {
   id: "e1",
@@ -76,5 +76,14 @@ describe("timeLabel", () => {
     expect(timeLabel(base)).toBe("Hele dag");
     expect(timeLabel({ ...base, all_day: false, start_time: "14:00:00" })).toBe("14:00");
     expect(timeLabel({ ...base, all_day: false, start_time: "14:00:00", end_time: "15:30:00" })).toBe("14:00 – 15:30");
+  });
+});
+
+describe("monthGridRange", () => {
+  it("begint op de maandag voor de eerste en eindigt op de zondag na de laatste", () => {
+    // Oktober 2026 begint op een donderdag en eindigt op een zaterdag: 5 weken.
+    expect(monthGridRange("2026-10")).toMatchObject({ gridStart: "2026-09-28", gridEnd: "2026-11-01", weeks: 5 });
+    // Februari 2027 begint op maandag en is precies 4 weken.
+    expect(monthGridRange("2027-02")).toMatchObject({ gridStart: "2027-02-01", gridEnd: "2027-02-28", weeks: 4 });
   });
 });

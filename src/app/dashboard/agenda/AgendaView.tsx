@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { addDays, monthRange } from "@/lib/format";
+import type { ExternalOccurrence } from "@/lib/externalCalendar";
 import {
+  monthGridRange,
   occurrencesBetween,
   REPEAT_LABEL,
   timeLabel,
@@ -138,12 +140,16 @@ export default function AgendaView({
   today,
   names,
   myPerson,
+  external,
+  feedErrors,
 }: {
   events: AgendaEvent[];
   month: string;
   today: string;
   names: Names;
   myPerson: Person | null;
+  external: ExternalOccurrence[];
+  feedErrors: string[];
 }) {
   const { start, end } = monthRange(month);
   const defaultDay = today >= start && today <= end ? today : start;
@@ -151,10 +157,7 @@ export default function AgendaView({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [addingDate, setAddingDate] = useState<string | null>(null);
 
-  const firstWeekday = (new Date(`${start}T00:00:00Z`).getUTCDay() + 6) % 7;
-  const gridStart = addDays(start, -firstWeekday);
-  const weeks = Math.ceil((firstWeekday + Number(end.slice(8, 10))) / 7);
-  const gridEnd = addDays(gridStart, weeks * 7 - 1);
+  const { gridStart, gridEnd, weeks } = monthGridRange(month);
 
   const occurrences = useMemo(() => occurrencesBetween(events, gridStart, gridEnd), [events, gridStart, gridEnd]);
   const byDay = useMemo(() => {
@@ -163,8 +166,16 @@ export default function AgendaView({
     return map;
   }, [occurrences]);
 
+  const extByDay = useMemo(() => {
+    const map = new Map<string, ExternalOccurrence[]>();
+    for (const e of external) map.set(e.date, [...(map.get(e.date) ?? []), e]);
+    return map;
+  }, [external]);
+
   const monthOccurrences = occurrences.filter((o) => o.date >= start && o.date <= end);
+  const monthExternal = external.filter((e) => e.date >= start && e.date <= end);
   const selectedList = byDay.get(selectedDay) ?? [];
+  const selectedExternal = extByDay.get(selectedDay) ?? [];
   const editing = events.find((e) => e.id === editingId) ?? null;
 
   const whomLabel = (whom: ForWhom) =>
@@ -192,8 +203,30 @@ export default function AgendaView({
     );
   };
 
+  const externalTime = (e: ExternalOccurrence) =>
+    e.allDay || !e.startTime ? "Hele dag" : e.endTime ? `${e.startTime} – ${e.endTime}` : e.startTime;
+
+  const renderExternalRow = (e: ExternalOccurrence, key: string, showDate = false) => (
+    <div key={key} className="flex items-start gap-3 rounded-lg px-2 py-2">
+      <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-black/30" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium text-foreground">{e.title}</span>
+        <span className="block text-xs text-muted">
+          {showDate && `${dayTitle(e.date)} · `}
+          {externalTime(e)} · {e.feedName}
+        </span>
+      </span>
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-6">
+      {feedErrors.length > 0 && (
+        <p className="rounded-xl bg-yellow-500/10 p-4 text-sm text-yellow-700">
+          Kon {feedErrors.length === 1 ? "de agenda" : "de agenda's"} {feedErrors.join(", ")} nu niet laden. Probeer het later
+          nog eens, of controleer de link onder &quot;Andere agenda&apos;s tonen&quot;.
+        </p>
+      )}
       <div className="rounded-xl bg-surface p-3 shadow-sm sm:p-5">
         <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted">
           {WEEKDAYS.map((d) => (
@@ -207,6 +240,7 @@ export default function AgendaView({
             const date = addDays(gridStart, i);
             const inMonth = date >= start && date <= end;
             const list = byDay.get(date) ?? [];
+            const extList = extByDay.get(date) ?? [];
             const isToday = date === today;
             const selected = date === selectedDay;
             return (
@@ -214,7 +248,7 @@ export default function AgendaView({
                 key={date}
                 type="button"
                 onClick={() => setSelectedDay(date)}
-                aria-label={`${dayTitle(date)}, ${list.length} afspraken`}
+                aria-label={`${dayTitle(date)}, ${list.length + extList.length} afspraken`}
                 aria-pressed={selected}
                 className={`flex min-h-14 flex-col items-stretch gap-0.5 rounded-lg p-1 text-left transition sm:min-h-20 ${
                   selected ? "bg-accent/15 ring-1 ring-[var(--huis-accent)]" : "hover:bg-black/5"
@@ -231,6 +265,9 @@ export default function AgendaView({
                   {list.slice(0, 4).map((o, k) => (
                     <span key={k} className={`h-1.5 w-1.5 rounded-full ${WHOM_STYLE[o.event.for_whom].dot}`} />
                   ))}
+                  {extList.slice(0, 3).map((_, k) => (
+                    <span key={`e${k}`} className="h-1.5 w-1.5 rounded-full bg-black/30" />
+                  ))}
                 </span>
                 <span className="hidden flex-col gap-0.5 sm:flex">
                   {list.slice(0, 2).map((o, k) => (
@@ -238,7 +275,15 @@ export default function AgendaView({
                       {o.event.title}
                     </span>
                   ))}
-                  {list.length > 2 && <span className="px-1 text-[11px] text-muted">+{list.length - 2} meer</span>}
+                  {list.length < 2 &&
+                    extList.slice(0, 2 - list.length).map((e, k) => (
+                      <span key={`e${k}`} className="truncate rounded bg-black/10 px-1 text-[11px] leading-4 text-muted">
+                        {e.title}
+                      </span>
+                    ))}
+                  {list.length + extList.length > 2 && (
+                    <span className="px-1 text-[11px] text-muted">+{list.length + extList.length - 2} meer</span>
+                  )}
                 </span>
               </button>
             );
@@ -250,6 +295,11 @@ export default function AgendaView({
               <span className={`h-2.5 w-2.5 rounded-full ${WHOM_STYLE[whom].dot}`} /> {whomLabel(whom)}
             </span>
           ))}
+          {external.length > 0 && (
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-black/30" /> Andere agenda
+            </span>
+          )}
         </div>
       </div>
 
@@ -260,22 +310,30 @@ export default function AgendaView({
             + Afspraak toevoegen
           </Button>
         </div>
-        {selectedList.length === 0 ? (
+        {selectedList.length + selectedExternal.length === 0 ? (
           <p className="mt-3 text-sm text-muted">Geen afspraken op deze dag.</p>
         ) : (
           <div className="mt-2 flex flex-col">
             {selectedList.map((o, i) => renderRow(o, `${o.event.id}-${i}`))}
+            {selectedExternal.map((e) => renderExternalRow(e, e.key))}
           </div>
         )}
       </div>
 
       <div className="rounded-xl bg-surface p-5 shadow-sm">
-        <h2 className="text-sm font-medium text-foreground">Alle afspraken deze maand ({monthOccurrences.length})</h2>
-        {monthOccurrences.length === 0 ? (
+        <h2 className="text-sm font-medium text-foreground">
+          Alle afspraken deze maand ({monthOccurrences.length + monthExternal.length})
+        </h2>
+        {monthOccurrences.length + monthExternal.length === 0 ? (
           <p className="mt-3 text-sm text-muted">Nog geen afspraken in deze maand.</p>
         ) : (
           <div className="mt-2 flex flex-col divide-y divide-border">
-            {monthOccurrences.map((o, i) => renderRow(o, `${o.event.id}-${o.date}-${i}`, true))}
+            {[
+              ...monthOccurrences.map((o, i) => ({ date: o.date, node: renderRow(o, `${o.event.id}-${o.date}-${i}`, true) })),
+              ...monthExternal.map((e) => ({ date: e.date, node: renderExternalRow(e, e.key, true) })),
+            ]
+              .sort((a, b) => a.date.localeCompare(b.date))
+              .map((item) => item.node)}
           </div>
         )}
       </div>

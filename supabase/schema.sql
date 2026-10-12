@@ -1076,3 +1076,28 @@ alter table calendar_events enable row level security;
 drop policy if exists "huishouden" on calendar_events;
 create policy "huishouden" on calendar_events
   for all using (user_id = (select household_owner())) with check (user_id = (select household_owner()));
+
+-- 55. Agenda-link: een geheime link waarmee het huishouden de Stekkie-agenda kan toevoegen aan de agenda
+-- op de telefoon (iCloud/iPhone), Google Agenda of Outlook. Het token staat bij de gedeelde
+-- huishoudinstellingen; wie het token kent kan de agenda (alleen lezen) ophalen.
+alter table household_settings add column if not exists agenda_token text;
+
+create unique index if not exists household_settings_agenda_token_idx
+  on household_settings (agenda_token)
+  where agenda_token is not null;
+
+-- 56. Andere agenda's tonen in Stekkie (alleen lezen): de agenda-link van iCloud, Google Agenda of Outlook.
+-- De link zelf is geheim en wordt nooit in de pagina getoond; alleen de naam en de aanbieder.
+create table if not exists calendar_feeds (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default household_owner() references auth.users (id) on delete cascade,
+  name text not null,
+  url text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table calendar_feeds enable row level security;
+
+drop policy if exists "huishouden" on calendar_feeds;
+create policy "huishouden" on calendar_feeds
+  for all using (user_id = (select household_owner())) with check (user_id = (select household_owner()));
