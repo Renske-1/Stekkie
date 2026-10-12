@@ -15,7 +15,7 @@ begin
     'savings_goals', 'savings_buckets', 'savings_bucket_entries', 'household_split', 'shared_expenses',
     'purchases', 'planning_tasks', 'maintenance_tasks', 'shopping_items', 'contractors', 'documents',
     'photos', 'inspirations', 'household_settings', 'household_members', 'house_settings',
-    'push_subscriptions', 'seen_notifications', 'invited_emails', 'error_log'
+    'bank_transactions', 'bank_rules', 'push_subscriptions', 'seen_notifications', 'invited_emails', 'error_log'
   ] loop
     tabel := t;
     execute format('select count(*) from public.%I', t) into zichtbaar;

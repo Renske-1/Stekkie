@@ -3,6 +3,7 @@ export const NAV_ICON_PATHS: Record<string, string> = {
   budget: "M3 6h18v13H3zM3 10h18M17 14a1 1 0 1 0 0.01 0",
   extraInkomsten: "M4 16l6-6 4 4 6-7M15 7h5v5",
   kosten: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
+  bank: "M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18",
   onvoorzien: "M13 2L4 14h7l-1 8 9-12h-7z",
   schenkingen: "M4 9h16v11H4zM4 9h16v4H4zM12 9v11M7.5 9C6 6 9 5.5 12 9c3-3.5 6-3 4.5 0h-9z",
   sparen: "M9 3h6v3.5l2.5 2A5 5 0 0 1 19 12v7H5v-7a5 5 0 0 1 1.5-3.5L9 6.5zM10 13.5h4",
@@ -69,6 +70,7 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
         color: "success",
       },
       { key: "kosten", href: "/dashboard/kosten", label: "Kosten", icon: NAV_ICON_PATHS.kosten, color: "gold" },
+      { key: "bank", href: "/dashboard/bank", label: "Bankafschrift", icon: NAV_ICON_PATHS.bank, color: "blue" },
       {
         key: "onvoorzien",
         href: "/dashboard/onvoorzien",

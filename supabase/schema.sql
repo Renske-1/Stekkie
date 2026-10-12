@@ -933,3 +933,43 @@ create policy "eigen overzichtfoto" on storage.objects
 alter table shared_expenses add column if not exists kind text not null default 'uitgave';
 alter table shared_expenses drop constraint if exists shared_expenses_kind_check;
 alter table shared_expenses add constraint shared_expenses_kind_check check (kind in ('uitgave', 'verrekening'));
+
+-- 51. Bankafschriften inlezen: transacties (positief = inkomsten, negatief = uitgaven) en regels die
+-- een tegenpartij automatisch indelen. Gedeeld binnen het huishouden, net als de andere gegevens.
+create table if not exists bank_transactions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default household_owner() references auth.users (id) on delete cascade,
+  date date not null,
+  amount numeric(12, 2) not null,
+  counterparty text,
+  description text,
+  hash text not null,
+  status text not null default 'nieuw' check (status in ('nieuw', 'vast', 'onvoorzien', 'genegeerd')),
+  section_id uuid references budget_sections (id) on delete set null,
+  created_at timestamptz not null default now(),
+  unique (user_id, hash)
+);
+
+create index if not exists bank_transactions_user_date_idx on bank_transactions (user_id, date desc);
+
+alter table bank_transactions enable row level security;
+
+drop policy if exists "huishouden" on bank_transactions;
+create policy "huishouden" on bank_transactions
+  for all using (user_id = (select household_owner())) with check (user_id = (select household_owner()));
+
+create table if not exists bank_rules (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default household_owner() references auth.users (id) on delete cascade,
+  pattern text not null,
+  status text not null check (status in ('vast', 'onvoorzien', 'genegeerd')),
+  section_id uuid references budget_sections (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (user_id, pattern)
+);
+
+alter table bank_rules enable row level security;
+
+drop policy if exists "huishouden" on bank_rules;
+create policy "huishouden" on bank_rules
+  for all using (user_id = (select household_owner())) with check (user_id = (select household_owner()));
