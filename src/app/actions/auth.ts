@@ -34,45 +34,6 @@ export async function logout() {
   redirect("/login");
 }
 
-export async function signUp(_prevState: AuthFormState, formData: FormData) {
-  const email = String(formData.get("email") ?? "").trim();
-  const password = String(formData.get("password") ?? "");
-  const confirmPassword = String(formData.get("confirm_password") ?? "");
-
-  if (!email || !password) {
-    return { error: "Vul e-mailadres en wachtwoord in." };
-  }
-  if (password.length < 8) {
-    return { error: "Wachtwoord moet minimaal 8 tekens lang zijn." };
-  }
-  if (password !== confirmPassword) {
-    return { error: "Wachtwoorden komen niet overeen." };
-  }
-
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: { emailRedirectTo: `${siteUrl()}/auth/confirm?next=/dashboard` },
-  });
-
-  if (error) {
-    if (error.message.toLowerCase().includes("already registered")) {
-      return { error: "Dit e-mailadres is al geregistreerd. Probeer in te loggen." };
-    }
-    // De database weigert nieuwe accounts als registratie dicht staat en dit adres niet is uitgenodigd.
-    if (error.message.toLowerCase().includes("database error")) {
-      return {
-        error:
-          "Registreren is alleen mogelijk met een uitnodiging. Gebruik het e-mailadres waarmee je bent uitgenodigd.",
-      };
-    }
-    return { error: "Registreren mislukt. Probeer het opnieuw." };
-  }
-
-  redirect("/signup/bevestig-email");
-}
-
 export async function requestPasswordReset(_prevState: ResetRequestState, formData: FormData) {
   const neutral = {
     message:

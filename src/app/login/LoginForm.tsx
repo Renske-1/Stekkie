@@ -21,7 +21,7 @@ function ConfirmFailedNotice() {
   );
 }
 
-export default function LoginForm({ signupsOpen }: { signupsOpen: boolean }) {
+export default function LoginForm() {
   const [state, formAction, pending] = useActionState(login, undefined);
 
   return (
@@ -88,21 +88,7 @@ export default function LoginForm({ signupsOpen }: { signupsOpen: boolean }) {
           </button>
         </form>
 
-        {signupsOpen ? (
-          <p className="mt-6 text-center text-sm text-muted">
-            Nog geen account?{" "}
-            <Link href="/signup" className="font-medium text-[var(--huis-accent)] hover:underline">
-              Registreren
-            </Link>
-          </p>
-        ) : (
-          <p className="mt-6 text-center text-xs text-muted">
-            Stekkie is op dit moment alleen toegankelijk voor genodigden.{" "}
-            <Link href="/signup" className="font-medium text-[var(--huis-accent)] hover:underline">
-              Uitgenodigd? Maak je account
-            </Link>
-          </p>
-        )}
+        <p className="mt-6 text-center text-xs text-muted">Stekkie is alleen toegankelijk op uitnodiging.</p>
       </div>
     </div>
   );

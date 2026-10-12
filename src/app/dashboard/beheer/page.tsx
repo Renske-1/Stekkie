@@ -68,11 +68,11 @@ export default async function BeheerPage() {
           description: "De openbare pagina die bezoekers zien vóórdat ze inloggen.",
         },
         {
-          href: "/dashboard/beheer/registratie",
-          icon: BEHEER_ICON_PATHS.registratie,
+          href: "/dashboard/beheer/accounts",
+          icon: BEHEER_ICON_PATHS.accounts,
           color: "teal" as const,
-          title: "Registratie",
-          description: "Bepaal of nieuwe mensen een account kunnen maken, of dat alleen jij erin kunt.",
+          title: "Accounts",
+          description: "Iemand toegang geven tot Stekkie. Alleen jij kunt accounts aanmaken.",
         },
       ]
     : ITEMS;

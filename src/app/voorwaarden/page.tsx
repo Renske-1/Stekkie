@@ -12,17 +12,17 @@ export default function VoorwaardenPage() {
         <p>
           Stekkie is een gratis, persoonlijk hulpmiddel om je huishouden bij te houden — budget,
           kosten, sparen, onderhoud en documenten — met een optionele extra voor wie aan het
-          (ver)bouwen of verhuizen is. Door een account aan te maken ga je akkoord met deze
+          (ver)bouwen of verhuizen is. Door Stekkie te gebruiken ga je akkoord met deze
           voorwaarden.
         </p>
       </section>
 
       <section>
-        <h2>Een account aanmaken</h2>
+        <h2>Je account</h2>
         <p>
-          Je bent zelf verantwoordelijk voor het geheimhouden van je wachtwoord en voor de
-          gegevens die je invoert. Gebruik een geldig e-mailadres, zodat je bevestigings- en
-          herstelmails kunt ontvangen.
+          Stekkie is alleen toegankelijk op uitnodiging: je account wordt voor je aangemaakt met een
+          tijdelijk wachtwoord. Kies na het eerste inloggen een eigen wachtwoord. Je bent zelf
+          verantwoordelijk voor het geheimhouden van je wachtwoord en voor de gegevens die je invoert.
         </p>
       </section>
 

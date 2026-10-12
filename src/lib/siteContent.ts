@@ -8,8 +8,6 @@ export type SiteContent = {
   heroSubtitle: string;
   heroImageUrl: string | null;
   featureGroups: FeatureGroup[];
-  /** Of nieuwe mensen een account mogen maken. Zonder kolom/rij (nog geen migratie) = open, zoals voorheen. */
-  signupsOpen: boolean;
 };
 
 export const DEFAULT_HERO_TITLE = "Grip op je huis en huishouden";
@@ -36,6 +34,5 @@ export async function getSiteContent(): Promise<SiteContent> {
     heroSubtitle: data?.hero_subtitle ?? DEFAULT_HERO_SUBTITLE,
     heroImageUrl,
     featureGroups: (data?.feature_groups as FeatureGroup[] | null) ?? DEFAULT_FEATURE_GROUPS,
-    signupsOpen: data?.signups_open ?? true,
   };
 }
