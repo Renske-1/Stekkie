@@ -14,6 +14,7 @@ import {
 } from "@/lib/agenda";
 import { useToast } from "@/components/ToastProvider";
 import Button from "@/components/ui/Button";
+import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import EditDialog from "@/components/ui/EditDialog";
 import Input from "@/components/ui/Input";
@@ -330,14 +331,12 @@ export default function AgendaView({
         )}
       </div>
 
-      <div className="rounded-xl bg-surface p-5 shadow-sm">
-        <h2 className="text-sm font-medium text-foreground">
-          Alle afspraken deze maand ({monthOccurrences.length + monthExternal.length})
-        </h2>
+      <CollapsibleSection id="agenda-alle-afspraken" title={`Alle afspraken deze maand (${monthOccurrences.length + monthExternal.length})`}>
+        <div className="rounded-xl bg-surface p-5 shadow-sm">
         {monthOccurrences.length + monthExternal.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">Nog geen afspraken in deze maand.</p>
+          <p className="text-sm text-muted">Nog geen afspraken in deze maand.</p>
         ) : (
-          <div className="mt-2 flex flex-col divide-y divide-border">
+          <div className="flex flex-col divide-y divide-border">
             {[
               ...monthOccurrences.map((o, i) => ({ date: o.date, node: renderRow(o, `${o.event.id}-${o.date}-${i}`, true) })),
               ...monthExternal.map((e) => ({ date: e.date, node: renderExternalRow(e, e.key, true) })),
@@ -346,7 +345,8 @@ export default function AgendaView({
               .map((item) => item.node)}
           </div>
         )}
-      </div>
+        </div>
+      </CollapsibleSection>
 
       <EditDialog open={addingDate !== null} onClose={() => setAddingDate(null)} title="Nieuwe afspraak">
         {addingDate !== null && (
