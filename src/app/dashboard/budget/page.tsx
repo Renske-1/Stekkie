@@ -8,6 +8,8 @@ import BudgetList from "./BudgetList";
 import CostSplitCard from "./CostSplitCard";
 import SharedLedger from "./SharedLedger";
 
+export const metadata = { title: "Vast budget" };
+
 type BudgetItem = {
   id: string;
   section_id: string;

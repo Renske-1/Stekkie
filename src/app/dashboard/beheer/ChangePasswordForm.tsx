@@ -49,7 +49,19 @@ export default function ChangePasswordForm() {
       )}
 
       {editing && (
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 sm:flex-row sm:items-end">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
+          <div className="flex flex-col gap-1">
+            <label htmlFor="current-password" className="text-xs text-muted">
+              Huidig wachtwoord
+            </label>
+            <PasswordInput
+              id="current-password"
+              name="current_password"
+              required
+              autoComplete="current-password"
+              className="rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-[var(--huis-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--huis-accent)]"
+            />
+          </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="new-password" className="text-xs text-muted">
               Nieuw wachtwoord
@@ -94,7 +106,11 @@ export default function ChangePasswordForm() {
         </form>
       )}
 
-      {error && <p className="mt-2 text-xs text-danger">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-2 text-xs text-danger">
+          {error}
+        </p>
+      )}
       {done && !error && <p className="mt-2 text-xs text-success">Wachtwoord gewijzigd.</p>}
     </div>
   );

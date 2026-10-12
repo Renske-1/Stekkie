@@ -4,6 +4,8 @@ import PageHeader from "@/components/PageHeader";
 import { computeRemindersForUser, getSeenReminderIds } from "@/lib/notifications";
 import MeldingenList from "./MeldingenList";
 
+export const metadata = { title: "Meldingen" };
+
 export default async function MeldingenPage() {
   const supabase = await createClient();
   const {

@@ -6,6 +6,8 @@ import { getReceiptUrl } from "./actions";
 import AankopenBoard from "./AankopenBoard";
 import AddPurchaseForm from "./AddPurchaseForm";
 
+export const metadata = { title: "Aankopen" };
+
 export default async function AankopenPage() {
   const supabase = await createClient();
   const [{ data: purchases }, { data: tasks }] = await Promise.all([

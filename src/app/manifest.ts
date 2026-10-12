@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Stekkie",
     short_name: "Stekkie",
-    description: "Overzicht van bouwkosten, huishoudbudget en bouwfoto's",
+    description: "Grip op je huis en huishouden: budget, kosten, sparen, onderhoud en documenten op één plek.",
     start_url: "/dashboard",
     display: "standalone",
     background_color: "#faf7f2",

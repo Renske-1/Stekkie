@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatCurrency, formatDate } from "@/lib/format";
+import { formatCurrency, formatDate, todayISO } from "@/lib/format";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
@@ -129,7 +129,7 @@ export default function BucketList({ buckets }: { buckets: Bucket[] }) {
                   label="Datum"
                   type="date"
                   name="date"
-                  defaultValue={new Date().toISOString().slice(0, 10)}
+                  defaultValue={todayISO()}
                 />
                 <Button type="submit" className="sm:w-fit">
                   Toevoegen

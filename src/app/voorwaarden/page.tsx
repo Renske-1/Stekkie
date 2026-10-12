@@ -1,11 +1,11 @@
 import LegalPage from "@/components/LegalPage";
 
-export const metadata = { title: "Gebruiksvoorwaarden — Stekkie" };
+export const metadata = { title: "Gebruiksvoorwaarden" };
 
 export default function VoorwaardenPage() {
   return (
     <LegalPage title="Gebruiksvoorwaarden">
-      <p className="text-muted">Laatst bijgewerkt: september 2026.</p>
+      <p className="text-muted">Laatst bijgewerkt: oktober 2026.</p>
 
       <section>
         <h2>Over Stekkie</h2>

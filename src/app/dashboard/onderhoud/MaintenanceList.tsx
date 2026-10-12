@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { daysBetween, formatDate } from "@/lib/format";
+import { daysBetween, formatDate, todayISO } from "@/lib/format";
 import { nextMaintenanceDue } from "@/lib/maintenance";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
@@ -45,7 +45,7 @@ export default function MaintenanceList({ tasks }: { tasks: Task[] }) {
     );
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
 
   return (
     <>

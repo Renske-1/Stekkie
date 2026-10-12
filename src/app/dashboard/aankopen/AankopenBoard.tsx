@@ -105,6 +105,7 @@ export default function AankopenBoard({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <input
           type="search"
+          aria-label="Zoeken in aankopen"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Zoek op naam, verdieping of kamer…"

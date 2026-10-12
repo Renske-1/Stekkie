@@ -5,6 +5,8 @@ import PageHeader from "@/components/PageHeader";
 import AddGiftForm from "./AddGiftForm";
 import SchenkingenList from "./SchenkingenList";
 
+export const metadata = { title: "Schenkingen" };
+
 export default async function SchenkingenPage() {
   const supabase = await createClient();
   const { data } = await supabase

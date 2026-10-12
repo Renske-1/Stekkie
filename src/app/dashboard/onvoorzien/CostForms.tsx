@@ -9,6 +9,7 @@ import AddCard from "@/components/ui/AddCard";
 import ReceiptPicker from "@/components/ui/ReceiptPicker";
 import { addUnexpectedCost, updateUnexpectedCost } from "./actions";
 import { CATEGORIEEN } from "./categories";
+import { todayISO } from "@/lib/format";
 
 async function formDataWithReceipt(form: HTMLFormElement, receipt: File | null) {
   const formData = new FormData(form);
@@ -46,7 +47,7 @@ export function AddUnexpectedCostForm() {
   return (
     <AddCard open={open} onOpenChange={setOpen} label="Nieuwe onvoorziene kost" title="Nieuwe onvoorziene kost">
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Input label="Datum" type="date" name="date" defaultValue={new Date().toISOString().slice(0, 10)} required />
+        <Input label="Datum" type="date" name="date" defaultValue={todayISO()} required />
         <Select label="Categorie" name="category" required>
           {CATEGORIEEN.map((c) => (
             <option key={c} value={c}>

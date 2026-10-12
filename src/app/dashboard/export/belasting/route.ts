@@ -1,6 +1,6 @@
 import { PDFDocument } from "pdf-lib";
 import { type NextRequest, NextResponse } from "next/server";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, todayISO } from "@/lib/format";
 import { monthlyAmount } from "@/lib/budget";
 import { createClient } from "@/lib/supabase/server";
 import { createPdfDrawer } from "../pdfHelpers";
@@ -18,9 +18,15 @@ export async function GET(request: NextRequest) {
   }
 
   const params = request.nextUrl.searchParams;
-  const year = params.get("year") ?? String(new Date().getFullYear());
-  const rente = Number(params.get("rente") ?? 0);
-  const woz = Number(params.get("woz") ?? 0);
+  // Het jaar komt in de bestandsnaam en de PDF terecht, dus alleen een echt jaartal toestaan.
+  const requestedYear = params.get("year") ?? "";
+  const year = /^\d{4}$/.test(requestedYear) ? requestedYear : todayISO().slice(0, 4);
+  const toAmount = (value: string | null) => {
+    const n = Number(value);
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  };
+  const rente = toAmount(params.get("rente"));
+  const woz = toAmount(params.get("woz"));
 
   const [wonenSections, aankoopkosten] = await Promise.all([
     supabase.from("budget_sections").select("id").eq("role", "wonen"),
@@ -35,7 +41,10 @@ export async function GET(request: NextRequest) {
   const wonenSectionIds = (wonenSections.data ?? []).map((s) => s.id);
   const wonenItems =
     wonenSectionIds.length > 0
-      ? await supabase.from("budget_items").select("amount, frequency").in("section_id", wonenSectionIds)
+      ? await supabase.from("budget_items")
+          .select("amount, frequency")
+          .in("section_id", wonenSectionIds)
+          .eq("is_estimate", false)
       : { data: [] };
 
   const wonenPerMaand = (wonenItems.data ?? []).reduce(

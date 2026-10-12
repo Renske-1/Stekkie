@@ -4,6 +4,8 @@ import PageHeader from "@/components/PageHeader";
 import AddTaskForm from "./AddTaskForm";
 import PlanningBoard from "./PlanningBoard";
 
+export const metadata = { title: "Planning" };
+
 export default async function PlanningPage() {
   const supabase = await createClient();
   const { data } = await supabase

@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { formatCurrency } from "@/lib/format";
+import { currentMonth, formatCurrency } from "@/lib/format";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
 import { getReceiptUrls } from "./actions";
@@ -7,13 +7,15 @@ import { AddUnexpectedCostForm, type UnexpectedCost } from "./CostForms";
 import { CATEGORIEEN } from "./categories";
 import UnexpectedCostList from "./UnexpectedCostList";
 
+export const metadata = { title: "Onvoorziene kosten" };
+
 export default async function OnvoorzienPage() {
   const supabase = await createClient();
   const { data } = await supabase.from("unexpected_costs").select("*").order("date", { ascending: false });
 
   const rows = (data ?? []) as UnexpectedCost[];
 
-  const thisMonth = new Date().toISOString().slice(0, 7);
+  const thisMonth = currentMonth();
   const thisYear = thisMonth.slice(0, 4);
   const sum = (items: UnexpectedCost[]) => items.reduce((total, r) => total + Number(r.amount), 0);
   const totaalMaand = sum(rows.filter((r) => r.date.startsWith(thisMonth)));

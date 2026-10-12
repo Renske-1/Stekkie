@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { currentMonth, daysBetween, formatCurrency, formatDate, monthRange, monthYearShort } from "@/lib/format";
+import { currentMonth, daysBetween, formatCurrency, formatDate, monthRange, monthYearShort, todayISO } from "@/lib/format";
 import { monthlyAmount, SECTION_PALETTE, type BudgetSectionRow } from "@/lib/budget";
 import { knownSavingsBalanceSeries } from "@/lib/savings";
 import Card from "@/components/ui/Card";
@@ -11,6 +11,8 @@ import PageHeader from "@/components/PageHeader";
 import WelcomeBanner from "@/components/WelcomeBanner";
 import MoveInDateForm from "./MoveInDateForm";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
+
+export const metadata = { title: "Overzicht" };
 
 export default async function OverzichtPage() {
   const supabase = await createClient();
@@ -31,7 +33,7 @@ export default async function OverzichtPage() {
       supabase.from("purchases").select("amount_now"),
       supabase.from("gifts").select("amount, status"),
       supabase.from("savings_goals").select("month, end_balance").order("month", { ascending: true }),
-      supabase.from("house_settings").select("move_in_date, overview_photo_path, welcome_dismissed").maybeSingle(),
+      supabase.from("house_settings").select("move_in_date, overview_photo_path, welcome_dismissed, renovation_mode").maybeSingle(),
       supabase.from("budget_items").select("section_id, amount, frequency, is_estimate"),
       supabase.from("budget_sections").select("*").order("created_at", { ascending: true }),
       supabase.from("unexpected_costs").select("amount").gte("date", monthStart).lte("date", monthEnd),
@@ -95,8 +97,9 @@ export default async function OverzichtPage() {
   const beschikbaar = spaargeld + schenkingenOntvangen;
   const verschil = beschikbaar - totaalBouwkosten;
 
+  const renovationMode = houseSettings.data?.renovation_mode ?? false;
   const moveInDate = houseSettings.data?.move_in_date ?? null;
-  const vandaag = new Date().toISOString().slice(0, 10);
+  const vandaag = todayISO();
   const eersteMaand = goals[0]?.month ?? vandaag;
   const dagenTotVerhuizing = moveInDate ? daysBetween(vandaag, moveInDate) : null;
   const voortgang = moveInDate
@@ -222,6 +225,8 @@ export default async function OverzichtPage() {
         </Card>
       </div>
 
+      {renovationMode && (
+        <>
       <div>
         <h2 className="text-lg font-semibold text-foreground">Bouw &amp; verhuizing</h2>
         <p className="text-sm text-muted">Extra: alleen relevant zolang je aan het (ver)bouwen of verhuizen bent.</p>
@@ -293,6 +298,8 @@ export default async function OverzichtPage() {
           </p>
         )}
       </Card>
+        </>
+      )}
     </div>
   );
 }

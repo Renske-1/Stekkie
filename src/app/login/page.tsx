@@ -30,6 +30,7 @@ export default function LoginPage() {
 
       <div className="w-full max-w-sm rounded-2xl bg-surface p-8 shadow-xl">
         <Image src="/logo.png" alt="Stekkie" width={140} height={45} className="h-10 w-auto rounded-lg" />
+        <h1 className="sr-only">Inloggen</h1>
         <p className="mt-1 mb-6 text-sm text-muted">Log in om verder te gaan.</p>
 
         <Suspense fallback={null}>
@@ -72,7 +73,11 @@ export default function LoginPage() {
             />
           </div>
 
-          {state?.error && <p className="text-sm text-danger">{state.error}</p>}
+          {state?.error && (
+            <p role="alert" className="text-sm text-danger">
+              {state.error}
+            </p>
+          )}
 
           <button
             type="submit"

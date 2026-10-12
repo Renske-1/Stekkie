@@ -82,6 +82,7 @@ export default function CommandPalette() {
         <input
           ref={inputRef}
           type="text"
+          aria-label="Zoeken"
           value={query}
           onChange={(e) => handleChange(e.target.value)}
           placeholder="Zoeken... (bv. een aankoop, kostenpost of klus)"

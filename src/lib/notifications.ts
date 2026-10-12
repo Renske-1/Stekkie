@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "./supabase/server";
-import { currentWeekStart, daysBetween } from "./format";
+import { addDays, currentWeekStart, daysBetween, todayISO } from "./format";
 import { nextMaintenanceDue } from "./maintenance";
 import { fetchVuilnisOphaaldata } from "./vuilnis";
 
@@ -19,8 +19,8 @@ export type Reminder = {
  * nodig voor de pushmeldingen-cronjob, die geen ingelogde gebruiker heeft.
  */
 export async function computeRemindersForUser(supabase: SupabaseClient, userId: string): Promise<Reminder[]> {
-  const today = new Date().toISOString().slice(0, 10);
-  const in7Days = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const today = todayISO();
+  const in7Days = addDays(today, 7);
   const weekStart = currentWeekStart();
 
   const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings] = await Promise.all([

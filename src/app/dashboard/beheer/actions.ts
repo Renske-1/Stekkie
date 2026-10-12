@@ -229,6 +229,7 @@ export async function removeHeroImage() {
 }
 
 export async function changePassword(formData: FormData) {
+  const currentPassword = String(formData.get("current_password") ?? "");
   const password = String(formData.get("password") ?? "");
   const confirmPassword = String(formData.get("confirm_password") ?? "");
 
@@ -236,6 +237,16 @@ export async function changePassword(formData: FormData) {
   if (password !== confirmPassword) throw new Error("Wachtwoorden komen niet overeen.");
 
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.email) throw new Error("Niet ingelogd.");
+
+  // Zonder dit kan iedereen die even achter een ingelogd apparaat zit het wachtwoord wijzigen
+  // en zo het account overnemen.
+  const { error: verifyError } = await supabase.auth.signInWithPassword({ email: user.email, password: currentPassword });
+  if (verifyError) throw new Error("Je huidige wachtwoord klopt niet.");
+
   const { error } = await supabase.auth.updateUser({ password });
   if (error) throw new Error(friendlyError(error));
 }

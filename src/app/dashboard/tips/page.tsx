@@ -1,6 +1,8 @@
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
 
+export const metadata = { title: "Tips" };
+
 type TipCategory = { title: string; tips: string[] };
 
 const CATEGORIEEN: TipCategory[] = [

@@ -5,6 +5,8 @@ import PageHeader from "@/components/PageHeader";
 import AddIncomeForm from "./AddIncomeForm";
 import ExtraInkomstenList from "./ExtraInkomstenList";
 
+export const metadata = { title: "Extra inkomsten" };
+
 export default async function ExtraInkomstenPage() {
   const supabase = await createClient();
   const { data } = await supabase

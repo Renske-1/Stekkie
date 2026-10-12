@@ -8,6 +8,8 @@ import AddBucketForm from "./AddBucketForm";
 import BucketList from "./BucketList";
 import SparenTabs from "./SparenTabs";
 
+export const metadata = { title: "Sparen" };
+
 type SavingsGoal = {
   id: string;
   month: string;

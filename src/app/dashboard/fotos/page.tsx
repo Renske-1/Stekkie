@@ -5,6 +5,8 @@ import { getPhotoUrl } from "./actions";
 import UploadForm from "./UploadForm";
 import FotosList from "./FotosList";
 
+export const metadata = { title: "Bouwfoto's" };
+
 export default async function FotosPage() {
   const supabase = await createClient();
   const { data } = await supabase

@@ -4,6 +4,8 @@ import BeheerSubpageHeader from "../BeheerSubpageHeader";
 import { getOverviewPhotoUrl } from "../../actions";
 import OverviewPhotoForm from "../OverviewPhotoForm";
 
+export const metadata = { title: "Beheer: foto" };
+
 export default async function BeheerFotoPage() {
   const supabase = await createClient();
   const { data: settings } = await supabase.from("house_settings").select("overview_photo_path").maybeSingle();

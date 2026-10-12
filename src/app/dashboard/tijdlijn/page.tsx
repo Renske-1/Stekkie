@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { formatDate } from "@/lib/format";
+import { formatDate, todayISO } from "@/lib/format";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
+
+export const metadata = { title: "Tijdlijn" };
 
 type TimelineEvent = {
   id: string;
@@ -74,7 +76,7 @@ export default async function TijdlijnPage() {
 
   // Alles van vóór vandaag blijft buiten de Tijdlijn — de pagina toonde eerder ook oudere
   // klussen/aankopen/documenten die al bestonden voordat dit een "vanaf nu"-logboek werd.
-  const vandaag = new Date().toISOString().slice(0, 10);
+  const vandaag = todayISO();
   const zichtbareEvents = events.filter((e) => e.date >= vandaag);
 
   zichtbareEvents.sort((a, b) => b.date.localeCompare(a.date));

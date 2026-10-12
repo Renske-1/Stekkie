@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import ResetWachtwoordForm from "./ResetWachtwoordForm";
 
+export const metadata = { title: "Nieuw wachtwoord instellen" };
+
 export default async function ResetWachtwoordPage() {
   const supabase = await createClient();
   const {

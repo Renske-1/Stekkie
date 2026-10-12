@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Stekkie",
-  description: "Overzicht van bouwkosten, huishoudbudget en bouwfoto's",
+  title: { default: "Stekkie", template: "%s — Stekkie" },
+  description: "Grip op je huis en huishouden: budget, kosten, sparen, onderhoud en documenten op één plek.",
 };
 
 export const viewport: Viewport = {

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
+import { todayISO } from "@/lib/format";
 
 export async function addBudgetItem(formData: FormData) {
   const supabase = await createClient();
@@ -91,7 +92,7 @@ export async function addSharedExpense(formData: FormData) {
   const supabase = await createClient();
 
   const { error } = await supabase.from("shared_expenses").insert({
-    date: String(formData.get("date") ?? "") || new Date().toISOString().slice(0, 10),
+    date: String(formData.get("date") ?? "") || todayISO(),
     description: String(formData.get("description")),
     amount: Number(formData.get("amount")),
     paid_by: String(formData.get("paid_by")),

@@ -7,6 +7,7 @@ import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import AddCard from "@/components/ui/AddCard";
 import { addBuildCost, updateBuildCost } from "./actions";
+import { todayISO } from "@/lib/format";
 
 const CATEGORIEEN = [
   "Aannemer",
@@ -61,7 +62,7 @@ export function AddCostForm() {
           label="Datum"
           type="date"
           name="date"
-          defaultValue={new Date().toISOString().slice(0, 10)}
+          defaultValue={todayISO()}
           required
         />
         <Select label="Categorie" name="category" required>

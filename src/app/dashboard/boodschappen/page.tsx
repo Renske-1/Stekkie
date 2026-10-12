@@ -4,6 +4,8 @@ import PageHeader from "@/components/PageHeader";
 import AddShoppingItemForm from "./AddShoppingItemForm";
 import ShoppingList from "./ShoppingList";
 
+export const metadata = { title: "Boodschappen" };
+
 export default async function BoodschappenPage() {
   const supabase = await createClient();
   const { data } = await supabase.from("shopping_items").select("*").order("created_at", { ascending: true });

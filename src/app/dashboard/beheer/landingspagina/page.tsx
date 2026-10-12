@@ -5,6 +5,8 @@ import { BEHEER_ICON_PATHS } from "../icons";
 import BeheerSubpageHeader from "../BeheerSubpageHeader";
 import LandingContentForm from "../LandingContentForm";
 
+export const metadata = { title: "Beheer: landingspagina" };
+
 export default async function BeheerLandingspaginaPage() {
   if (!(await isAdmin())) redirect("/dashboard/beheer");
 

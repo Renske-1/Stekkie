@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+export const metadata = { title: { absolute: "Bevestig je e-mailadres — Stekkie" } };
+
 export default function BevestigEmailPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[var(--huis-donker)] px-4">

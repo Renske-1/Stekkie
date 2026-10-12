@@ -7,6 +7,8 @@ import { AddCostForm } from "./CostForms";
 import KostenList from "./KostenList";
 import BouwdepotCard from "./BouwdepotCard";
 
+export const metadata = { title: "Kosten" };
+
 export default async function KostenPage() {
   const supabase = await createClient();
   const [{ data }, { data: settings }] = await Promise.all([

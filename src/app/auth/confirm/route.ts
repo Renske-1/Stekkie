@@ -5,7 +5,10 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const next = searchParams.get("next") ?? "/dashboard";
+  // Alleen interne paden toestaan: een "next" als https://evil.example of //evil.example zou na
+  // het inloggen naar een andere site doorsturen.
+  const requestedNext = searchParams.get("next") ?? "/dashboard";
+  const next = requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/dashboard";
   const supabase = await createClient();
 
   const code = searchParams.get("code");

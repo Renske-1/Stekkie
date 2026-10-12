@@ -3,6 +3,8 @@ import { BEHEER_ICON_PATHS } from "../icons";
 import BeheerSubpageHeader from "../BeheerSubpageHeader";
 import LockCodeForm from "../LockCodeForm";
 
+export const metadata = { title: "Beheer: toegangscode" };
+
 export default async function BeheerToegangscodePage() {
   const supabase = await createClient();
   const { data: settings } = await supabase.from("house_settings").select("lock_code_hash").maybeSingle();

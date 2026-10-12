@@ -30,7 +30,11 @@ export default function ToastProvider({ children }: { children: React.ReactNode 
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="fixed bottom-4 left-1/2 z-[200] flex -translate-x-1/2 flex-col gap-2 px-4">
+      <div
+        role="status"
+        aria-live="polite"
+        className="fixed bottom-4 left-1/2 z-[200] flex -translate-x-1/2 flex-col gap-2 px-4"
+      >
         {toasts.map((t) => (
           <div
             key={t.id}

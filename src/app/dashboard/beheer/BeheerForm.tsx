@@ -45,6 +45,7 @@ function InlineTextEdit({
   return (
     <input
       value={text}
+      aria-label={placeholder ?? "Naam"}
       placeholder={placeholder}
       onChange={(e) => setText(e.target.value)}
       onBlur={() => {

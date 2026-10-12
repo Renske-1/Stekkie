@@ -5,6 +5,8 @@ import { getInspirationImageUrl } from "./actions";
 import AddInspirationForm from "./AddInspirationForm";
 import InspiratieList from "./InspiratieList";
 
+export const metadata = { title: "Inspiratie" };
+
 export default async function InspiratiePage() {
   const supabase = await createClient();
   const { data } = await supabase

@@ -6,6 +6,7 @@ import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import AddCard from "@/components/ui/AddCard";
 import { addGift } from "./actions";
+import { todayISO } from "@/lib/format";
 
 export default function AddGiftForm() {
   const [open, setOpen] = useState(false);
@@ -35,7 +36,7 @@ export default function AddGiftForm() {
           label="Datum"
           type="date"
           name="date"
-          defaultValue={new Date().toISOString().slice(0, 10)}
+          defaultValue={todayISO()}
           required
         />
         <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" required />

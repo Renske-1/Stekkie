@@ -4,6 +4,8 @@ import PageHeader from "@/components/PageHeader";
 import AddContractorForm from "./AddContractorForm";
 import VakmensenList from "./VakmensenList";
 
+export const metadata = { title: "Vakmensen" };
+
 const VAKGEBIEDEN = [
   "Aannemer",
   "Loodgieter",

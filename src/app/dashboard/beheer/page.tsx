@@ -4,6 +4,8 @@ import { NAV_ICON_PATHS, NAV_COLOR_CLASSES, type NavColor } from "@/lib/navigati
 import PageHeader from "@/components/PageHeader";
 import { BEHEER_ICON_PATHS } from "./icons";
 
+export const metadata = { title: "Beheer" };
+
 type BeheerItem = { href: string; icon: string; color: NavColor; title: string; description: string };
 
 const ITEMS: BeheerItem[] = [

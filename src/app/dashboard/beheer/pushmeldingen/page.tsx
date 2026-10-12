@@ -2,6 +2,8 @@ import { NAV_ICON_PATHS } from "@/lib/navigation";
 import BeheerSubpageHeader from "../BeheerSubpageHeader";
 import PushNotificationForm from "../PushNotificationForm";
 
+export const metadata = { title: "Beheer: pushmeldingen" };
+
 export default function BeheerPushmeldingenPage() {
   return (
     <div className="flex flex-col gap-8">

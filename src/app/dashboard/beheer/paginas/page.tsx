@@ -3,6 +3,8 @@ import { NAV_ICON_PATHS, computeEffectiveNavGroups } from "@/lib/navigation";
 import BeheerSubpageHeader from "../BeheerSubpageHeader";
 import BeheerForm from "../BeheerForm";
 
+export const metadata = { title: "Beheer: pagina's" };
+
 export default async function BeheerPaginasPage() {
   const supabase = await createClient();
   const { data: settings } = await supabase

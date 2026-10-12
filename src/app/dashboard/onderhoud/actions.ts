@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
+import { todayISO } from "@/lib/format";
 
 export async function addMaintenanceTask(formData: FormData) {
   const supabase = await createClient();
@@ -41,7 +42,7 @@ export async function markMaintenanceDoneToday(id: string) {
   const supabase = await createClient();
   const { error } = await supabase
     .from("maintenance_tasks")
-    .update({ last_done: new Date().toISOString().slice(0, 10) })
+    .update({ last_done: todayISO() })
     .eq("id", id);
   if (error) throw new Error(friendlyError(error));
   revalidatePath("/dashboard/onderhoud");

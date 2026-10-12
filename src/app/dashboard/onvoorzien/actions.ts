@@ -42,8 +42,10 @@ export async function updateUnexpectedCost(id: string, formData: FormData) {
 
 export async function deleteUnexpectedCost(id: string) {
   const supabase = await createClient();
+  const { data: row } = await supabase.from("unexpected_costs").select("receipt_path").eq("id", id).maybeSingle();
   const { error } = await supabase.from("unexpected_costs").delete().eq("id", id);
   if (error) throw new Error(friendlyError(error));
+  if (row?.receipt_path) await supabase.storage.from("documenten").remove([row.receipt_path]);
 
   revalidatePath("/dashboard/onvoorzien");
   revalidatePath("/dashboard");

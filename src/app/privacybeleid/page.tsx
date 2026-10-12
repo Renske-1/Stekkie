@@ -1,11 +1,11 @@
 import LegalPage from "@/components/LegalPage";
 
-export const metadata = { title: "Privacybeleid — Stekkie" };
+export const metadata = { title: "Privacybeleid" };
 
 export default function PrivacybeleidPage() {
   return (
     <LegalPage title="Privacybeleid">
-      <p className="text-muted">Laatst bijgewerkt: september 2026.</p>
+      <p className="text-muted">Laatst bijgewerkt: oktober 2026.</p>
 
       <section>
         <h2>Wie is verantwoordelijk</h2>
@@ -63,6 +63,13 @@ export default function PrivacybeleidPage() {
           We delen je gegevens niet met derden, met uitzondering van de partijen die nodig zijn om
           de dienst te laten draaien: Supabase (opslag), Vercel (hosting), en Google/Gmail (voor
           het versturen van systeemmails zoals een bevestigings- of wachtwoord-reset-mail).
+        </p>
+        <p>
+          Twee functies sturen daarnaast bewust een beperkt gegeven mee naar een andere partij,
+          alleen als je die functie zelf gebruikt: bij Vuilnis worden je postcode en huisnummer
+          opgezocht bij de Afvalstoffendienst om de ophaaldata te tonen, en voor pushmeldingen
+          loopt een melding via de pushdienst van je browser of telefoon (bijvoorbeeld Google of
+          Apple).
         </p>
       </section>
 

@@ -6,19 +6,31 @@ export function formatDate(date: string) {
   return new Intl.DateTimeFormat("nl-NL", { dateStyle: "medium" }).format(new Date(date));
 }
 
+/**
+ * Vandaag als "YYYY-MM-DD" in Nederlandse tijd. Met toISOString() (UTC) liep "vandaag" tussen
+ * middernacht en 01:00/02:00 een dag achter, en gaf de server een andere datum dan de browser.
+ */
+export function todayISO() {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Amsterdam" }).format(new Date());
+}
+
+/** Telt dagen (ook negatief) op bij een datum "YYYY-MM-DD". */
+export function addDays(date: string, days: number) {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
 /** Geeft de huidige maand als "YYYY-MM" string. */
 export function currentMonth() {
-  return new Date().toISOString().slice(0, 7);
+  return todayISO().slice(0, 7);
 }
 
 /** Geeft de maandag van de huidige week als "YYYY-MM-DD". */
 export function currentWeekStart() {
-  const now = new Date();
-  const day = now.getDay();
-  const diffToMonday = day === 0 ? -6 : 1 - day;
-  const monday = new Date(now);
-  monday.setDate(now.getDate() + diffToMonday);
-  return monday.toISOString().slice(0, 10);
+  const today = todayISO();
+  const day = new Date(`${today}T00:00:00Z`).getUTCDay();
+  return addDays(today, day === 0 ? -6 : 1 - day);
 }
 
 /** Geeft start- en einddatum (YYYY-MM-DD) van een maand "YYYY-MM". */

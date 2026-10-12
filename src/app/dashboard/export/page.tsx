@@ -3,6 +3,8 @@ import PageHeader from "@/components/PageHeader";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import { EXPORT_SECTIONS } from "./data";
 
+export const metadata = { title: "Exporteren" };
+
 export default function ExportPage() {
   const currentYear = new Date().getFullYear();
 

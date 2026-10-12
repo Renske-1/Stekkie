@@ -706,3 +706,32 @@ alter table unexpected_costs enable row level security;
 
 create policy "eigen onvoorziene kosten" on unexpected_costs
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 45. Beveiliging: de RLS-policy op house_settings liet een ingelogde gebruiker zijn eigen rij
+-- vrij wijzigen, dus ook de is_admin-vlag — via de API had iedereen zichzelf beheerder kunnen
+-- maken (en zo de landingspagina kunnen aanpassen). Deze trigger zorgt dat is_admin alleen nog
+-- buiten een gebruikerssessie (SQL-editor/service-role, waar auth.uid() leeg is) te wijzigen is.
+create or replace function protect_house_settings_admin()
+returns trigger
+language plpgsql
+as $$
+begin
+  if auth.uid() is not null then
+    if tg_op = 'INSERT' then
+      new.is_admin := false;
+    else
+      new.is_admin := old.is_admin;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists protect_house_settings_admin on house_settings;
+create trigger protect_house_settings_admin
+  before insert or update on house_settings
+  for each row execute function protect_house_settings_admin();
+
+-- Eenmalige opruiming: alleen Renske's eigen account blijft beheerder.
+update house_settings set is_admin = false
+where user_id <> (select id from auth.users where email = 'renskeroovers7@gmail.com');

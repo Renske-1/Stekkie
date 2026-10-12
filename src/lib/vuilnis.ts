@@ -1,5 +1,9 @@
 const AFVALSTOFFENDIENST_BASE = "https://afvalstoffendienst.nl";
 
+// Het belletje (in elke pagina-layout) wacht op deze koppeling; zonder time-out zou een trage
+// externe site elke pagina van de app vertragen.
+const FETCH_TIMEOUT_MS = 4000;
+
 /** Bekende afvalstroom-id's bij de Afvalstoffendienst ('s-Hertogenbosch, Heusden, Oisterwijk, Vught, Bernheze). */
 const AFVALSTROOM_LABELS: Record<number, string> = {
   1: "PMD (plastic, metaal, drinkpakken)",
@@ -13,7 +17,10 @@ export type VuilnisOphaling = { afvalstroomId: number; label: string; datum: str
 
 /** Zoekt adressen bij de Afvalstoffendienst op postcode + huisnummer (huisletter/toevoeging optioneel). */
 export async function zoekVuilnisAdressen(postcode: string, huisnummer: string): Promise<VuilnisAdres[]> {
-  const res = await fetch(`${AFVALSTOFFENDIENST_BASE}/adressen/${postcode}:${huisnummer}`);
+  const res = await fetch(
+    `${AFVALSTOFFENDIENST_BASE}/adressen/${encodeURIComponent(postcode)}:${encodeURIComponent(huisnummer)}`,
+    { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) },
+  );
   if (!res.ok) throw new Error("Kon het adres niet ophalen bij de Afvalstoffendienst.");
   const data = (await res.json()) as VuilnisAdres[];
   if (!Array.isArray(data)) throw new Error("Onverwacht antwoord van de Afvalstoffendienst.");
@@ -22,8 +29,9 @@ export async function zoekVuilnisAdressen(postcode: string, huisnummer: string):
 
 /** Haalt de eerstvolgende ophaaldatum per afvalstroom op voor een adres (BAG-id), gesorteerd op datum. */
 export async function fetchVuilnisOphaaldata(bagid: string): Promise<VuilnisOphaling[]> {
-  const res = await fetch(`${AFVALSTOFFENDIENST_BASE}/rest/adressen/${bagid}/ophaaldata`, {
+  const res = await fetch(`${AFVALSTOFFENDIENST_BASE}/rest/adressen/${encodeURIComponent(bagid)}/ophaaldata`, {
     next: { revalidate: 60 * 60 * 6 },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error("Kon de afvalkalender niet ophalen.");
   const data = (await res.json()) as { afvalstroom_id: number; ophaaldatum: string | null }[];

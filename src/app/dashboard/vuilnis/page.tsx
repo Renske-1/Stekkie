@@ -1,12 +1,14 @@
 import { createClient } from "@/lib/supabase/server";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
-import { daysBetween, formatDate } from "@/lib/format";
+import { daysBetween, formatDate, todayISO } from "@/lib/format";
 import { fetchVuilnisOphaaldata, type VuilnisOphaling } from "@/lib/vuilnis";
 import VuilnisAdresForm from "./VuilnisAdresForm";
 
+export const metadata = { title: "Vuilnis" };
+
 function ophaalLabel(datum: string) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   const dagen = daysBetween(today, datum);
   if (dagen === 0) return "Vandaag";
   if (dagen === 1) return "Morgen";

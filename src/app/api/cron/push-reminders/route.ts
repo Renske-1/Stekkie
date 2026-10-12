@@ -4,8 +4,9 @@ import { computeRemindersForUser } from "@/lib/notifications";
 import { sendPush } from "@/lib/push";
 
 export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  const secret = process.env.CRON_SECRET;
+  // Zonder ingesteld geheim zou "Bearer undefined" anders gewoon geldig zijn.
+  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

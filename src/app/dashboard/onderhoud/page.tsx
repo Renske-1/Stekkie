@@ -4,6 +4,8 @@ import PageHeader from "@/components/PageHeader";
 import AddMaintenanceForm from "./AddMaintenanceForm";
 import MaintenanceList from "./MaintenanceList";
 
+export const metadata = { title: "Onderhoud" };
+
 export default async function OnderhoudPage() {
   const supabase = await createClient();
   const { data } = await supabase

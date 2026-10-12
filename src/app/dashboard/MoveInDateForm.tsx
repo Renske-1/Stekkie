@@ -26,6 +26,7 @@ export default function MoveInDateForm({ moveInDate }: { moveInDate: string | nu
         <input
           type="date"
           name="move_in_date"
+          aria-label="Verwachte verhuisdatum"
           defaultValue={moveInDate ?? ""}
           className="rounded-lg border border-border bg-surface px-2 py-1 text-sm"
         />

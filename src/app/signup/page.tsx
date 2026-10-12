@@ -16,6 +16,7 @@ export default function SignupPage() {
 
       <div className="w-full max-w-sm rounded-2xl bg-surface p-8 shadow-xl">
         <Image src="/logo.png" alt="Stekkie" width={140} height={45} className="h-10 w-auto rounded-lg" />
+        <h1 className="sr-only">Account maken</h1>
         <p className="mt-1 mb-6 text-sm text-muted">Maak een gratis account aan.</p>
 
         <form action={formAction} className="flex flex-col gap-4">
@@ -62,7 +63,11 @@ export default function SignupPage() {
             />
           </div>
 
-          {state?.error && <p className="text-sm text-danger">{state.error}</p>}
+          {state?.error && (
+            <p role="alert" className="text-sm text-danger">
+              {state.error}
+            </p>
+          )}
 
           <button
             type="submit"
@@ -71,6 +76,17 @@ export default function SignupPage() {
           >
             {pending ? "Bezig..." : "Account aanmaken"}
           </button>
+          <p className="text-center text-xs text-muted">
+            Door een account aan te maken ga je akkoord met de{" "}
+            <Link href="/voorwaarden" className="underline hover:text-[var(--huis-accent)]">
+              gebruiksvoorwaarden
+            </Link>{" "}
+            en het{" "}
+            <Link href="/privacybeleid" className="underline hover:text-[var(--huis-accent)]">
+              privacybeleid
+            </Link>
+            .
+          </p>
         </form>
 
         <p className="mt-6 text-center text-sm text-muted">

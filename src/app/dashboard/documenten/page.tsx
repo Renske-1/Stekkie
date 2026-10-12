@@ -3,6 +3,8 @@ import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
 import DocumentenGate from "./DocumentenGate";
 
+export const metadata = { title: "Documenten" };
+
 export default async function DocumentenPage() {
   const supabase = await createClient();
   const { data: settings } = await supabase.from("house_settings").select("lock_code_hash").maybeSingle();
