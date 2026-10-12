@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getSiteContent } from "@/lib/siteContent";
 
 export type AuthFormState = { error: string } | undefined;
 export type ResetRequestState = { message: string } | undefined;
@@ -35,6 +36,10 @@ export async function logout() {
 }
 
 export async function signUp(_prevState: AuthFormState, formData: FormData) {
+  if (!(await getSiteContent()).signupsOpen) {
+    return { error: "Registreren is op dit moment niet mogelijk." };
+  }
+
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const confirmPassword = String(formData.get("confirm_password") ?? "");

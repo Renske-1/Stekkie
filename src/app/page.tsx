@@ -15,6 +15,7 @@ export default async function Home() {
   if (user) redirect("/dashboard");
 
   const content = await getSiteContent();
+  const { signupsOpen } = content;
 
   return (
     <div className="min-h-screen bg-background">
@@ -25,13 +26,15 @@ export default async function Home() {
           <Link href="/login" className="text-muted hover:text-[var(--huis-accent)]">
             Inloggen
           </Link>
-          <Link
-            href="/signup"
-            className="shrink-0 whitespace-nowrap rounded-lg bg-[var(--huis-accent)] px-4 py-2 font-medium text-white transition hover:opacity-90"
-          >
-            <span className="hidden sm:inline">Gratis account maken</span>
-            <span className="sm:hidden">Account maken</span>
-          </Link>
+          {signupsOpen && (
+            <Link
+              href="/signup"
+              className="shrink-0 whitespace-nowrap rounded-lg bg-[var(--huis-accent)] px-4 py-2 font-medium text-white transition hover:opacity-90"
+            >
+              <span className="hidden sm:inline">Gratis account maken</span>
+              <span className="sm:hidden">Account maken</span>
+            </Link>
+          )}
         </nav>
       </header>
 
@@ -39,20 +42,32 @@ export default async function Home() {
         <div>
           <h1 className="text-3xl font-semibold text-[var(--huis-donker)] sm:text-4xl">{content.heroTitle}</h1>
           <p className="mt-4 text-muted">{content.heroSubtitle}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href="/signup"
-              className="rounded-lg bg-[var(--huis-accent)] px-5 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
-            >
-              Gratis account maken
-            </Link>
-            <Link
-              href="/login"
-              className="rounded-lg border border-border px-5 py-2.5 text-sm text-foreground hover:bg-surface"
-            >
-              Ik heb al een account
-            </Link>
-          </div>
+          {signupsOpen ? (
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                href="/signup"
+                className="rounded-lg bg-[var(--huis-accent)] px-5 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
+              >
+                Gratis account maken
+              </Link>
+              <Link
+                href="/login"
+                className="rounded-lg border border-border px-5 py-2.5 text-sm text-foreground hover:bg-surface"
+              >
+                Ik heb al een account
+              </Link>
+            </div>
+          ) : (
+            <div className="mt-6 flex flex-col items-start gap-3">
+              <Link
+                href="/login"
+                className="rounded-lg bg-[var(--huis-accent)] px-5 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
+              >
+                Inloggen
+              </Link>
+              <p className="text-xs text-muted">Stekkie is op dit moment alleen toegankelijk voor genodigden.</p>
+            </div>
+          )}
         </div>
         <div className="relative h-56 overflow-hidden rounded-2xl shadow-sm sm:h-72">
           <Image
@@ -86,17 +101,19 @@ export default async function Home() {
           ))}
         </div>
 
-        <div className="mt-10 flex flex-col items-center gap-3 rounded-xl bg-surface p-8 text-center shadow-sm">
-          <p className="text-lg font-medium text-[var(--huis-donker)]">
-            Begin vandaag nog, helemaal gratis.
-          </p>
-          <Link
-            href="/signup"
-            className="rounded-lg bg-[var(--huis-accent)] px-5 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
-          >
-            Gratis account maken
-          </Link>
-        </div>
+        {signupsOpen && (
+          <div className="mt-10 flex flex-col items-center gap-3 rounded-xl bg-surface p-8 text-center shadow-sm">
+            <p className="text-lg font-medium text-[var(--huis-donker)]">
+              Begin vandaag nog, helemaal gratis.
+            </p>
+            <Link
+              href="/signup"
+              className="rounded-lg bg-[var(--huis-accent)] px-5 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
+            >
+              Gratis account maken
+            </Link>
+          </div>
+        )}
       </section>
 
       <footer className="flex flex-col items-center gap-2 border-t border-border px-6 py-6 text-center text-xs text-muted sm:px-10">

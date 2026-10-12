@@ -67,6 +67,13 @@ export default async function BeheerPage() {
           title: "Landingspagina",
           description: "De openbare pagina die bezoekers zien vóórdat ze inloggen.",
         },
+        {
+          href: "/dashboard/beheer/registratie",
+          icon: BEHEER_ICON_PATHS.registratie,
+          color: "teal" as const,
+          title: "Registratie",
+          description: "Bepaal of nieuwe mensen een account kunnen maken, of dat alleen jij erin kunt.",
+        },
       ]
     : ITEMS;
 

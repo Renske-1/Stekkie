@@ -228,6 +228,21 @@ export async function removeHeroImage() {
   revalidatePath("/");
 }
 
+export async function setSignupsOpen(open: boolean) {
+  if (!(await isAdmin())) throw new Error("Geen toegang.");
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("site_content")
+    .update({ signups_open: open, updated_at: new Date().toISOString() })
+    .eq("id", "landing");
+  if (error) throw new Error(friendlyError(error));
+
+  revalidatePath("/");
+  revalidatePath("/login");
+  revalidatePath("/signup");
+}
+
 export async function changePassword(formData: FormData) {
   const currentPassword = String(formData.get("current_password") ?? "");
   const password = String(formData.get("password") ?? "");

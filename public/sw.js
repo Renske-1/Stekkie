@@ -1,5 +1,5 @@
-const CACHE_NAME = "stekkie-shell-v2";
-const SHELL_URLS = ["/", "/login", "/offline", "/icon-192.png", "/icon-512.png"];
+const CACHE_NAME = "stekkie-shell-v3";
+const SHELL_URLS = ["/offline", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

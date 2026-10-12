@@ -735,3 +735,28 @@ create trigger protect_house_settings_admin
 -- Eenmalige opruiming: alleen Renske's eigen account blijft beheerder.
 update house_settings set is_admin = false
 where user_id <> (select id from auth.users where email = 'renskeroovers7@gmail.com');
+
+-- 46. Registratie open/dicht: standaard dicht (alleen bestaande accounts kunnen inloggen).
+-- De beheerder zet dit later via Beheer > Registratie aan. De trigger blokkeert nieuwe accounts
+-- op databaseniveau, zodat het ook niet te omzeilen is door rechtstreeks de Supabase-API aan te
+-- roepen. Let op: ook "Invite/Add user" in het Supabase-dashboard valt hieronder.
+alter table site_content add column if not exists signups_open boolean not null default false;
+
+create or replace function block_signups_when_closed()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not coalesce((select signups_open from site_content where id = 'landing'), false) then
+    raise exception 'Registreren is op dit moment gesloten.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists block_signups_when_closed on auth.users;
+create trigger block_signups_when_closed
+  before insert on auth.users
+  for each row execute function block_signups_when_closed();
