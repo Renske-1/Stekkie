@@ -13,7 +13,9 @@ export default function PrivacybeleidPage() {
           Stekkie is een klein, persoonlijk gemaakt hulpmiddel voor het bijhouden van een
           huishouden (en optioneel een verbouwing of verhuizing). Voor vragen over je gegevens of
           dit privacybeleid kun je mailen naar{" "}
-          <a href="mailto:renskeroovers7@gmail.com">renskeroovers7@gmail.com</a>.
+          <a href="mailto:renskeroovers7@gmail.com">renskeroovers7@gmail.com</a>. Stekkie is alleen
+          toegankelijk op uitnodiging: accounts worden aangemaakt en beheerd door de beheerder, die
+          dezelfde persoon is als degene aan wie je deze vragen kunt stellen.
         </p>
       </section>
 
@@ -77,9 +79,10 @@ export default function PrivacybeleidPage() {
         <h2>Hoe lang bewaren we je gegevens</h2>
         <p>
           Zolang je een account hebt. Wil je je account en alle bijbehorende gegevens laten
-          verwijderen, stuur dan een mail naar{" "}
-          <a href="mailto:renskeroovers7@gmail.com">renskeroovers7@gmail.com</a> — we verwijderen
-          dan alles binnen een redelijke termijn.
+          verwijderen, neem dan contact op met de beheerder via{" "}
+          <a href="mailto:renskeroovers7@gmail.com">renskeroovers7@gmail.com</a>. De beheerder
+          verwijdert dan je account definitief, samen met alle gegevens, foto&apos;s, documenten en
+          bonnetjes die je hebt opgeslagen.
         </p>
       </section>
 
@@ -105,8 +108,8 @@ export default function PrivacybeleidPage() {
         <h2>Jouw rechten</h2>
         <p>
           Je hebt altijd recht op inzage, correctie en verwijdering van je gegevens. De meeste
-          gegevens kun je zelf direct in de app aanpassen of verwijderen; voor een verzoek om je
-          hele account te verwijderen kun je mailen.
+          gegevens kun je zelf direct in de app aanpassen of verwijderen; voor het verwijderen van
+          je hele account neem je contact op met de beheerder.
         </p>
       </section>
 

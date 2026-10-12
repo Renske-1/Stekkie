@@ -65,9 +65,9 @@ export default function VoorwaardenPage() {
       <section>
         <h2>Account beëindigen</h2>
         <p>
-          Je kunt op elk moment stoppen met Stekkie door je account te laten verwijderen (zie het{" "}
-          <a href="/privacybeleid">privacybeleid</a> voor hoe). We kunnen een account verwijderen
-          bij misbruik van de dienst.
+          Je kunt op elk moment stoppen met Stekkie door de beheerder te vragen je account te
+          verwijderen (zie het <a href="/privacybeleid">privacybeleid</a> voor hoe). De beheerder
+          kan een account blokkeren of verwijderen bij misbruik van de dienst.
         </p>
       </section>
 
