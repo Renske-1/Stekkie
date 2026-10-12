@@ -7,7 +7,7 @@ import { signUp } from "@/app/actions/auth";
 import ThemeToggle from "@/components/ThemeToggle";
 import PasswordInput from "@/components/ui/PasswordInput";
 
-export default function SignupForm() {
+export default function SignupForm({ inviteOnly = false }: { inviteOnly?: boolean }) {
   const [state, formAction, pending] = useActionState(signUp, undefined);
 
   return (
@@ -17,7 +17,11 @@ export default function SignupForm() {
       <div className="w-full max-w-sm rounded-2xl bg-surface p-8 shadow-xl">
         <Image src="/logo.png" alt="Stekkie" width={140} height={45} className="h-10 w-auto rounded-lg" />
         <h1 className="sr-only">Account maken</h1>
-        <p className="mt-1 mb-6 text-sm text-muted">Maak een gratis account aan.</p>
+        <p className="mt-1 mb-6 text-sm text-muted">
+          {inviteOnly
+            ? "Stekkie is alleen toegankelijk voor genodigden. Gebruik het e-mailadres waarmee je bent uitgenodigd."
+            : "Maak een gratis account aan."}
+        </p>
 
         <form action={formAction} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">

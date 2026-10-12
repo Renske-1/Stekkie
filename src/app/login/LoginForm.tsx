@@ -97,7 +97,10 @@ export default function LoginForm({ signupsOpen }: { signupsOpen: boolean }) {
           </p>
         ) : (
           <p className="mt-6 text-center text-xs text-muted">
-            Stekkie is op dit moment alleen toegankelijk voor genodigden.
+            Stekkie is op dit moment alleen toegankelijk voor genodigden.{" "}
+            <Link href="/signup" className="font-medium text-[var(--huis-accent)] hover:underline">
+              Uitgenodigd? Maak je account
+            </Link>
           </p>
         )}
       </div>

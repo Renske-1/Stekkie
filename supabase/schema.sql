@@ -760,3 +760,32 @@ drop trigger if exists block_signups_when_closed on auth.users;
 create trigger block_signups_when_closed
   before insert on auth.users
   for each row execute function block_signups_when_closed();
+
+-- 47. Uitnodigen: ook als registratie dicht staat mogen e-mailadressen op deze lijst zich nog
+-- wel registreren. Alleen de beheerder beheert de lijst; de trigger uit sectie 46 kijkt erin.
+create table if not exists invited_emails (
+  email text primary key,
+  invited_at timestamptz not null default now()
+);
+
+alter table invited_emails enable row level security;
+
+create policy "alleen beheerder beheert uitnodigingen" on invited_emails
+  for all
+  using (exists (select 1 from house_settings where house_settings.user_id = auth.uid() and house_settings.is_admin = true))
+  with check (exists (select 1 from house_settings where house_settings.user_id = auth.uid() and house_settings.is_admin = true));
+
+create or replace function block_signups_when_closed()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not coalesce((select signups_open from site_content where id = 'landing'), false)
+     and not exists (select 1 from invited_emails where email = lower(new.email)) then
+    raise exception 'Registreren is alleen mogelijk met een uitnodiging.';
+  end if;
+  return new;
+end;
+$$;

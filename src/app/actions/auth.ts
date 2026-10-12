@@ -2,7 +2,6 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getSiteContent } from "@/lib/siteContent";
 
 export type AuthFormState = { error: string } | undefined;
 export type ResetRequestState = { message: string } | undefined;
@@ -36,10 +35,6 @@ export async function logout() {
 }
 
 export async function signUp(_prevState: AuthFormState, formData: FormData) {
-  if (!(await getSiteContent()).signupsOpen) {
-    return { error: "Registreren is op dit moment niet mogelijk." };
-  }
-
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const confirmPassword = String(formData.get("confirm_password") ?? "");
@@ -64,6 +59,13 @@ export async function signUp(_prevState: AuthFormState, formData: FormData) {
   if (error) {
     if (error.message.toLowerCase().includes("already registered")) {
       return { error: "Dit e-mailadres is al geregistreerd. Probeer in te loggen." };
+    }
+    // De database weigert nieuwe accounts als registratie dicht staat en dit adres niet is uitgenodigd.
+    if (error.message.toLowerCase().includes("database error")) {
+      return {
+        error:
+          "Registreren is alleen mogelijk met een uitnodiging. Gebruik het e-mailadres waarmee je bent uitgenodigd.",
+      };
     }
     return { error: "Registreren mislukt. Probeer het opnieuw." };
   }

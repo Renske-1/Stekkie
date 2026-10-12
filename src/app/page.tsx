@@ -65,7 +65,12 @@ export default async function Home() {
               >
                 Inloggen
               </Link>
-              <p className="text-xs text-muted">Stekkie is op dit moment alleen toegankelijk voor genodigden.</p>
+              <p className="text-xs text-muted">
+                Stekkie is op dit moment alleen toegankelijk voor genodigden.{" "}
+                <Link href="/signup" className="underline hover:text-[var(--huis-accent)]">
+                  Uitgenodigd? Maak je account
+                </Link>
+              </p>
             </div>
           )}
         </div>

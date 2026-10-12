@@ -35,8 +35,7 @@ export default function SignupsForm({ signupsOpen }: { signupsOpen: boolean }) {
               : "Alleen bestaande accounts kunnen inloggen. De registreerknoppen zijn verborgen en nieuwe accounts worden ook technisch geweigerd."}
           </p>
           <p className="mt-2 text-xs text-muted">
-            Staat registratie dicht, dan kun je ook geen persoon uitnodigen via het Supabase-dashboard. Zet het
-            dan even open, nodig diegene uit, en sluit het weer.
+            Staat registratie dicht, dan kunnen mensen die je hieronder uitnodigt zich nog wel registreren.
           </p>
         </div>
         <button

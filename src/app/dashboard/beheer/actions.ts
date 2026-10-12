@@ -243,6 +243,27 @@ export async function setSignupsOpen(open: boolean) {
   revalidatePath("/signup");
 }
 
+export async function addInvite(formData: FormData) {
+  if (!(await isAdmin())) throw new Error("Geen toegang.");
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Vul een geldig e-mailadres in.");
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("invited_emails").insert({ email });
+  if (error) throw new Error(friendlyError(error));
+
+  revalidatePath("/dashboard/beheer/registratie");
+}
+
+export async function removeInvite(email: string) {
+  if (!(await isAdmin())) throw new Error("Geen toegang.");
+  const supabase = await createClient();
+  const { error } = await supabase.from("invited_emails").delete().eq("email", email);
+  if (error) throw new Error(friendlyError(error));
+
+  revalidatePath("/dashboard/beheer/registratie");
+}
+
 export async function changePassword(formData: FormData) {
   const currentPassword = String(formData.get("current_password") ?? "");
   const password = String(formData.get("password") ?? "");
