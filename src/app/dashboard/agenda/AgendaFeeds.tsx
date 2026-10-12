@@ -88,7 +88,7 @@ export default function AgendaFeeds({ feeds }: { feeds: FeedSummary[] }) {
         </ul>
         <p className="mt-2">
           De link is geheim en wordt opgeslagen in Stekkie (alleen zichtbaar voor jullie huishouden). Ondersteund: iCloud,
-          Google Agenda en Outlook.
+          Google Agenda, Outlook en het rooster van het kantineportaal.
         </p>
       </div>
     </div>

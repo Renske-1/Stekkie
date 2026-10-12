@@ -14,10 +14,14 @@ describe("normalizeFeedUrl", () => {
     });
     expect(normalizeFeedUrl("https://calendar.google.com/calendar/ical/x/private-y/basic.ics").ok).toBe(true);
     expect(normalizeFeedUrl("https://outlook.live.com/owa/calendar/a/b/reachcalendar.ics").ok).toBe(true);
+    expect(normalizeFeedUrl("https://kantineportaal-velox-nuland.vercel.app/api/rooster/abc").ok).toBe(true);
+    expect(providerOf("https://kantineportaal-velox-nuland.vercel.app/api/rooster/abc")).toBe("Kantineportaal");
   });
 
   it("weigert andere websites en interne adressen", () => {
     expect(normalizeFeedUrl("https://evil.example/agenda.ics").ok).toBe(false);
+    expect(normalizeFeedUrl("https://evil.vercel.app/api/rooster/abc").ok).toBe(false);
+    expect(normalizeFeedUrl("https://kantineportaal-velox-nuland.vercel.app.evil.example/x").ok).toBe(false);
     expect(normalizeFeedUrl("https://icloud.com.evil.example/x").ok).toBe(false);
     expect(normalizeFeedUrl("https://localhost/x").ok).toBe(false);
     expect(normalizeFeedUrl("https://169.254.169.254/latest/meta-data").ok).toBe(false);

@@ -16,7 +16,15 @@ export type ExternalOccurrence = {
 // op, dus een willekeurig adres zou misbruikt kunnen worden om andere (interne) adressen aan te roepen.
 // ---------------------------------------------------------------------------------------------
 
-const ALLOWED_HOSTS = ["icloud.com", "calendar.google.com", "outlook.live.com", "outlook.office365.com", "outlook.office.com"];
+// Het rooster van het kantineportaal is een eigen app van het huishouden: alleen die ene host.
+const ALLOWED_HOSTS = [
+  "icloud.com",
+  "calendar.google.com",
+  "outlook.live.com",
+  "outlook.office365.com",
+  "outlook.office.com",
+  "kantineportaal-velox-nuland.vercel.app",
+];
 
 export function isAllowedFeedHost(hostname: string) {
   const host = hostname.toLowerCase();
@@ -27,6 +35,7 @@ export function providerOf(url: string): string {
   try {
     const host = new URL(url).hostname.toLowerCase();
     if (host.endsWith("icloud.com")) return "iCloud";
+    if (host === "kantineportaal-velox-nuland.vercel.app") return "Kantineportaal";
     if (host.endsWith("google.com")) return "Google Agenda";
     if (host.includes("outlook") || host.endsWith("office365.com") || host.endsWith("office.com")) return "Outlook";
   } catch {
@@ -52,7 +61,7 @@ export function normalizeFeedUrl(raw: string): FeedUrlResult {
   if (!isAllowedFeedHost(url.hostname)) {
     return {
       ok: false,
-      reason: "Alleen links van iCloud, Google Agenda en Outlook worden ondersteund.",
+      reason: "Alleen links van iCloud, Google Agenda, Outlook en het kantineportaal worden ondersteund.",
     };
   }
   return { ok: true, url: url.toString() };
