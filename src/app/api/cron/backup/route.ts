@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createBackup } from "@/lib/backup";
+import { isAuthorizedCron } from "@/lib/cronAuth";
 
 export async function GET(request: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!isAuthorizedCron(request.headers.get("authorization"), process.env.CRON_SECRET)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

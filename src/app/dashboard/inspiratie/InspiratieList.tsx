@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { safeHttpUrl } from "@/lib/safeUrl";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
@@ -86,7 +87,7 @@ export default function InspiratieList({ rows }: { rows: Inspiration[] }) {
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {items.map((r) => (
               <div key={r.id} className="overflow-hidden rounded-xl bg-surface shadow-sm">
-                <a href={r.url} target="_blank" rel="noreferrer" className="block h-40 w-full bg-black/5">
+                <a href={safeHttpUrl(r.url) ?? undefined} target="_blank" rel="noreferrer" className="block h-40 w-full bg-black/5">
                   {r.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={r.imageUrl} alt={r.note ?? "Inspiratie"} className="h-40 w-full object-cover" />

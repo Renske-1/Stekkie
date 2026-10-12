@@ -3,12 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
+import { safeHttpUrl } from "@/lib/safeUrl";
 
 export async function addInspiration(formData: FormData) {
   const supabase = await createClient();
 
-  const url = String(formData.get("url") ?? "").trim();
-  if (!url) throw new Error("Vul een link in.");
+  const url = safeHttpUrl(String(formData.get("url") ?? ""));
+  if (!url) throw new Error("Vul een geldige link in, bijvoorbeeld https://www.tiktok.com/...");
 
   const { error } = await supabase.from("inspirations").insert({
     url,
@@ -26,8 +27,8 @@ export async function addInspiration(formData: FormData) {
 export async function updateInspiration(id: string, formData: FormData) {
   const supabase = await createClient();
 
-  const url = String(formData.get("url") ?? "").trim();
-  if (!url) throw new Error("Vul een link in.");
+  const url = safeHttpUrl(String(formData.get("url") ?? ""));
+  if (!url) throw new Error("Vul een geldige link in, bijvoorbeeld https://www.tiktok.com/...");
 
   const { error } = await supabase
     .from("inspirations")

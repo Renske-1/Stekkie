@@ -3,11 +3,11 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { computeRemindersForUser } from "@/lib/notifications";
 import { sendPush } from "@/lib/push";
 import { resolveHouseholdOwner } from "@/lib/household";
+import { isAuthorizedCron } from "@/lib/cronAuth";
+import { isAllowedPushEndpoint } from "@/lib/pushEndpoint";
 
 export async function GET(request: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  // Zonder ingesteld geheim zou "Bearer undefined" anders gewoon geldig zijn.
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!isAuthorizedCron(request.headers.get("authorization"), process.env.CRON_SECRET)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -39,6 +39,12 @@ export async function GET(request: NextRequest) {
     for (const reminder of nieuw) {
       let deliveredToAny = false;
       for (const sub of userSubs) {
+        // Oude of ongeldige adressen nooit aanroepen (zie pushEndpoint.ts); ruim ze meteen op.
+        if (!isAllowedPushEndpoint(sub.endpoint)) {
+          await supabase.from("push_subscriptions").delete().eq("id", sub.id);
+          removed += 1;
+          continue;
+        }
         const result = await sendPush(
           { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
           { title: "Stekkie", body: reminder.message, href: reminder.href },

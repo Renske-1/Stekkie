@@ -36,6 +36,10 @@ export async function logError(entry: Entry) {
     const { data: recent } = await query;
     if (recent && recent.length > 0) return;
 
+    // Tegen een vloed van unieke meldingen (bv. misbruik van de meld-actie): hooguit 50 per 10 minuten.
+    const { count } = await admin.from("error_log").select("id", { count: "exact", head: true }).gte("created_at", since);
+    if ((count ?? 0) >= 50) return;
+
     await admin.from("error_log").insert({ source: entry.source, path, message, digest: entry.digest ?? null });
   } catch {
     // Genegeerd: de foutlog zelf mag nooit de oorzaak van een nieuwe fout zijn.
