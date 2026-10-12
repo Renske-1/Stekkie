@@ -983,3 +983,68 @@ with ranked as (
   from budget_sections
 )
 update budget_sections s set sort_order = r.rn from ranked r where s.id = r.id;
+
+-- 53. Standaard hoofdposten voor iedereen: de hoofdposten (zonder posten) van het beheerdersaccount
+-- zijn de startset. Een nieuw account krijgt ze automatisch; bestaande accounts krijgen de ontbrekende
+-- erbij (er wordt niets verwijderd of gewijzigd). De startset is een momentopname: wil je hem later
+-- bijwerken, draai dan de "delete from" + "insert into budget_section_template" hieronder opnieuw.
+create table if not exists budget_section_template (
+  label text not null,
+  type text not null check (type in ('inkomsten', 'uitgaven')),
+  role text not null default 'normaal' check (role in ('normaal', 'sparen', 'wonen')),
+  sort_order integer not null default 0,
+  primary key (label, type)
+);
+
+-- Alleen de database zelf (de registratie-trigger) leest dit; gebruikers hebben er geen toegang toe.
+alter table budget_section_template enable row level security;
+
+delete from budget_section_template;
+insert into budget_section_template (label, type, role, sort_order)
+select label, type, role, sort_order
+from budget_sections
+where user_id = (select id from auth.users where email = 'renskeroovers7@gmail.com');
+
+create or replace function public.seed_default_budget_items()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if exists (select 1 from public.budget_section_template) then
+    insert into public.budget_sections (user_id, label, type, role, sort_order)
+    select new.id, label, type, role, sort_order from public.budget_section_template;
+  else
+    insert into public.budget_sections (user_id, label, type, role, sort_order)
+    values
+      (new.id, 'Inkomen', 'inkomsten', 'normaal', 0),
+      (new.id, 'Sparen', 'uitgaven', 'sparen', 0),
+      (new.id, 'Huishouden', 'uitgaven', 'normaal', 1),
+      (new.id, 'Wonen', 'uitgaven', 'wonen', 2),
+      (new.id, 'Vervoer', 'uitgaven', 'normaal', 3),
+      (new.id, 'Verzekeringen', 'uitgaven', 'normaal', 4),
+      (new.id, 'Persoonlijk', 'uitgaven', 'normaal', 5);
+  end if;
+  return new;
+end;
+$$;
+
+-- Bestaande huishoudens (niet het beheerdersaccount en niet gekoppelde partners): ontbrekende hoofdposten toevoegen.
+insert into budget_sections (user_id, label, type, role, sort_order)
+select
+  u.id,
+  t.label,
+  t.type,
+  t.role,
+  t.sort_order + coalesce(
+    (select max(s.sort_order) + 1 from budget_sections s where s.user_id = u.id and s.type = t.type),
+    0
+  )
+from auth.users u
+cross join budget_section_template t
+where u.email <> 'renskeroovers7@gmail.com'
+  and not exists (select 1 from household_members m where m.member_id = u.id)
+  and not exists (
+    select 1 from budget_sections s where s.user_id = u.id and s.label = t.label and s.type = t.type
+  );
