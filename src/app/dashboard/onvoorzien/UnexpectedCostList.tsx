@@ -12,9 +12,11 @@ const IMAGE_EXT = /\.(jpe?g|png|webp|gif)$/i;
 export default function UnexpectedCostList({
   rows,
   receiptUrls,
+  categories,
 }: {
   rows: UnexpectedCost[];
   receiptUrls: Record<string, string>;
+  categories: string[];
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const editingRow = rows.find((r) => r.id === editingId) ?? null;
@@ -65,7 +67,7 @@ export default function UnexpectedCostList({
       </div>
 
       <EditDialog open={editingRow !== null} onClose={() => setEditingId(null)} title="Uitgave bewerken">
-        {editingRow && <EditUnexpectedCostForm row={editingRow} onSaved={() => setEditingId(null)} />}
+        {editingRow && <EditUnexpectedCostForm row={editingRow} categories={categories} onSaved={() => setEditingId(null)} />}
       </EditDialog>
     </>
   );

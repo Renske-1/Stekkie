@@ -5,7 +5,7 @@ import PageHeader from "@/components/PageHeader";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import { getReceiptUrls } from "./actions";
 import { AddUnexpectedCostForm, type UnexpectedCost } from "./CostForms";
-import { CATEGORIEEN } from "./categories";
+import { loadExpenseCategories } from "@/lib/expenseCategories";
 import UnexpectedCostList from "./UnexpectedCostList";
 
 export const metadata = { title: "Overige uitgaven" };
@@ -15,6 +15,7 @@ export default async function OnvoorzienPage() {
   const { data } = await supabase.from("unexpected_costs").select("*").order("date", { ascending: false });
 
   const rows = (data ?? []) as UnexpectedCost[];
+  const categories = await loadExpenseCategories(supabase);
 
   const thisMonth = currentMonth();
   const thisYear = thisMonth.slice(0, 4);
@@ -22,7 +23,7 @@ export default async function OnvoorzienPage() {
   const totaalMaand = sum(rows.filter((r) => r.date.startsWith(thisMonth)));
   const totaalJaar = sum(rows.filter((r) => r.date.startsWith(thisYear)));
 
-  const perCategorie = [...CATEGORIEEN, ...rows.map((r) => r.category)]
+  const perCategorie = [...categories, ...rows.map((r) => r.category)]
     .filter((c, i, all) => all.indexOf(c) === i)
     .map((category) => ({
       category,
@@ -55,9 +56,9 @@ export default async function OnvoorzienPage() {
         />
       </StatGrid>
 
-      <AddUnexpectedCostForm />
+      <AddUnexpectedCostForm categories={categories} />
 
-      <UnexpectedCostList rows={rows} receiptUrls={receiptUrls} />
+      <UnexpectedCostList rows={rows} receiptUrls={receiptUrls} categories={categories} />
     </div>
   );
 }
