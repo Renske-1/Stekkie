@@ -9,7 +9,14 @@ import Button from "@/components/ui/Button";
 import AddCard from "@/components/ui/AddCard";
 import EditDialog from "@/components/ui/EditDialog";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
-import { addBudgetSection, deleteBudgetItem, deleteBudgetSection, updateBudgetItem } from "./actions";
+import { useToast } from "@/components/ToastProvider";
+import {
+  addBudgetSection,
+  deleteBudgetItem,
+  deleteBudgetSection,
+  moveBudgetSection,
+  updateBudgetItem,
+} from "./actions";
 import AddBudgetItemForm from "./AddBudgetItemForm";
 
 type BudgetItem = {
@@ -77,6 +84,19 @@ export default function BudgetList({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [moving, setMoving] = useState(false);
+  const { showToast } = useToast();
+
+  async function handleMove(id: string, direction: "up" | "down") {
+    setMoving(true);
+    try {
+      await moveBudgetSection(id, direction);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Verplaatsen mislukt.", "error");
+    } finally {
+      setMoving(false);
+    }
+  }
 
   const editingItem = items.find((i) => i.id === editingId) ?? null;
 
@@ -174,18 +194,42 @@ export default function BudgetList({
         </div>
       )}
 
-      {tabSections.map((section) => {
+      {tabSections.map((section, sectionIndex) => {
         const sectionItems = (bySection.get(section.id) ?? []).filter((item) => !item.is_estimate);
         const allSectionItems = bySection.get(section.id) ?? [];
         const isCollapsed = collapsed.has(section.id);
         const definitiefTotal = sectionTotal(section.id);
         return (
           <div key={section.id} className="rounded-xl bg-surface shadow-sm">
-            <div className="flex items-center justify-between gap-3 px-5 py-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">
+              <div className="flex shrink-0 flex-col" role="group" aria-label={`Volgorde van ${section.label}`}>
+                <button
+                  type="button"
+                  disabled={moving || sectionIndex === 0}
+                  onClick={() => handleMove(section.id, "up")}
+                  aria-label={`${section.label} omhoog`}
+                  className="flex h-5 w-6 items-center justify-center rounded text-muted hover:bg-black/5 hover:text-foreground disabled:opacity-25"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M6 15l6-6 6 6" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  disabled={moving || sectionIndex === tabSections.length - 1}
+                  onClick={() => handleMove(section.id, "down")}
+                  aria-label={`${section.label} omlaag`}
+                  className="flex h-5 w-6 items-center justify-center rounded text-muted hover:bg-black/5 hover:text-foreground disabled:opacity-25"
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={() => toggleCollapsed(section.id)}
-                className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                className="flex min-w-[9rem] flex-1 items-center gap-2 text-left"
               >
                 <svg
                   width="14"
@@ -202,6 +246,7 @@ export default function BudgetList({
                   {section.label} <span className="text-muted">({sectionItems.length})</span>
                 </h3>
               </button>
+              <div className="ml-auto flex shrink-0 items-center gap-3 pl-9 sm:pl-0">
               <span className="shrink-0 text-right text-sm font-semibold text-foreground">
                 {formatCurrency(definitiefTotal)} / maand
               </span>
@@ -215,6 +260,7 @@ export default function BudgetList({
                 }
                 className="shrink-0 text-xs text-muted hover:text-danger"
               />
+              </div>
             </div>
             {!isCollapsed && (sectionItems.length === 0 ? (
               <p className="border-t border-border px-5 py-4 text-sm text-muted">

@@ -34,3 +34,16 @@ export type BudgetSectionRow = {
 
 /** Kleuren voor de donutgrafiek op Overzicht — hoofdposten zijn nu vrij benoembaar, dus op volgorde toegekend i.p.v. op naam. */
 export const SECTION_PALETTE = ["#149a5e", "#2f6fb0", "#3f9142", "#9c3f7a", "#2b6f66", "#d99b52"];
+
+/**
+ * Geeft de nieuwe volgorde (id's) nadat de hoofdpost met `id` één plek omhoog of omlaag is geschoven.
+ * Staat hij al bovenaan/onderaan, of is het id onbekend, dan blijft de volgorde ongewijzigd.
+ */
+export function moveInOrder(ids: string[], id: string, direction: "up" | "down"): string[] {
+  const index = ids.indexOf(id);
+  const target = direction === "up" ? index - 1 : index + 1;
+  if (index < 0 || target < 0 || target >= ids.length) return ids;
+  const next = [...ids];
+  [next[index], next[target]] = [next[target], next[index]];
+  return next;
+}

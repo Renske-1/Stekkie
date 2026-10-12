@@ -27,7 +27,7 @@ export default async function BudgetPage() {
   const [{ data }, { data: sectionData }, { data: splitData }, { data: expenseData }, { data: link }] =
     await Promise.all([
       supabase.from("budget_items").select("*").order("created_at", { ascending: true }),
-      supabase.from("budget_sections").select("*").order("created_at", { ascending: true }),
+      supabase.from("budget_sections").select("*").order("sort_order").order("created_at", { ascending: true }),
       supabase.from("household_split").select("*").maybeSingle(),
       supabase.from("shared_expenses").select("*").order("date", { ascending: false }),
       supabase.from("household_members").select("member_id, owner_id").maybeSingle(),

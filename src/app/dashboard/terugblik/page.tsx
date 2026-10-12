@@ -46,7 +46,7 @@ export default async function TerugblikPage({
   const supabase = await createClient();
   const [{ rows, failed }, { data: sectionData }, { data: itemData }, { data: unexpectedData }] = await Promise.all([
     fetchAllTransactions(supabase, year),
-    supabase.from("budget_sections").select("id, label, type").order("created_at", { ascending: true }),
+    supabase.from("budget_sections").select("id, label, type").order("sort_order").order("created_at", { ascending: true }),
     supabase.from("budget_items").select("section_id, amount, frequency").eq("is_estimate", false),
     supabase.from("unexpected_costs").select("date, amount").gte("date", `${year}-01-01`).lte("date", `${year}-12-31`),
   ]);

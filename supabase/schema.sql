@@ -973,3 +973,13 @@ alter table bank_rules enable row level security;
 drop policy if exists "huishouden" on bank_rules;
 create policy "huishouden" on bank_rules
   for all using (user_id = (select household_owner())) with check (user_id = (select household_owner()));
+
+-- 52. Hoofdposten (Vast budget) in een zelf gekozen volgorde. De bestaande volgorde (op aanmaakdatum)
+-- wordt per huishouden en per soort (inkomsten/uitgaven) als startpunt overgenomen.
+alter table budget_sections add column if not exists sort_order integer not null default 0;
+
+with ranked as (
+  select id, row_number() over (partition by user_id, type order by created_at, id) - 1 as rn
+  from budget_sections
+)
+update budget_sections s set sort_order = r.rn from ranked r where s.id = r.id;

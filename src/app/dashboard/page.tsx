@@ -40,7 +40,7 @@ export default async function OverzichtPage() {
       supabase.from("house_settings").select("welcome_dismissed, renovation_mode").maybeSingle(),
       supabase.from("household_settings").select("move_in_date, overview_photo_path").maybeSingle(),
       supabase.from("budget_items").select("section_id, amount, frequency, is_estimate"),
-      supabase.from("budget_sections").select("*").order("created_at", { ascending: true }),
+      supabase.from("budget_sections").select("*").order("sort_order").order("created_at", { ascending: true }),
       supabase.from("unexpected_costs").select("amount").gte("date", monthStart).lte("date", monthEnd),
       supabase
         .from("bank_transactions")

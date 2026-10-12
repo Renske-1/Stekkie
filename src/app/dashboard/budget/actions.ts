@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
+import { moveInOrder } from "@/lib/budget";
 import { todayISO } from "@/lib/format";
 
 export async function addBudgetItem(formData: FormData) {
@@ -53,15 +54,56 @@ export async function addBudgetSection(formData: FormData) {
   const label = String(formData.get("label") ?? "").trim();
   if (!label) throw new Error("Vul een naam in.");
 
+  const type = String(formData.get("type"));
+  // Nieuwe hoofdpost komt onderaan zijn lijst.
+  const { data: last } = await supabase
+    .from("budget_sections")
+    .select("sort_order")
+    .eq("type", type)
+    .order("sort_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
   const { error } = await supabase.from("budget_sections").insert({
     label,
-    type: String(formData.get("type")),
+    type,
     role: String(formData.get("role") ?? "normaal"),
+    sort_order: (last?.sort_order ?? -1) + 1,
   });
 
   if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/budget");
+}
+
+/** Schuift een hoofdpost één plek omhoog of omlaag binnen inkomsten of uitgaven. */
+export async function moveBudgetSection(id: string, direction: "up" | "down") {
+  if (direction !== "up" && direction !== "down") throw new Error("Ongeldige richting.");
+  const supabase = await createClient();
+
+  const { data: current } = await supabase.from("budget_sections").select("type").eq("id", id).maybeSingle();
+  if (!current) throw new Error("Hoofdpost niet gevonden.");
+
+  const { data: siblings, error } = await supabase
+    .from("budget_sections")
+    .select("id")
+    .eq("type", current.type)
+    .order("sort_order")
+    .order("created_at", { ascending: true });
+  if (error) throw new Error(friendlyError(error));
+
+  const ids = (siblings ?? []).map((s) => s.id as string);
+  const next = moveInOrder(ids, id, direction);
+  if (next === ids) return;
+
+  // Alles opnieuw doornummeren, zodat gelijke of ontbrekende nummers nooit voor verwarring zorgen.
+  for (let i = 0; i < next.length; i++) {
+    const { error: updateError } = await supabase.from("budget_sections").update({ sort_order: i }).eq("id", next[i]);
+    if (updateError) throw new Error(friendlyError(updateError));
+  }
+
+  revalidatePath("/dashboard/budget");
+  revalidatePath("/dashboard");
 }
 
 export async function deleteBudgetSection(id: string) {

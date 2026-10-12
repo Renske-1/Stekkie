@@ -37,7 +37,7 @@ export default async function BankPage({
 
   const [{ data, error }, { data: sectionData }, { count: newCount }] = await Promise.all([
     query,
-    supabase.from("budget_sections").select("id, label, type").order("created_at", { ascending: true }),
+    supabase.from("budget_sections").select("id, label, type").order("sort_order").order("created_at", { ascending: true }),
     supabase.from("bank_transactions").select("id", { count: "exact", head: true }).eq("status", "nieuw"),
   ]);
 
