@@ -12,6 +12,7 @@ import PageHeader from "@/components/PageHeader";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import WelcomeBanner from "@/components/WelcomeBanner";
 import MoveInDateForm from "./MoveInDateForm";
+import { AddUnexpectedCostForm } from "./onvoorzien/CostForms";
 import MonthProgressCard from "./MonthProgressCard";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 
@@ -166,6 +167,8 @@ export default async function OverzichtPage() {
       )}
 
       {!houseSettings.data?.welcome_dismissed && <WelcomeBanner />}
+
+      <AddUnexpectedCostForm />
 
       <StatGrid columns={4}>
         <StatCard label="Inkomen / maand" value={formatCurrency(totaalInkomenPerMaand)} tone="positive" />

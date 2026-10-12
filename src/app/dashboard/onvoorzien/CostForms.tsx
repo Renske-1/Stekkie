@@ -6,6 +6,7 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import AddCard from "@/components/ui/AddCard";
+import { useToast } from "@/components/ToastProvider";
 import ReceiptPicker from "@/components/ui/ReceiptPicker";
 import { addUnexpectedCost, updateUnexpectedCost } from "./actions";
 import { CATEGORIEEN } from "./categories";
@@ -28,6 +29,7 @@ type ScanState =
   | { status: "failed"; message: string };
 
 export function AddUnexpectedCostForm() {
+  const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -118,6 +120,7 @@ export function AddUnexpectedCostForm() {
       scanRun.current++;
       setScan({ status: "idle" });
       setOpen(false);
+      showToast("Uitgave toegevoegd.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Opslaan mislukt.");
     } finally {
