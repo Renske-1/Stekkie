@@ -22,6 +22,7 @@ export async function searchAll(query: string): Promise<SearchResult[]> {
     budgetItems,
     extraIncome,
     unexpectedCosts,
+    agenda,
   ] = await Promise.all([
     supabase.from("purchases").select("id, item").ilike("item", like).limit(5),
     supabase.from("build_costs").select("id, description").ilike("description", like).limit(5),
@@ -33,6 +34,7 @@ export async function searchAll(query: string): Promise<SearchResult[]> {
     supabase.from("budget_items").select("id, name").ilike("name", like).limit(5),
     supabase.from("extra_income").select("id, note").ilike("note", like).limit(5),
     supabase.from("unexpected_costs").select("id, description").ilike("description", like).limit(5),
+    supabase.from("calendar_events").select("id, title, date").ilike("title", like).limit(5),
   ]);
 
   const encodedQ = encodeURIComponent(q);
@@ -71,6 +73,13 @@ export async function searchAll(query: string): Promise<SearchResult[]> {
   }
   for (const row of unexpectedCosts.data ?? []) {
     results.push({ category: "Onvoorziene kosten", label: row.description ?? "", href: "/dashboard/onvoorzien" });
+  }
+  for (const row of agenda.data ?? []) {
+    results.push({
+      category: "Agenda",
+      label: row.title,
+      href: `/dashboard/agenda?maand=${String(row.date).slice(0, 7)}`,
+    });
   }
 
   return results;

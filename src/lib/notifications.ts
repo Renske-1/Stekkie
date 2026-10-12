@@ -3,6 +3,7 @@ import { createClient } from "./supabase/server";
 import { getHouseholdOwnerId } from "./household";
 import { addDays, currentWeekStart, daysBetween, todayISO } from "./format";
 import { nextMaintenanceDue } from "./maintenance";
+import { occurrencesBetween, shortTime, type AgendaEvent } from "./agenda";
 import { fetchVuilnisOphaaldata } from "./vuilnis";
 
 export type Reminder = {
@@ -24,7 +25,7 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
   const in7Days = addDays(today, 7);
   const weekStart = currentWeekStart();
 
-  const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings] = await Promise.all([
+  const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings, calendarEvents] = await Promise.all([
     supabase
       .from("planning_tasks")
       .select("id, name, start_date")
@@ -37,6 +38,7 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
     supabase.from("extra_income").select("id").eq("user_id", ownerId).limit(1).maybeSingle(),
     supabase.from("maintenance_tasks").select("id, name, frequency_months, last_done").eq("user_id", ownerId),
     supabase.from("household_settings").select("vuilnis_bagid").eq("owner_id", ownerId).maybeSingle(),
+    supabase.from("calendar_events").select("*").eq("user_id", ownerId).limit(1000),
   ]);
 
   const reminders: Reminder[] = [];
@@ -52,6 +54,18 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
       href: "/dashboard/planning",
       kind: "planning",
       entityId: t.id as string,
+    });
+  }
+
+  // Afspraken van vandaag en morgen uit de gedeelde agenda.
+  const tomorrow = addDays(today, 1);
+  for (const o of occurrencesBetween((calendarEvents.data ?? []) as AgendaEvent[], today, tomorrow)) {
+    const dag = o.date === today ? "vandaag" : "morgen";
+    const tijd = !o.event.all_day && o.event.start_time ? ` om ${shortTime(o.event.start_time)}` : "";
+    reminders.push({
+      id: `agenda-${o.event.id}-${o.date}`,
+      message: `Agenda: ${o.event.title} ${dag}${tijd}`,
+      href: `/dashboard/agenda?maand=${o.date.slice(0, 7)}`,
     });
   }
 

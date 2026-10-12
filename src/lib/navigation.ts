@@ -3,6 +3,7 @@ export const NAV_ICON_PATHS: Record<string, string> = {
   budget: "M3 6h18v13H3zM3 10h18M17 14a1 1 0 1 0 0.01 0",
   extraInkomsten: "M4 16l6-6 4 4 6-7M15 7h5v5",
   kosten: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
+  agenda: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2",
   rekenhulp: "M6 3h12v18H6zM9 7h6M9 11h1M12 11h1M15 11h1M9 15h1M12 15h1M15 15h1M9 18h6",
   terugblik: "M4 20V10M10 20V4M16 20v-8M22 20H2",
   bank: "M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18",
@@ -99,6 +100,7 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
   {
     label: "Huis",
     links: [
+      { key: "agenda", href: "/dashboard/agenda", label: "Agenda", icon: NAV_ICON_PATHS.agenda, color: "accent" },
       { key: "onderhoud", href: "/dashboard/onderhoud", label: "Onderhoud", icon: NAV_ICON_PATHS.onderhoud, color: "gold" },
       { key: "vakmensen", href: "/dashboard/vakmensen", label: "Vakmensen", icon: NAV_ICON_PATHS.vakmensen, color: "plum" },
       { key: "boodschappen", href: "/dashboard/boodschappen", label: "Boodschappen", icon: NAV_ICON_PATHS.boodschappen, color: "teal" },

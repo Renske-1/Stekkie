@@ -1048,3 +1048,31 @@ where u.email <> 'renskeroovers7@gmail.com'
   and not exists (
     select 1 from budget_sections s where s.user_id = u.id and s.label = t.label and s.type = t.type
   );
+
+-- 54. Gedeelde agenda: afspraken van het huishouden, voor "samen" of voor een van de twee personen,
+-- eventueel meerdaags of terugkerend (wekelijks, maandelijks, jaarlijks).
+create table if not exists calendar_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default household_owner() references auth.users (id) on delete cascade,
+  title text not null,
+  date date not null,
+  end_date date,
+  all_day boolean not null default true,
+  start_time time,
+  end_time time,
+  for_whom text not null default 'samen' check (for_whom in ('samen', 'person1', 'person2')),
+  repeat text not null default 'geen' check (repeat in ('geen', 'wekelijks', 'maandelijks', 'jaarlijks')),
+  repeat_until date,
+  note text,
+  created_at timestamptz not null default now(),
+  check (end_date is null or end_date >= date),
+  check (repeat_until is null or repeat_until >= date)
+);
+
+create index if not exists calendar_events_user_date_idx on calendar_events (user_id, date);
+
+alter table calendar_events enable row level security;
+
+drop policy if exists "huishouden" on calendar_events;
+create policy "huishouden" on calendar_events
+  for all using (user_id = (select household_owner())) with check (user_id = (select household_owner()));
