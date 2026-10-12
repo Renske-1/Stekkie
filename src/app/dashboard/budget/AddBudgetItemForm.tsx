@@ -51,7 +51,7 @@ export default function AddBudgetItemForm({ sections }: { sections: BudgetSectio
           <Input label="Naam" name="name" required />
         </div>
         <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" required />
-        <Select label="Frequentie" name="frequency" required>
+        <Select label="Frequentie" name="frequency" defaultValue="maand" required>
           {Object.entries(FREQUENTIE_LABEL).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -59,8 +59,8 @@ export default function AddBudgetItemForm({ sections }: { sections: BudgetSectio
           ))}
         </Select>
         <label className="flex items-center gap-2 text-sm text-muted sm:col-span-4">
-          <input type="checkbox" name="is_estimate" defaultChecked className="h-4 w-4" />
-          Dit bedrag is nog een schatting
+          <input type="checkbox" name="is_estimate" className="h-4 w-4" />
+          Dit bedrag is nog een schatting (telt dan nog niet mee)
         </label>
         {error && <p className="text-xs text-danger sm:col-span-4">{error}</p>}
         <Button type="submit" disabled={saving} className="sm:w-fit">

@@ -41,6 +41,16 @@ export async function updateBudgetItem(id: string, formData: FormData) {
   revalidatePath("/dashboard/budget");
 }
 
+/** Zet een schatting om naar een definitief bedrag, zodat hij meetelt in de totalen. */
+export async function confirmBudgetItem(id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("budget_items").update({ is_estimate: false }).eq("id", id);
+  if (error) throw new Error(friendlyError(error));
+
+  revalidatePath("/dashboard/budget");
+  revalidatePath("/dashboard");
+}
+
 export async function deleteBudgetItem(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("budget_items").delete().eq("id", id);

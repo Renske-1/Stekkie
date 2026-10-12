@@ -13,6 +13,7 @@ import { useToast } from "@/components/ToastProvider";
 import {
   addBudgetSection,
   deleteBudgetItem,
+  confirmBudgetItem,
   deleteBudgetSection,
   moveBudgetSection,
   updateBudgetItem,
@@ -85,7 +86,20 @@ export default function BudgetList({
   const [error, setError] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [moving, setMoving] = useState(false);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const { showToast } = useToast();
+
+  async function handleConfirm(id: string) {
+    setConfirmingId(id);
+    try {
+      await confirmBudgetItem(id);
+      showToast("Bevestigd. Het bedrag telt nu mee.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Bevestigen mislukt.", "error");
+    } finally {
+      setConfirmingId(null);
+    }
+  }
 
   async function handleMove(id: string, direction: "up" | "down") {
     setMoving(true);
@@ -168,8 +182,9 @@ export default function BudgetList({
             <span className="text-sm font-semibold text-yellow-700">{formatCurrency(totaalPending)} / maand</span>
           </div>
           <p className="mt-1 text-xs text-muted">
-            Schattingen — ze tellen nog niet mee in de bedragen op deze pagina. Klik op een post om het echte
-            bedrag in te vullen; hij verschijnt dan vanzelf bij zijn hoofdpost hieronder.
+            Schattingen — ze tellen nog niet mee in de bedragen op deze pagina. Klopt het bedrag, tik dan op
+            Bevestigen; wil je het aanpassen, tik dan op de naam. De post verschijnt dan vanzelf bij zijn hoofdpost
+            hieronder.
           </p>
           <div className="mt-3 flex flex-col divide-y divide-border">
             {pendingItems.map((item) => (
@@ -188,6 +203,14 @@ export default function BudgetList({
                 <span className="text-foreground">
                   {formatCurrency(Number(item.amount))} / {FREQUENTIE_LABEL[item.frequency]}
                 </span>
+                <button
+                  type="button"
+                  disabled={confirmingId === item.id}
+                  onClick={() => handleConfirm(item.id)}
+                  className="rounded-lg border border-border px-3 py-1 text-xs text-[var(--huis-accent)] hover:bg-black/5 disabled:opacity-60"
+                >
+                  {confirmingId === item.id ? "Bezig…" : "Bevestigen"}
+                </button>
               </div>
             ))}
           </div>
