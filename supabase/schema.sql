@@ -1101,3 +1101,301 @@ alter table calendar_feeds enable row level security;
 drop policy if exists "huishouden" on calendar_feeds;
 create policy "huishouden" on calendar_feeds
   for all using (user_id = (select household_owner())) with check (user_id = (select household_owner()));
+
+-- 57. Kinderaccounts: een kind krijgt een eigen inlog (gebruikersnaam + wachtwoord, door de ouder
+-- aangemaakt) en een eigen speelse omgeving met zakgeld, bijbaan, sparen, spaarpotjes, verjaardagen,
+-- abonnementen en een agenda. De ouders van het huishouden zien alles van het kind en keuren
+-- bijverdiensten en spaardoelen goed. Het kind ziet NIETS van de gegevens van het huishouden, behalve
+-- de afspraken die de ouders expliciet voor kinderen zichtbaar maken (calendar_events.kids_can_see).
+-- Er gaat geen echt geld over: het is een overzicht.
+create table if not exists kid_profiles (
+  kid_id uuid primary key references auth.users (id) on delete cascade,
+  owner_id uuid not null references auth.users (id) on delete cascade,
+  name text not null,
+  username text not null,
+  auth_email text not null,
+  emoji text not null default '🦊',
+  color text not null default 'oranje',
+  allowance_amount numeric check (allowance_amount is null or allowance_amount >= 0),
+  allowance_period text not null default 'week' check (allowance_period in ('week', 'maand')),
+  created_at timestamptz not null default now()
+);
+
+create unique index if not exists kid_profiles_username_idx on kid_profiles (lower(username));
+create index if not exists kid_profiles_owner_idx on kid_profiles (owner_id);
+
+-- Is dit kind van mijn huishouden? (Voor een kind zelf is household_owner() het eigen id: nooit waar.)
+create or replace function is_my_kid(k uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (select 1 from kid_profiles where kid_id = k and owner_id = household_owner());
+$$;
+
+-- Voor een kindaccount: het huishouden (eigenaar) waar het bij hoort. Anders null.
+create or replace function kid_owner()
+returns uuid
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select owner_id from kid_profiles where kid_id = auth.uid();
+$$;
+
+alter table kid_profiles enable row level security;
+
+-- Aanmaken en verwijderen gaat alleen via de app (service-role); ouders mogen zakgeld-instellingen en
+-- uiterlijk wijzigen, het kind mag zijn eigen profiel alleen lezen.
+drop policy if exists "kind en ouders lezen" on kid_profiles;
+create policy "kind en ouders lezen" on kid_profiles
+  for select using (kid_id = auth.uid() or owner_id = (select household_owner()));
+
+drop policy if exists "ouders wijzigen" on kid_profiles;
+create policy "ouders wijzigen" on kid_profiles
+  for update using (owner_id = (select household_owner())) with check (owner_id = (select household_owner()));
+
+-- Geldboekje: positief = erbij, negatief = eraf. Wat een kind zelf erbij zet (bijbaan, cadeau) wacht op
+-- goedkeuring van de ouders; een uitgave telt direct. Zakgeld en correcties zijn alleen voor ouders.
+create table if not exists kid_transactions (
+  id uuid primary key default gen_random_uuid(),
+  kid_id uuid not null references kid_profiles (kid_id) on delete cascade,
+  date date not null default current_date,
+  amount numeric not null check (amount <> 0 and abs(amount) < 100000),
+  kind text not null check (kind in ('zakgeld', 'bijbaan', 'cadeau', 'uitgave', 'correctie')),
+  note text,
+  hours numeric check (hours is null or hours > 0),
+  status text not null default 'goedgekeurd' check (status in ('in_afwachting', 'goedgekeurd', 'afgewezen')),
+  created_at timestamptz not null default now(),
+  check (
+    (kind in ('zakgeld', 'bijbaan', 'cadeau') and amount > 0)
+    or (kind = 'uitgave' and amount < 0)
+    or kind = 'correctie'
+  )
+);
+
+create index if not exists kid_transactions_kid_date_idx on kid_transactions (kid_id, date desc);
+
+-- Spaarpotjes: "Wat wil ik kopen, wat heb ik ervoor nodig en wanneer?". Een kind stelt een doel voor
+-- (status voorstel); de ouders maken het actief. Pas daarna kan er geld in.
+create table if not exists kid_goals (
+  id uuid primary key default gen_random_uuid(),
+  kid_id uuid not null references kid_profiles (kid_id) on delete cascade,
+  name text not null,
+  emoji text not null default '🎯',
+  target_amount numeric not null check (target_amount > 0 and target_amount < 100000),
+  needed_by date,
+  needs text,
+  status text not null default 'voorstel' check (status in ('voorstel', 'actief', 'gekocht', 'afgewezen')),
+  created_at timestamptz not null default now(),
+  unique (id, kid_id)
+);
+
+-- Geld in (positief) of uit (negatief) een spaarpotje. Vrij geld = goedgekeurd saldo min alles in potjes.
+create table if not exists kid_goal_deposits (
+  id uuid primary key default gen_random_uuid(),
+  kid_id uuid not null references kid_profiles (kid_id) on delete cascade,
+  goal_id uuid not null,
+  date date not null default current_date,
+  amount numeric not null check (amount <> 0 and abs(amount) < 100000),
+  created_at timestamptz not null default now(),
+  foreign key (goal_id, kid_id) references kid_goals (id, kid_id) on delete cascade
+);
+
+create table if not exists kid_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  kid_id uuid not null references kid_profiles (kid_id) on delete cascade,
+  name text not null,
+  emoji text not null default '📱',
+  amount numeric not null check (amount >= 0 and amount < 100000),
+  period text not null default 'maand' check (period in ('week', 'maand', 'jaar')),
+  note text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists kid_birthdays (
+  id uuid primary key default gen_random_uuid(),
+  kid_id uuid not null references kid_profiles (kid_id) on delete cascade,
+  name text not null,
+  birth_month smallint not null check (birth_month between 1 and 12),
+  birth_day smallint not null check (birth_day between 1 and 31),
+  birth_year smallint check (birth_year is null or birth_year between 1900 and 2100),
+  gift_idea text,
+  budget numeric check (budget is null or (budget >= 0 and budget < 100000)),
+  created_at timestamptz not null default now()
+);
+
+-- Afspraken van het kind. Met "shared" tonen ze ook in de gedeelde agenda van de ouders.
+create table if not exists kid_events (
+  id uuid primary key default gen_random_uuid(),
+  kid_id uuid not null references kid_profiles (kid_id) on delete cascade,
+  title text not null,
+  date date not null,
+  end_date date,
+  all_day boolean not null default true,
+  start_time time,
+  end_time time,
+  note text,
+  shared boolean not null default true,
+  created_at timestamptz not null default now(),
+  check (end_date is null or end_date >= date)
+);
+
+create index if not exists kid_events_kid_date_idx on kid_events (kid_id, date);
+
+-- Toegang: ouders (huishouden) mogen alles van hun kinderen; het kind alleen het eigen deel.
+do $$
+declare
+  t text;
+begin
+  foreach t in array array[
+    'kid_transactions', 'kid_goals', 'kid_goal_deposits', 'kid_subscriptions', 'kid_birthdays', 'kid_events'
+  ] loop
+    execute format('alter table %I enable row level security', t);
+    execute format('drop policy if exists "ouders" on %I', t);
+    execute format(
+      'create policy "ouders" on %I for all using ((select is_my_kid(kid_id))) with check ((select is_my_kid(kid_id)))',
+      t
+    );
+    execute format('drop policy if exists "kind leest" on %I', t);
+    execute format('create policy "kind leest" on %I for select using (kid_id = auth.uid())', t);
+  end loop;
+end $$;
+
+-- Wat een kind zelf mag toevoegen/wijzigen (de triggers hieronder bewaken de rest).
+drop policy if exists "kind voegt toe" on kid_transactions;
+create policy "kind voegt toe" on kid_transactions for insert with check (kid_id = auth.uid());
+drop policy if exists "kind trekt aanvraag in" on kid_transactions;
+create policy "kind trekt aanvraag in" on kid_transactions
+  for delete using (kid_id = auth.uid() and status = 'in_afwachting');
+
+drop policy if exists "kind voegt toe" on kid_goals;
+create policy "kind voegt toe" on kid_goals for insert with check (kid_id = auth.uid());
+drop policy if exists "kind wijzigt" on kid_goals;
+create policy "kind wijzigt" on kid_goals for update using (kid_id = auth.uid()) with check (kid_id = auth.uid());
+drop policy if exists "kind verwijdert" on kid_goals;
+create policy "kind verwijdert" on kid_goals for delete using (kid_id = auth.uid());
+
+drop policy if exists "kind voegt toe" on kid_goal_deposits;
+create policy "kind voegt toe" on kid_goal_deposits for insert with check (kid_id = auth.uid());
+
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['kid_subscriptions', 'kid_birthdays', 'kid_events'] loop
+    execute format('drop policy if exists "kind beheert" on %I', t);
+    execute format(
+      'create policy "kind beheert" on %I for all using (kid_id = auth.uid()) with check (kid_id = auth.uid())',
+      t
+    );
+  end loop;
+end $$;
+
+-- Een kind mag geen zakgeld of correcties boeken, en een bijverdienste telt pas na goedkeuring.
+create or replace function kid_transaction_guard()
+returns trigger
+language plpgsql
+as $$
+declare
+  free numeric;
+begin
+  if auth.uid() is not null and auth.uid() = new.kid_id then
+    if new.kind in ('zakgeld', 'correctie') then
+      raise exception 'Dit kunnen alleen je ouders doen.';
+    end if;
+    new.status := case when new.amount > 0 then 'in_afwachting' else 'goedgekeurd' end;
+    if new.amount < 0 then
+      select coalesce((select sum(amount) from kid_transactions where kid_id = new.kid_id and status = 'goedgekeurd'), 0)
+           - coalesce((select sum(amount) from kid_goal_deposits where kid_id = new.kid_id), 0)
+        into free;
+      if free + new.amount < 0 then
+        raise exception 'Zoveel geld heb je niet vrij.';
+      end if;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists kid_transaction_guard on kid_transactions;
+create trigger kid_transaction_guard
+  before insert on kid_transactions
+  for each row execute function kid_transaction_guard();
+
+-- Een kind kan de status van een spaardoel niet zelf wijzigen; een ander doelbedrag bij een actief doel
+-- moet opnieuw door de ouders worden goedgekeurd.
+create or replace function kid_goal_guard()
+returns trigger
+language plpgsql
+as $$
+begin
+  if auth.uid() is not null and auth.uid() = new.kid_id then
+    if tg_op = 'INSERT' then
+      new.status := 'voorstel';
+    else
+      new.status := old.status;
+      if old.status = 'actief' and new.target_amount is distinct from old.target_amount then
+        new.status := 'voorstel';
+      end if;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists kid_goal_guard on kid_goals;
+create trigger kid_goal_guard
+  before insert or update on kid_goals
+  for each row execute function kid_goal_guard();
+
+-- Geld in een spaarpotje kan alleen in een goedgekeurd doel en niet meer dan er vrij is; geld eruit
+-- niet meer dan erin zit.
+create or replace function kid_deposit_guard()
+returns trigger
+language plpgsql
+as $$
+declare
+  goal_status text;
+  free numeric;
+  saved numeric;
+begin
+  select status into goal_status from kid_goals where id = new.goal_id and kid_id = new.kid_id;
+  if goal_status is null then
+    raise exception 'Dit spaarpotje bestaat niet.';
+  end if;
+
+  if new.amount > 0 then
+    if goal_status <> 'actief' then
+      raise exception 'Dit spaarpotje is nog niet goedgekeurd.';
+    end if;
+    select coalesce((select sum(amount) from kid_transactions where kid_id = new.kid_id and status = 'goedgekeurd'), 0)
+         - coalesce((select sum(amount) from kid_goal_deposits where kid_id = new.kid_id), 0)
+      into free;
+    if new.amount > free then
+      raise exception 'Zoveel geld heb je niet vrij.';
+    end if;
+  else
+    select coalesce(sum(amount), 0) into saved from kid_goal_deposits where goal_id = new.goal_id;
+    if -new.amount > saved then
+      raise exception 'Zoveel zit er niet in dit spaarpotje.';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists kid_deposit_guard on kid_goal_deposits;
+create trigger kid_deposit_guard
+  before insert on kid_goal_deposits
+  for each row execute function kid_deposit_guard();
+
+-- Afspraken van de ouders die kinderen mogen zien (de ouders kiezen dat per afspraak).
+alter table calendar_events add column if not exists kids_can_see boolean not null default false;
+
+drop policy if exists "kinderen lezen gedeelde afspraken" on calendar_events;
+create policy "kinderen lezen gedeelde afspraken" on calendar_events
+  for select using (kids_can_see and user_id = (select kid_owner()));

@@ -32,6 +32,15 @@ export default function PrivacybeleidPage() {
             zichtbaar.
           </li>
           <li>
+            <strong>Kinderaccounts</strong>: een ouder kan voor zijn of haar kind een eigen
+            account aanmaken (met een gebruikersnaam in plaats van een e-mailadres). Wat een kind
+            invult, zoals zakgeld, spaarpotjes, verjaardagen, abonnementen en afspraken, is
+            zichtbaar voor het kind zelf en voor de ouders van het huishouden, en voor niemand
+            anders. De ouder is verantwoordelijk voor het account van het kind en kan het op elk
+            moment, met alle bijbehorende gegevens, verwijderen. Stekkie houdt alleen een overzicht
+            bij; er wordt geen echt geld verwerkt.
+          </li>
+          <li>
             <strong>Technische gegevens</strong>: standaard verkeersgegevens die elke website
             verzamelt om te werken, zoals IP-adres, browsertype en tijdstip van bezoek — via de
             logs van onze hostingpartijen.

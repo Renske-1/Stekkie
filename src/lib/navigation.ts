@@ -25,6 +25,7 @@ export const NAV_ICON_PATHS: Record<string, string> = {
   vakmensen: "M8 7a4 4 0 1 1 8 0 4 4 0 0 1-8 0zM3 21c0-4 4-6 9-6s9 2 9 6M16 4a4 4 0 0 1 0 8",
   boodschappen:
     "M3 4h2l2.4 12.4a2 2 0 0 0 2 1.6h7.2a2 2 0 0 0 2-1.6L21 8H6M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM17 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
+  kinderen: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-5 6-5s6 1.7 6 5M17 11a2.5 2.5 0 1 0 0-5M17.5 15c2.2.3 3.5 1.8 3.5 5",
   meldingen: "M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0",
 };
 
@@ -106,6 +107,7 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
       { key: "boodschappen", href: "/dashboard/boodschappen", label: "Boodschappen", icon: NAV_ICON_PATHS.boodschappen, color: "teal" },
       { key: "vuilnis", href: "/dashboard/vuilnis", label: "Vuilnis", icon: NAV_ICON_PATHS.vuilnis, color: "success" },
       { key: "documenten", href: "/dashboard/documenten", label: "Documenten", icon: NAV_ICON_PATHS.documenten, color: "blue" },
+      { key: "kinderen", href: "/dashboard/kinderen", label: "Kinderen", icon: NAV_ICON_PATHS.kinderen, color: "gold" },
       { key: "tips", href: "/dashboard/tips", label: "Tips", icon: NAV_ICON_PATHS.tips, color: "teal" },
     ],
   },

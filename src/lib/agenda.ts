@@ -15,6 +15,7 @@ export type AgendaEvent = {
   repeat: Repeat;
   repeat_until: string | null;
   note: string | null;
+  kids_can_see?: boolean;
 };
 
 /** Eén dag waarop een afspraak plaatsvindt (een meerdaagse of terugkerende afspraak levert meerdere op). */

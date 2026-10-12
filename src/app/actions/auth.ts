@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 
 export type AuthFormState = { error: string } | undefined;
 export type ResetRequestState = { message: string } | undefined;
@@ -11,21 +12,34 @@ function siteUrl() {
 }
 
 export async function login(_prevState: AuthFormState, formData: FormData) {
-  const email = String(formData.get("email") ?? "").trim();
+  const identifier = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
-  if (!email || !password) {
-    return { error: "Vul e-mailadres en wachtwoord in." };
+  if (!identifier || !password) {
+    return { error: "Vul je e-mailadres of gebruikersnaam en wachtwoord in." };
+  }
+
+  // Kinderen loggen in met een gebruikersnaam; die zoeken we hier (alleen op de server) om naar het
+  // bijbehorende account. Een onbekende naam geeft dezelfde melding als een fout wachtwoord.
+  let email = identifier;
+  if (!identifier.includes("@")) {
+    const { data: kid } = await createServiceClient()
+      .from("kid_profiles")
+      .select("auth_email")
+      .eq("username", identifier.toLowerCase())
+      .maybeSingle();
+    email = (kid?.auth_email as string | undefined) ?? "onbekend@kind.stekkie.example.com";
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
-  if (error) {
-    return { error: "Inloggen mislukt. Controleer je e-mailadres en wachtwoord." };
+  if (error || !data.user) {
+    return { error: "Inloggen mislukt. Controleer je gegevens." };
   }
 
-  redirect("/dashboard");
+  const { data: kidProfile } = await supabase.from("kid_profiles").select("kid_id").eq("kid_id", data.user.id).maybeSingle();
+  redirect(kidProfile ? "/kind" : "/dashboard");
 }
 
 export async function logout() {

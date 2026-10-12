@@ -63,6 +63,7 @@ function parseEvent(formData: FormData) {
     repeat,
     repeat_until: repeatUntil,
     note,
+    kids_can_see: formData.get("kids_can_see") === "on",
   };
 }
 

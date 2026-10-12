@@ -4,8 +4,13 @@ import LockScreen from "@/components/LockScreen";
 import ToastProvider from "@/components/ToastProvider";
 import { getReminders } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentKid } from "@/lib/kidSession";
+import { redirect } from "next/navigation";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+  // Een kindaccount hoort in de kinderomgeving, niet in het dashboard van de ouders.
+  if (await getCurrentKid()) redirect("/kind");
+
   const supabase = await createClient();
   const [reminders, { data: settings }] = await Promise.all([
     getReminders(),

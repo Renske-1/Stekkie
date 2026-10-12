@@ -28,11 +28,15 @@ export async function listAccounts(): Promise<AccountSummary[]> {
   if (error) throw new Error("Kon de accounts niet ophalen.");
 
   const { data: links } = await createServiceClient().from("household_members").select("member_id, owner_id");
+  // Kinderaccounts horen bij hun ouders en worden daar beheerd; ze staan niet in deze lijst.
+  const { data: kidRows } = await createServiceClient().from("kid_profiles").select("kid_id");
+  const kidIds = new Set((kidRows ?? []).map((k) => k.kid_id as string));
   const emailById = new Map(data.users.map((u) => [u.id, u.email ?? ""]));
   const ownerOfMember = new Map((links ?? []).map((l) => [l.member_id as string, l.owner_id as string]));
   const memberOfOwner = new Map((links ?? []).map((l) => [l.owner_id as string, l.member_id as string]));
 
   return data.users
+    .filter((u) => !kidIds.has(u.id))
     .map((u) => {
       const ownerId = ownerOfMember.get(u.id);
       const memberId = memberOfOwner.get(u.id);

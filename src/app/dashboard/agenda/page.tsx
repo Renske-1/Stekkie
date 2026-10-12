@@ -10,6 +10,7 @@ import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import AgendaView from "./AgendaView";
 import AgendaLink from "./AgendaLink";
 import AgendaFeeds from "./AgendaFeeds";
+import { addDays } from "@/lib/format";
 
 export const metadata = { title: "Agenda" };
 
@@ -42,6 +43,27 @@ export default async function AgendaPage({
     feeds.map(async (feed) => parseExternalCalendar(await fetchFeedText(feed.url as string), feed.name as string, gridStart, gridEnd)),
   );
   const external: ExternalOccurrence[] = loaded.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+
+  // Afspraken van de kinderen die zij met jullie delen, alleen-lezen naast de andere agenda's.
+  const [{ data: kidRows }, { data: kidEventRows }] = await Promise.all([
+    supabase.from("kid_profiles").select("kid_id, name, emoji"),
+    supabase.from("kid_events").select("*").eq("shared", true).lte("date", gridEnd).limit(1000),
+  ]);
+  const kidName = new Map((kidRows ?? []).map((k) => [k.kid_id as string, `${k.emoji} ${k.name}`]));
+  for (const e of kidEventRows ?? []) {
+    const last = (e.end_date as string | null) ?? (e.date as string);
+    for (let d = (e.date as string) < gridStart ? gridStart : (e.date as string); d <= last && d <= gridEnd; d = addDays(d, 1)) {
+      external.push({
+        key: `kid-${e.id}-${d}`,
+        date: d,
+        title: e.title as string,
+        allDay: Boolean(e.all_day),
+        startTime: e.start_time ? String(e.start_time).slice(0, 5) : null,
+        endTime: e.end_time ? String(e.end_time).slice(0, 5) : null,
+        feedName: kidName.get(e.kid_id as string) ?? "Kind",
+      });
+    }
+  }
   const feedErrors = feeds.filter((_, i) => loaded[i].status === "rejected").map((f) => f.name as string);
 
   // De eigenaar van het huishouden is persoon 1, de gekoppelde partner persoon 2 (zoals bij de kostenverdeler).
@@ -76,6 +98,7 @@ export default async function AgendaPage({
             myPerson={myPerson}
             external={external}
             feedErrors={feedErrors}
+            hasKids={(kidRows ?? []).length > 0}
           />
 
           <CollapsibleSection

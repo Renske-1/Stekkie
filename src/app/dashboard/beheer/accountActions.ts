@@ -170,6 +170,12 @@ export async function deleteAccount(userId: string, confirmEmail: string) {
     throw new Error("Het ingetypte e-mailadres klopt niet.");
   }
 
+  // Kinderaccounts van dit huishouden gaan mee: zonder ouder kan niemand ze beheren.
+  const { data: kids } = await admin.from("kid_profiles").select("kid_id").eq("owner_id", userId);
+  for (const kid of kids ?? []) {
+    await admin.auth.admin.deleteUser(kid.kid_id as string);
+  }
+
   for (const bucket of USER_BUCKETS) {
     const files = await listAllFiles(admin.storage, bucket, userId);
     for (let i = 0; i < files.length; i += 100) {

@@ -43,12 +43,14 @@ function EventForm({
   defaultDate,
   names,
   myPerson,
+  hasKids,
   onDone,
 }: {
   event: AgendaEvent | null;
   defaultDate: string;
   names: Names;
   myPerson: Person | null;
+  hasKids: boolean;
   onDone: () => void;
 }) {
   const { showToast } = useToast();
@@ -111,6 +113,12 @@ function EventForm({
         )}
       </div>
       <Input label="Notitie (optioneel)" name="note" defaultValue={event?.note ?? ""} maxLength={500} />
+      {hasKids && (
+        <label className="flex items-center gap-2 text-sm text-foreground">
+          <input type="checkbox" name="kids_can_see" defaultChecked={event?.kids_can_see ?? false} className="h-4 w-4" />
+          Zichtbaar voor de kinderen (ze zien titel, tijd en notitie)
+        </label>
+      )}
       {error && (
         <p role="alert" className="text-xs text-danger">
           {error}
@@ -142,6 +150,7 @@ export default function AgendaView({
   myPerson,
   external,
   feedErrors,
+  hasKids,
 }: {
   events: AgendaEvent[];
   month: string;
@@ -150,6 +159,7 @@ export default function AgendaView({
   myPerson: Person | null;
   external: ExternalOccurrence[];
   feedErrors: string[];
+  hasKids: boolean;
 }) {
   const { start, end } = monthRange(month);
   const defaultDay = today >= start && today <= end ? today : start;
@@ -340,7 +350,7 @@ export default function AgendaView({
 
       <EditDialog open={addingDate !== null} onClose={() => setAddingDate(null)} title="Nieuwe afspraak">
         {addingDate !== null && (
-          <EventForm event={null} defaultDate={addingDate} names={names} myPerson={myPerson} onDone={() => setAddingDate(null)} />
+          <EventForm event={null} defaultDate={addingDate} names={names} myPerson={myPerson} hasKids={hasKids} onDone={() => setAddingDate(null)} />
         )}
       </EditDialog>
 
@@ -352,6 +362,7 @@ export default function AgendaView({
             defaultDate={editing.date}
             names={names}
             myPerson={myPerson}
+            hasKids={hasKids}
             onDone={() => setEditingId(null)}
           />
         )}
