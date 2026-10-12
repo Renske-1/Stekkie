@@ -95,3 +95,26 @@ export function computeReview(input: ReviewInput): Review {
     unsortedCount: open.length,
   };
 }
+
+export type PlanProgress = {
+  /** Hoeveel van het plan al is uitgegeven (mag boven 100 komen). */
+  percent: number;
+  /** Hoeveel van de maand voorbij is (0–100). */
+  elapsedPercent: number;
+  /** Plan min uitgegeven; negatief als je er al overheen zit. */
+  remaining: number;
+  /** Sneller uitgegeven dan de maand vordert, of al boven het plan. */
+  ahead: boolean;
+};
+
+/** Zet de uitgaven van de lopende maand naast het plan en naast hoever de maand is. */
+export function planProgress(spent: number, planned: number, dayOfMonth: number, daysInMonth: number): PlanProgress {
+  const elapsed = daysInMonth > 0 ? Math.min(1, Math.max(0, dayOfMonth / daysInMonth)) : 0;
+  const percent = planned > 0 ? (spent / planned) * 100 : 0;
+  return {
+    percent,
+    elapsedPercent: elapsed * 100,
+    remaining: planned - spent,
+    ahead: planned > 0 && (spent > planned || percent > elapsed * 100 + 10),
+  };
+}

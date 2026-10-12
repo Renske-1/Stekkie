@@ -78,3 +78,31 @@ describe("computeReview", () => {
     expect(review.categories).toEqual([]);
   });
 });
+
+describe("planProgress", () => {
+  it("geeft het aandeel van het plan en hoever de maand is", async () => {
+    const { planProgress } = await import("./review");
+    const result = planProgress(600, 1200, 15, 30);
+    expect(result.percent).toBe(50);
+    expect(result.elapsedPercent).toBe(50);
+    expect(result.remaining).toBe(600);
+    expect(result.ahead).toBe(false);
+  });
+
+  it("meldt dat je voorloopt als je sneller uitgeeft dan de maand vordert", async () => {
+    const { planProgress } = await import("./review");
+    expect(planProgress(900, 1200, 10, 30).ahead).toBe(true);
+  });
+
+  it("meldt boven het plan met een negatief restbedrag", async () => {
+    const { planProgress } = await import("./review");
+    const result = planProgress(1300, 1200, 30, 30);
+    expect(result.ahead).toBe(true);
+    expect(result.remaining).toBe(-100);
+  });
+
+  it("deelt niet door nul zonder plan", async () => {
+    const { planProgress } = await import("./review");
+    expect(planProgress(50, 0, 5, 30).percent).toBe(0);
+  });
+});

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { currentMonth, daysBetween, formatCurrency, formatDate, monthRange, monthYearShort, todayISO } from "@/lib/format";
 import { monthlyAmount, SECTION_PALETTE, type BudgetSectionRow } from "@/lib/budget";
 import { knownSavingsBalanceSeries } from "@/lib/savings";
+import { computeReview, planProgress, type ReviewTransaction } from "@/lib/review";
 import Card from "@/components/ui/Card";
 import DonutChart from "@/components/charts/DonutChart";
 import LineChart from "@/components/charts/LineChart";
@@ -10,6 +11,7 @@ import { getOverviewPhotoUrl } from "./actions";
 import PageHeader from "@/components/PageHeader";
 import WelcomeBanner from "@/components/WelcomeBanner";
 import MoveInDateForm from "./MoveInDateForm";
+import MonthProgressCard from "./MonthProgressCard";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 
 export const metadata = { title: "Overzicht" };
@@ -28,6 +30,7 @@ export default async function OverzichtPage() {
     budgetItems,
     budgetSections,
     unexpectedCosts,
+    bankThisMonth,
   ] =
     await Promise.all([
       supabase.from("build_costs").select("amount"),
@@ -39,6 +42,12 @@ export default async function OverzichtPage() {
       supabase.from("budget_items").select("section_id, amount, frequency, is_estimate"),
       supabase.from("budget_sections").select("*").order("created_at", { ascending: true }),
       supabase.from("unexpected_costs").select("amount").gte("date", monthStart).lte("date", monthEnd),
+      supabase
+        .from("bank_transactions")
+        .select("date, amount, status, section_id")
+        .gte("date", monthStart)
+        .lte("date", monthEnd)
+        .limit(1000),
     ]);
 
   const onvoorzienDezeMaand = (unexpectedCosts.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
@@ -68,6 +77,32 @@ export default async function OverzichtPage() {
   const totaalSparenPerMaand = monthlyForSection((s) => s?.role === "sparen");
   const totaalUitgavenPerMaand = monthlyForSection((s) => s?.type === "uitgaven" && s.role !== "sparen");
   const saldoPerMaand = totaalInkomenPerMaand - totaalSparenPerMaand - totaalUitgavenPerMaand;
+  // Lopende maand volgens de ingelezen afschriften, naast het plan. Alleen tonen als er iets is ingelezen.
+  const plannedMonthlyBySection: Record<string, number> = {};
+  for (const item of budgetItems.data ?? []) {
+    if (item.is_estimate) continue;
+    plannedMonthlyBySection[item.section_id] =
+      (plannedMonthlyBySection[item.section_id] ?? 0) + monthlyAmount(Number(item.amount), item.frequency);
+  }
+  const monthReview = computeReview({
+    period: currentMonth(),
+    transactions: (bankThisMonth.data ?? []) as ReviewTransaction[],
+    sections: sections.map((s) => ({ id: s.id, label: s.label, type: s.type })),
+    plannedMonthlyBySection,
+    manualUnexpected: [],
+  });
+  const savingsSpent = monthReview.categories
+    .filter((c) => sectionById.get(c.sectionId)?.role === "sparen")
+    .reduce((sum, c) => sum + c.actual, 0);
+  const spentThisMonth = monthReview.spent - savingsSpent;
+  const todayDate = todayISO();
+  const monthProgress = planProgress(
+    spentThisMonth,
+    totaalUitgavenPerMaand,
+    Number(todayDate.slice(8, 10)),
+    Number(monthEnd.slice(8, 10)),
+  );
+
   const totaalWonenPerMaand = monthlyForSection((s) => s?.role === "wonen");
   const woonlastenQuote = totaalInkomenPerMaand > 0 ? (totaalWonenPerMaand / totaalInkomenPerMaand) * 100 : null;
   const woonlastenVerdict =
@@ -157,6 +192,17 @@ export default async function OverzichtPage() {
           </p>
         </Card>
       </div>
+
+      {monthReview.monthsWithData > 0 && (
+        <MonthProgressCard
+          month={currentMonth()}
+          income={monthReview.income}
+          spent={spentThisMonth}
+          planned={totaalUitgavenPerMaand}
+          progress={monthProgress}
+          unsortedCount={monthReview.unsortedCount}
+        />
+      )}
 
       {onvoorzienDezeMaand > 0 && (
         <Card>
