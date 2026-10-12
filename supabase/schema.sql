@@ -826,6 +826,7 @@ create table if not exists household_members (
 alter table household_members enable row level security;
 
 -- Alleen lezen voor de twee betrokkenen; koppelen/ontkoppelen kan alleen de beheerder via de app.
+drop policy if exists "eigen koppeling zichtbaar" on household_members;
 create policy "eigen koppeling zichtbaar" on household_members
   for select using (member_id = auth.uid() or owner_id = auth.uid());
 
@@ -872,6 +873,7 @@ create table if not exists household_settings (
 
 alter table household_settings enable row level security;
 
+drop policy if exists "huishoudinstellingen" on household_settings;
 create policy "huishoudinstellingen" on household_settings
   for all
   using (owner_id = (select household_owner()))
