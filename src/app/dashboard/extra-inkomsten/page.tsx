@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { currentMonth, formatCurrency } from "@/lib/format";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
+import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import AddIncomeForm from "./AddIncomeForm";
 import ExtraInkomstenList from "./ExtraInkomstenList";
 
@@ -30,16 +31,10 @@ export default async function ExtraInkomstenPage() {
         subtitle="Onregelmatige inkomsten los van je vaste inkomen — bijbaan, freelance werk, of iets anders."
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="rounded-xl bg-surface p-5 shadow-sm">
-          <p className="text-sm text-muted">Totaal verdiend</p>
-          <p className="mt-1 text-2xl font-semibold text-[var(--huis-groen)]">{formatCurrency(totaal)}</p>
-        </div>
-        <div className="rounded-xl bg-surface p-5 shadow-sm">
-          <p className="text-sm text-muted">Deze maand</p>
-          <p className="mt-1 text-2xl font-semibold text-[var(--huis-donker)]">{formatCurrency(dezeMaand)}</p>
-        </div>
-      </div>
+      <StatGrid columns={2}>
+        <StatCard label="Totaal verdiend" value={formatCurrency(totaal)} tone="positive" />
+        <StatCard label="Deze maand" value={formatCurrency(dezeMaand)} />
+      </StatGrid>
 
       <AddIncomeForm />
 

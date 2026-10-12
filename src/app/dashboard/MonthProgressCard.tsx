@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Card from "@/components/ui/Card";
-import { formatCurrency, monthLabel } from "@/lib/format";
+import { formatCurrency, monthTitle } from "@/lib/format";
 import type { PlanProgress } from "@/lib/review";
 
 export default function MonthProgressCard({
@@ -18,8 +18,7 @@ export default function MonthProgressCard({
   progress: PlanProgress;
   unsortedCount: number;
 }) {
-  const label = monthLabel(month);
-  const title = label.charAt(0).toUpperCase() + label.slice(1);
+  const title = monthTitle(month);
   const over = progress.remaining < 0;
   const width = Math.min(100, Math.max(0, progress.percent));
 

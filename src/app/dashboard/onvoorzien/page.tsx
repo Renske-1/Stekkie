@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { currentMonth, formatCurrency } from "@/lib/format";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
+import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import { getReceiptUrls } from "./actions";
 import { AddUnexpectedCostForm, type UnexpectedCost } from "./CostForms";
 import { CATEGORIEEN } from "./categories";
@@ -41,21 +42,18 @@ export default async function OnvoorzienPage() {
         subtitle="Uitgaven buiten je vaste budget, zoals een reparatie bij de garage — scan het bonnetje er direct bij als bewijs."
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="rounded-xl bg-surface p-5 shadow-sm">
-          <p className="text-sm text-muted">Deze maand</p>
-          <p className="mt-1 text-2xl font-semibold text-[var(--huis-accent)]">{formatCurrency(totaalMaand)}</p>
-        </div>
-        <div className="rounded-xl bg-surface p-5 shadow-sm">
-          <p className="text-sm text-muted">Dit jaar</p>
-          <p className="mt-1 text-2xl font-semibold text-[var(--huis-accent)]">{formatCurrency(totaalJaar)}</p>
-          {perCategorie.length > 0 && (
-            <p className="mt-1 text-xs text-muted">
-              {perCategorie.map((c) => `${c.category} ${formatCurrency(c.total)}`).join(" · ")}
-            </p>
-          )}
-        </div>
-      </div>
+      <StatGrid columns={2}>
+        <StatCard label="Deze maand" value={formatCurrency(totaalMaand)} />
+        <StatCard
+          label="Dit jaar"
+          value={formatCurrency(totaalJaar)}
+          hint={
+            perCategorie.length > 0
+              ? perCategorie.map((c) => `${c.category} ${formatCurrency(c.total)}`).join(" · ")
+              : undefined
+          }
+        />
+      </StatGrid>
 
       <AddUnexpectedCostForm />
 

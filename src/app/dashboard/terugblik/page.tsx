@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { currentMonth, formatCurrency, monthLabel } from "@/lib/format";
+import { currentMonth, formatCurrency, monthTitle } from "@/lib/format";
 import { monthlyAmount } from "@/lib/budget";
 import { computeReview, type ReviewTransaction } from "@/lib/review";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
 import BarChart from "@/components/charts/BarChart";
+import PeriodNav from "@/components/PeriodNav";
+import StatCard, { StatGrid } from "@/components/ui/StatCard";
 
 export const metadata = { title: "Terugblik" };
 
@@ -69,9 +71,7 @@ export default async function TerugblikPage({
   const expenseCats = review.categories.filter((c) => c.type === "uitgaven");
   const incomeCats = review.categories.filter((c) => c.type === "inkomsten");
   const verschil = review.income - review.spent;
-  const title = requestedMonth ? monthLabel(requestedMonth) : year;
-  const prevYear = String(Number(year) - 1);
-  const nextYear = String(Number(year) + 1);
+  const title = requestedMonth ? monthTitle(requestedMonth) : year;
 
   return (
     <div className="flex flex-col gap-8">
@@ -82,40 +82,7 @@ export default async function TerugblikPage({
         subtitle="Wat er echt binnenkwam en uitging, naast wat je had gepland in Vast budget."
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Link href={`/dashboard/terugblik?jaar=${prevYear}`} aria-label="Vorig jaar" className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-black/5">
-            ←
-          </Link>
-          <h2 className="text-lg font-semibold capitalize text-foreground">{title}</h2>
-          <Link href={`/dashboard/terugblik?jaar=${nextYear}`} aria-label="Volgend jaar" className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-black/5">
-            →
-          </Link>
-        </div>
-        {requestedMonth && (
-          <Link href={`/dashboard/terugblik?jaar=${year}`} className="text-sm text-[var(--huis-accent)] hover:underline">
-            Hele jaar {year}
-          </Link>
-        )}
-      </div>
-
-      <div className="flex flex-wrap gap-1.5" aria-label="Kies een maand">
-        {MONTH_NAMES.map((name, i) => {
-          const month = `${year}-${String(i + 1).padStart(2, "0")}`;
-          const active = requestedMonth === month;
-          return (
-            <Link
-              key={month}
-              href={`/dashboard/terugblik?maand=${month}`}
-              className={`rounded-full px-3 py-1 text-xs capitalize ${
-                active ? "bg-[var(--huis-accent)] text-white" : "bg-surface text-muted shadow-sm hover:text-foreground"
-              }`}
-            >
-              {name}
-            </Link>
-          );
-        })}
-      </div>
+      <PeriodNav basePath="/dashboard/terugblik" year={year} month={requestedMonth} allowYear />
 
       {failed ? (
         <p className="rounded-xl bg-surface p-5 text-sm text-muted shadow-sm">
@@ -131,22 +98,15 @@ export default async function TerugblikPage({
         </p>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-xl bg-surface p-5 shadow-sm">
-              <p className="text-sm text-muted">Binnengekomen</p>
-              <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">{formatCurrency(review.income)}</p>
-            </div>
-            <div className="rounded-xl bg-surface p-5 shadow-sm">
-              <p className="text-sm text-muted">Uitgegeven</p>
-              <p className="mt-1 text-xl font-semibold text-foreground">{formatCurrency(review.spent)}</p>
-            </div>
-            <div className="rounded-xl bg-surface p-5 shadow-sm">
-              <p className="text-sm text-muted">{verschil >= 0 ? "Overgehouden" : "Tekort"}</p>
-              <p className={`mt-1 text-xl font-semibold ${verschil >= 0 ? "text-[var(--huis-groen)]" : "text-danger"}`}>
-                {formatCurrency(verschil)}
-              </p>
-            </div>
-          </div>
+          <StatGrid columns={3}>
+            <StatCard label="Binnengekomen" value={formatCurrency(review.income)} tone="positive" />
+            <StatCard label="Uitgegeven" value={formatCurrency(review.spent)} />
+            <StatCard
+              label={verschil >= 0 ? "Overgehouden" : "Tekort"}
+              value={formatCurrency(Math.abs(verschil))}
+              tone={verschil >= 0 ? "positive" : "negative"}
+            />
+          </StatGrid>
 
           {!requestedMonth && (
             <div className="rounded-xl bg-surface p-5 shadow-sm">

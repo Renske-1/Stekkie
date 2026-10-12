@@ -9,6 +9,7 @@ import DonutChart from "@/components/charts/DonutChart";
 import LineChart from "@/components/charts/LineChart";
 import { getOverviewPhotoUrl } from "./actions";
 import PageHeader from "@/components/PageHeader";
+import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import WelcomeBanner from "@/components/WelcomeBanner";
 import MoveInDateForm from "./MoveInDateForm";
 import MonthProgressCard from "./MonthProgressCard";
@@ -166,32 +167,16 @@ export default async function OverzichtPage() {
 
       {!houseSettings.data?.welcome_dismissed && <WelcomeBanner />}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-        <Card>
-          <p className="text-sm text-muted">Inkomen / maand</p>
-          <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">
-            {formatCurrency(totaalInkomenPerMaand)}
-          </p>
-        </Card>
-        <Card>
-          <p className="text-sm text-muted">Sparen / maand</p>
-          <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">
-            {formatCurrency(totaalSparenPerMaand)}
-          </p>
-        </Card>
-        <Card>
-          <p className="text-sm text-muted">Uitgaven / maand</p>
-          <p className="mt-1 text-xl font-semibold text-[var(--huis-accent)]">
-            {formatCurrency(totaalUitgavenPerMaand)}
-          </p>
-        </Card>
-        <Card>
-          <p className="text-sm text-muted">{saldoPerMaand >= 0 ? "Overschot" : "Tekort"} / maand</p>
-          <p className={`mt-1 text-xl font-semibold ${saldoPerMaand >= 0 ? "text-[var(--huis-groen)]" : "text-danger"}`}>
-            {formatCurrency(saldoPerMaand)}
-          </p>
-        </Card>
-      </div>
+      <StatGrid columns={4}>
+        <StatCard label="Inkomen / maand" value={formatCurrency(totaalInkomenPerMaand)} tone="positive" />
+        <StatCard label="Sparen / maand" value={formatCurrency(totaalSparenPerMaand)} tone="positive" />
+        <StatCard label="Uitgaven / maand" value={formatCurrency(totaalUitgavenPerMaand)} />
+        <StatCard
+          label={`${saldoPerMaand >= 0 ? "Overschot" : "Tekort"} / maand`}
+          value={formatCurrency(Math.abs(saldoPerMaand))}
+          tone={saldoPerMaand >= 0 ? "positive" : "negative"}
+        />
+      </StatGrid>
 
       {monthReview.monthsWithData > 0 && (
         <MonthProgressCard
@@ -280,45 +265,45 @@ export default async function OverzichtPage() {
         <p className="text-sm text-muted">Extra: alleen relevant zolang je aan het (ver)bouwen of verhuizen bent.</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card>
-          <p className="text-sm text-muted">Totale bouwkosten tot nu toe</p>
-          <p className="mt-1 text-2xl font-semibold text-[var(--huis-accent)]">
-            {formatCurrency(totaalBouwkosten)}
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            <Link href="/dashboard/kosten" className="underline hover:text-[var(--huis-accent)]">
-              Kosten
-            </Link>{" "}
-            +{" "}
-            <Link href="/dashboard/aankopen" className="underline hover:text-[var(--huis-accent)]">
-              aankopen (nu)
-            </Link>
-          </p>
-        </Card>
-        <Card>
-          <p className="text-sm text-muted">Beschikbaar</p>
-          <p className="mt-1 text-2xl font-semibold text-[var(--huis-groen)]">
-            {formatCurrency(beschikbaar)}
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            <Link href="/dashboard/sparen" className="underline hover:text-[var(--huis-accent)]">
-              Spaargeld
-            </Link>{" "}
-            +{" "}
-            <Link href="/dashboard/schenkingen" className="underline hover:text-[var(--huis-accent)]">
-              ontvangen schenkingen
-            </Link>
-          </p>
-        </Card>
-        <Card>
-          <p className="text-sm text-muted">{verschil >= 0 ? "Overschot" : "Tekort"}</p>
-          <p className={`mt-1 text-2xl font-semibold ${verschil >= 0 ? "text-[var(--huis-groen)]" : "text-danger"}`}>
-            {formatCurrency(verschil)}
-          </p>
-          <p className="mt-1 text-xs text-muted">Beschikbaar minus kosten tot nu toe</p>
-        </Card>
-      </div>
+      <StatGrid columns={3}>
+        <StatCard
+          label="Totale bouwkosten tot nu toe"
+          value={formatCurrency(totaalBouwkosten)}
+          hint={
+            <>
+              <Link href="/dashboard/kosten" className="underline hover:text-[var(--huis-accent)]">
+                Kosten
+              </Link>{" "}
+              +{" "}
+              <Link href="/dashboard/aankopen" className="underline hover:text-[var(--huis-accent)]">
+                aankopen (nu)
+              </Link>
+            </>
+          }
+        />
+        <StatCard
+          label="Beschikbaar"
+          value={formatCurrency(beschikbaar)}
+          tone="positive"
+          hint={
+            <>
+              <Link href="/dashboard/sparen" className="underline hover:text-[var(--huis-accent)]">
+                Spaargeld
+              </Link>{" "}
+              +{" "}
+              <Link href="/dashboard/schenkingen" className="underline hover:text-[var(--huis-accent)]">
+                ontvangen schenkingen
+              </Link>
+            </>
+          }
+        />
+        <StatCard
+          label={verschil >= 0 ? "Overschot" : "Tekort"}
+          value={formatCurrency(Math.abs(verschil))}
+          tone={verschil >= 0 ? "positive" : "negative"}
+          hint="Beschikbaar minus kosten tot nu toe"
+        />
+      </StatGrid>
 
       <Card>
         <div className="mb-4 flex items-center justify-between">

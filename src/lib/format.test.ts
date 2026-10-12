@@ -48,3 +48,14 @@ describe("addDays / daysBetween / monthRange", () => {
     expect(monthRange("2026-12")).toEqual({ start: "2026-12-01", end: "2026-12-31" });
   });
 });
+
+describe("maandtitels", () => {
+  it("schrijft maanden overal hetzelfde, met hoofdletter", async () => {
+    const { monthTitle, monthYearShort, shiftMonth } = await import("./format");
+    expect(monthTitle("2026-10")).toBe("Oktober 2026");
+    expect(monthYearShort("2026-10-15")).toBe("Oktober '26");
+    expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+    expect(shiftMonth("2026-03", 0)).toBe("2026-03");
+  });
+});

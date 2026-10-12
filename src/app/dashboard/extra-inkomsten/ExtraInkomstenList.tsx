@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatCurrency, formatDate, monthLabel } from "@/lib/format";
+import { formatCurrency, formatDate, monthTitle } from "@/lib/format";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
@@ -58,7 +58,7 @@ export default function ExtraInkomstenList({ rows }: { rows: Income[] }) {
         return (
           <div key={month} className="rounded-xl bg-surface shadow-sm">
             <div className="flex items-center justify-between border-b border-border px-5 py-3">
-              <h3 className="text-sm font-medium text-foreground capitalize">{monthLabel(month)}</h3>
+              <h3 className="text-sm font-medium text-foreground">{monthTitle(month)}</h3>
               <span className="text-sm font-medium text-[var(--huis-groen)]">{formatCurrency(subtotaal)}</span>
             </div>
             <div className="overflow-x-auto">

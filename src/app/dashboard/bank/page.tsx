@@ -1,19 +1,14 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { currentMonth, formatCurrency, monthLabel, monthRange } from "@/lib/format";
+import { currentMonth, formatCurrency, monthRange } from "@/lib/format";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
+import PeriodNav from "@/components/PeriodNav";
+import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import BankImport from "./BankImport";
 import TransactionList, { type SectionOption, type Transaction } from "./TransactionList";
 
 export const metadata = { title: "Bankafschrift" };
-
-function shiftMonth(month: string, delta: number) {
-  const { start } = monthRange(month);
-  const d = new Date(`${start}T00:00:00Z`);
-  d.setUTCMonth(d.getUTCMonth() + delta);
-  return d.toISOString().slice(0, 7);
-}
 
 export default async function BankPage({
   searchParams,
@@ -46,8 +41,6 @@ export default async function BankPage({
   const counted = transactions.filter((t) => t.status !== "genegeerd");
   const income = counted.filter((t) => t.amount > 0).reduce((sum, t) => sum + Number(t.amount), 0);
   const spent = counted.filter((t) => t.amount < 0).reduce((sum, t) => sum - Number(t.amount), 0);
-  const previous = shiftMonth(month, -1);
-  const next = shiftMonth(month, 1);
 
   return (
     <div className="flex flex-col gap-8">
@@ -66,43 +59,31 @@ export default async function BankPage({
         <>
           <BankImport />
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {onlyNew ? (
+          {onlyNew ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-lg font-semibold text-foreground">Nog niet ingedeeld</h2>
-            ) : (
-              <div className="flex items-center gap-3">
-                <Link href={`/dashboard/bank?maand=${previous}`} aria-label="Vorige maand" className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-black/5">
-                  ←
-                </Link>
-                <h2 className="text-lg font-semibold capitalize text-foreground">{monthLabel(month)}</h2>
-                <Link href={`/dashboard/bank?maand=${next}`} aria-label="Volgende maand" className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-black/5">
-                  →
-                </Link>
-              </div>
-            )}
-            <Link
-              href={onlyNew ? "/dashboard/bank" : "/dashboard/bank?filter=nieuw"}
-              className="text-sm text-[var(--huis-accent)] hover:underline"
-            >
-              {onlyNew ? "Terug naar de maandoverzichten" : `Nog niet ingedeeld (${newCount ?? 0})`}
-            </Link>
-          </div>
-
-          {!onlyNew && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="rounded-xl bg-surface p-5 shadow-sm">
-                <p className="text-sm text-muted">Binnengekomen</p>
-                <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">{formatCurrency(income)}</p>
-              </div>
-              <div className="rounded-xl bg-surface p-5 shadow-sm">
-                <p className="text-sm text-muted">Uitgegeven</p>
-                <p className="mt-1 text-xl font-semibold text-[var(--huis-accent)]">{formatCurrency(spent)}</p>
-              </div>
-              <div className="rounded-xl bg-surface p-5 shadow-sm">
-                <p className="text-sm text-muted">Verschil</p>
-                <p className="mt-1 text-xl font-semibold text-foreground">{formatCurrency(income - spent)}</p>
-              </div>
+              <Link href="/dashboard/bank" className="text-sm text-[var(--huis-accent)] hover:underline">
+                Terug naar de maandoverzichten
+              </Link>
             </div>
+          ) : (
+            <>
+              <PeriodNav basePath="/dashboard/bank" year={month.slice(0, 4)} month={month} />
+              <div className="flex justify-end">
+                <Link href="/dashboard/bank?filter=nieuw" className="text-sm text-[var(--huis-accent)] hover:underline">
+                  Nog niet ingedeeld ({newCount ?? 0})
+                </Link>
+              </div>
+              <StatGrid columns={3}>
+                <StatCard label="Binnengekomen" value={formatCurrency(income)} tone="positive" />
+                <StatCard label="Uitgegeven" value={formatCurrency(spent)} />
+                <StatCard
+                  label={income - spent >= 0 ? "Overgehouden" : "Tekort"}
+                  value={formatCurrency(Math.abs(income - spent))}
+                  tone={income - spent >= 0 ? "positive" : "negative"}
+                />
+              </StatGrid>
+            </>
           )}
 
           <TransactionList transactions={transactions} sections={sections} />

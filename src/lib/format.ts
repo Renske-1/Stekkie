@@ -41,13 +41,15 @@ export function monthRange(month: string) {
   return { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) };
 }
 
-/** Geeft "december '25" voor een datum "YYYY-MM-DD" of "YYYY-MM". */
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** Geeft "December '25" voor een datum "YYYY-MM-DD" of "YYYY-MM". */
 export function monthYearShort(date: string) {
   const [year, monthNum] = date.split("-").map(Number);
   const label = new Intl.DateTimeFormat("nl-NL", { month: "long" }).format(
     new Date(Date.UTC(year, monthNum - 1, 1)),
   );
-  return `${label} '${String(year).slice(2)}`;
+  return `${capitalize(label)} '${String(year).slice(2)}`;
 }
 
 /** Aantal hele dagen tussen twee datums "YYYY-MM-DD" (kan negatief zijn). */
@@ -56,6 +58,18 @@ export function daysBetween(from: string, to: string) {
   const a = new Date(`${from}T00:00:00Z`).getTime();
   const b = new Date(`${to}T00:00:00Z`).getTime();
   return Math.round((b - a) / msPerDay);
+}
+
+/** Telt maanden op bij "YYYY-MM" (ook negatief). */
+export function shiftMonth(month: string, delta: number) {
+  const [year, monthNum] = month.split("-").map(Number);
+  const d = new Date(Date.UTC(year, monthNum - 1 + delta, 1));
+  return d.toISOString().slice(0, 7);
+}
+
+/** "Oktober 2026": de vaste schrijfwijze van een maand als titel, overal hetzelfde. */
+export function monthTitle(month: string) {
+  return capitalize(monthLabel(month));
 }
 
 export function monthLabel(month: string) {

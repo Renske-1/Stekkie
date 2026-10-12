@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/format";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
+import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import { getReceiptUrl } from "./actions";
 import { AddCostForm } from "./CostForms";
 import KostenList from "./KostenList";
@@ -38,20 +39,10 @@ export default async function KostenPage() {
         subtitle="Alle kosten rond de bouw en verbouwing van het huis, onderverdeeld in verwacht en gemaakt."
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="rounded-xl bg-surface p-5 shadow-sm">
-          <p className="text-sm text-muted">Totaal (gepland + betaald)</p>
-          <p className="mt-1 text-2xl font-semibold text-[var(--huis-accent)]">
-            {formatCurrency(totaal)}
-          </p>
-        </div>
-        <div className="rounded-xl bg-surface p-5 shadow-sm">
-          <p className="text-sm text-muted">Waarvan al betaald</p>
-          <p className="mt-1 text-2xl font-semibold text-[var(--huis-groen)]">
-            {formatCurrency(betaald)}
-          </p>
-        </div>
-      </div>
+      <StatGrid columns={2}>
+        <StatCard label="Totaal (gepland + betaald)" value={formatCurrency(totaal)} />
+        <StatCard label="Waarvan al betaald" value={formatCurrency(betaald)} tone="positive" />
+      </StatGrid>
 
       <div className="rounded-xl bg-surface p-5 shadow-sm">
         <div className="flex items-center justify-between text-sm">

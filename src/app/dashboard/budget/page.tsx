@@ -3,6 +3,7 @@ import { formatCurrency } from "@/lib/format";
 import { monthlyAmount, type BudgetSectionRow } from "@/lib/budget";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
+import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import BudgetList from "./BudgetList";
 import CostSplitCard from "./CostSplitCard";
@@ -68,32 +69,16 @@ export default async function BudgetPage() {
         subtitle="Je vaste, maandelijkse inkomsten en uitgaven — het basisplan, automatisch omgerekend naar een maandbedrag."
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-        <div className="rounded-xl bg-surface p-5 shadow-sm">
-          <p className="text-sm text-muted">Inkomen / maand</p>
-          <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">
-            {formatCurrency(totaalInkomen)}
-          </p>
-        </div>
-        <div className="rounded-xl bg-surface p-5 shadow-sm">
-          <p className="text-sm text-muted">Sparen / maand</p>
-          <p className="mt-1 text-xl font-semibold text-[var(--huis-groen)]">
-            {formatCurrency(totaalSparen)}
-          </p>
-        </div>
-        <div className="rounded-xl bg-surface p-5 shadow-sm">
-          <p className="text-sm text-muted">Uitgaven / maand</p>
-          <p className="mt-1 text-xl font-semibold text-[var(--huis-accent)]">
-            {formatCurrency(totaalUitgaven)}
-          </p>
-        </div>
-        <div className="rounded-xl bg-surface p-5 shadow-sm">
-          <p className="text-sm text-muted">{saldo >= 0 ? "Overschot" : "Tekort"} / maand</p>
-          <p className={`mt-1 text-xl font-semibold ${saldo >= 0 ? "text-[var(--huis-groen)]" : "text-danger"}`}>
-            {formatCurrency(saldo)}
-          </p>
-        </div>
-      </div>
+      <StatGrid columns={4}>
+        <StatCard label="Inkomen / maand" value={formatCurrency(totaalInkomen)} tone="positive" />
+        <StatCard label="Sparen / maand" value={formatCurrency(totaalSparen)} tone="positive" />
+        <StatCard label="Uitgaven / maand" value={formatCurrency(totaalUitgaven)} />
+        <StatCard
+          label={`${saldo >= 0 ? "Overschot" : "Tekort"} / maand`}
+          value={formatCurrency(Math.abs(saldo))}
+          tone={saldo >= 0 ? "positive" : "negative"}
+        />
+      </StatGrid>
 
       <CollapsibleSection
         id="kostenverdeler"

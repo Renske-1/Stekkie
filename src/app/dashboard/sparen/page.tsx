@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatCurrency } from "@/lib/format";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
+import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import AddSavingsGoalForm from "./AddSavingsGoalForm";
 import SpaardoelenList from "./SpaardoelenList";
 import AddBucketForm from "./AddBucketForm";
@@ -85,25 +86,16 @@ export default async function SparenPage() {
         spaardoelen={
           <div className="flex flex-col gap-8">
             {laatste && (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div className="rounded-xl bg-surface p-5 shadow-sm">
-                  <p className="text-sm text-muted">Actueel saldo</p>
-                  <p className="mt-1 text-2xl font-semibold text-[var(--huis-groen)]">
-                    {formatCurrency(actueelSaldo)}
-                  </p>
-                </div>
-                <div className="rounded-xl bg-surface p-5 shadow-sm">
-                  <p className="text-sm text-muted">Verwacht saldo (bij behalen doelen)</p>
-                  <p className="mt-1 text-2xl font-semibold text-[var(--huis-donker)]">
-                    {formatCurrency(laatste.verwacht)}
-                  </p>
-                </div>
-                <div className="rounded-xl bg-surface p-5 shadow-sm">
-                  <p className="text-sm text-muted">Waarvan in Spaarpotjes</p>
-                  <p className="mt-1 text-2xl font-semibold text-muted">{formatCurrency(totaalInPotjes)}</p>
-                  <p className="mt-1 text-xs text-muted">Zie het tabblad Spaarpotjes hiernaast.</p>
-                </div>
-              </div>
+              <StatGrid columns={3}>
+                <StatCard label="Actueel saldo" value={formatCurrency(actueelSaldo)} tone="positive" />
+                <StatCard label="Verwacht saldo (bij behalen doelen)" value={formatCurrency(laatste.verwacht)} />
+                <StatCard
+                  label="Waarvan in Spaarpotjes"
+                  value={formatCurrency(totaalInPotjes)}
+                  tone="muted"
+                  hint="Zie het tabblad Spaarpotjes hiernaast."
+                />
+              </StatGrid>
             )}
 
             <AddSavingsGoalForm />
@@ -113,12 +105,9 @@ export default async function SparenPage() {
         }
         spaarpotjes={
           <div className="flex flex-col gap-8">
-            <div className="rounded-xl bg-surface p-5 shadow-sm">
-              <p className="text-sm text-muted">Totaal in potjes</p>
-              <p className="mt-1 text-2xl font-semibold text-[var(--huis-groen)]">
-                {formatCurrency(totaalGespaard)}
-              </p>
-            </div>
+            <StatGrid columns={2}>
+              <StatCard label="Totaal in potjes" value={formatCurrency(totaalGespaard)} tone="positive" />
+            </StatGrid>
 
             <AddBucketForm />
 
