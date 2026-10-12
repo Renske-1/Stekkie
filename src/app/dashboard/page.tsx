@@ -193,7 +193,7 @@ export default async function OverzichtPage() {
         <Card>
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-medium text-foreground">Onvoorzien deze maand</h2>
+              <h2 className="text-sm font-medium text-foreground">Overige uitgaven deze maand</h2>
               <p className="text-xs text-muted">
                 Buiten je vaste budget —{" "}
                 <Link href="/dashboard/onvoorzien" className="underline hover:text-[var(--huis-accent)]">

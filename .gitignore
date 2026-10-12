@@ -43,3 +43,6 @@ next-env.d.ts
 
 # claude code runtime state
 .claude/scheduled_tasks.lock
+
+# bonnetjes-lezer: wordt bij dev/build uit node_modules gekopieerd
+/public/ocr/

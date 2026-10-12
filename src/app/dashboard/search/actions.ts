@@ -72,7 +72,7 @@ export async function searchAll(query: string): Promise<SearchResult[]> {
     results.push({ category: "Extra inkomsten", label: row.note ?? "", href: "/dashboard/extra-inkomsten" });
   }
   for (const row of unexpectedCosts.data ?? []) {
-    results.push({ category: "Onvoorziene kosten", label: row.description ?? "", href: "/dashboard/onvoorzien" });
+    results.push({ category: "Overige uitgaven", label: row.description ?? "", href: "/dashboard/onvoorzien" });
   }
   for (const row of agenda.data ?? []) {
     results.push({

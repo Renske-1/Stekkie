@@ -14,7 +14,7 @@ export type ReviewInput = {
   sections: ReviewSection[];
   /** Geplande bedrag per maand per hoofdpost (uit Vast budget, zonder schattingen). */
   plannedMonthlyBySection: Record<string, number>;
-  /** Handmatig vastgelegde onvoorziene kosten (de pagina Onvoorziene kosten). */
+  /** Handmatig vastgelegde onvoorziene kosten (de pagina Overige uitgaven). */
   manualUnexpected: { date: string; amount: number }[];
 };
 

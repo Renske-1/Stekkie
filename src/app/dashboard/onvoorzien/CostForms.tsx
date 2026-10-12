@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { uploadFile } from "@/lib/supabase/upload";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
@@ -10,6 +10,8 @@ import ReceiptPicker from "@/components/ui/ReceiptPicker";
 import { addUnexpectedCost, updateUnexpectedCost } from "./actions";
 import { CATEGORIEEN } from "./categories";
 import { todayISO } from "@/lib/format";
+import { parseReceipt } from "@/lib/receiptParse";
+import { readReceiptText } from "@/lib/receiptOcr";
 
 async function formDataWithReceipt(form: HTMLFormElement, receipt: File | null) {
   const formData = new FormData(form);
@@ -19,12 +21,84 @@ async function formDataWithReceipt(form: HTMLFormElement, receipt: File | null) 
   return formData;
 }
 
+type ScanState =
+  | { status: "idle" }
+  | { status: "busy"; progress: number }
+  | { status: "done"; message: string; warn: boolean }
+  | { status: "failed"; message: string };
+
 export function AddUnexpectedCostForm() {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<File | null>(null);
   const [pickerKey, setPickerKey] = useState(0);
+  const [date, setDate] = useState(todayISO());
+  const [category, setCategory] = useState(CATEGORIEEN[0]);
+  const [amount, setAmount] = useState("");
+  const [description, setDescription] = useState("");
+  const [scan, setScan] = useState<ScanState>({ status: "idle" });
+  // Velden die je zelf hebt aangepast, overschrijft de scan nooit.
+  const touched = useRef(new Set<string>());
+  const scanRun = useRef(0);
+
+  function touch(field: string) {
+    touched.current.add(field);
+  }
+
+  async function handleReceipt(file: File | null) {
+    setReceipt(file);
+    const run = ++scanRun.current;
+    if (!file) {
+      setScan({ status: "idle" });
+      return;
+    }
+    if (!file.type.startsWith("image/")) {
+      setScan({ status: "failed", message: "Een pdf wordt niet automatisch gelezen. Vul de gegevens zelf in." });
+      return;
+    }
+
+    setScan({ status: "busy", progress: 0 });
+    try {
+      const text = await readReceiptText(file, (progress) => {
+        if (run === scanRun.current) setScan({ status: "busy", progress });
+      });
+      if (run !== scanRun.current) return;
+
+      const parsed = parseReceipt(text, todayISO());
+      const filled: string[] = [];
+      if (parsed.amount !== null && !touched.current.has("amount")) {
+        setAmount(String(parsed.amount));
+        filled.push("bedrag");
+      }
+      if (parsed.date && !touched.current.has("date")) {
+        setDate(parsed.date);
+        filled.push("datum");
+      }
+      if (parsed.category && CATEGORIEEN.includes(parsed.category) && !touched.current.has("category")) {
+        setCategory(parsed.category);
+        filled.push("categorie");
+      }
+      if (parsed.merchant && !touched.current.has("description")) {
+        setDescription(parsed.merchant);
+        filled.push("omschrijving");
+      }
+
+      if (filled.length === 0) {
+        setScan({ status: "failed", message: "Ik kon op deze foto niets lezen. Probeer een scherpere foto bij goed licht, of vul het zelf in." });
+      } else {
+        setScan({
+          status: "done",
+          message: `Ingevuld vanuit je bonnetje: ${filled.join(", ")}. Controleer even of het klopt${parsed.amount !== null && !parsed.amountConfident ? " (het bedrag is een inschatting)" : ""}.`,
+          warn: parsed.amount !== null && !parsed.amountConfident,
+        });
+      }
+    } catch {
+      if (run === scanRun.current) {
+        setScan({ status: "failed", message: "Het bonnetje lezen lukte niet. Je kunt de gegevens zelf invullen; de foto wordt wel bewaard." });
+      }
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -36,6 +110,13 @@ export function AddUnexpectedCostForm() {
       form.reset();
       setReceipt(null);
       setPickerKey((k) => k + 1);
+      setDate(todayISO());
+      setCategory(CATEGORIEEN[0]);
+      setAmount("");
+      setDescription("");
+      touched.current.clear();
+      scanRun.current++;
+      setScan({ status: "idle" });
       setOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Opslaan mislukt.");
@@ -45,25 +126,84 @@ export function AddUnexpectedCostForm() {
   }
 
   return (
-    <AddCard open={open} onOpenChange={setOpen} label="Nieuwe onvoorziene kost" title="Nieuwe onvoorziene kost">
+    <AddCard open={open} onOpenChange={setOpen} label="Nieuwe uitgave" title="Nieuwe uitgave">
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Input label="Datum" type="date" name="date" defaultValue={todayISO()} required />
-        <Select label="Categorie" name="category" required>
+        <div className="flex flex-col gap-2 sm:col-span-3">
+          <ReceiptPicker
+            key={pickerKey}
+            label="Scan een bonnetje: bedrag, datum en winkel worden automatisch ingevuld"
+            onChange={handleReceipt}
+          />
+          {scan.status === "busy" && (
+            <p role="status" className="text-xs text-muted">
+              Bonnetje wordt gelezen… {scan.progress > 0 ? `${Math.round(scan.progress * 100)}%` : "even geduld, de eerste keer duurt wat langer"}
+            </p>
+          )}
+          {scan.status === "done" && (
+            <p role="status" className={`text-xs ${scan.warn ? "text-yellow-700" : "text-[var(--huis-groen)]"}`}>
+              {scan.message}
+            </p>
+          )}
+          {scan.status === "failed" && (
+            <p role="status" className="text-xs text-muted">
+              {scan.message}
+            </p>
+          )}
+        </div>
+        <Input
+          label="Datum"
+          type="date"
+          name="date"
+          value={date}
+          onChange={(e) => {
+            touch("date");
+            setDate(e.target.value);
+          }}
+          required
+        />
+        <Select
+          label="Categorie"
+          name="category"
+          value={category}
+          onChange={(e) => {
+            touch("category");
+            setCategory(e.target.value);
+          }}
+          required
+        >
           {CATEGORIEEN.map((c) => (
             <option key={c} value={c}>
               {c}
             </option>
           ))}
         </Select>
-        <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" required />
+        <Input
+          label="Bedrag (€)"
+          type="number"
+          name="amount"
+          step="0.01"
+          min="0"
+          value={amount}
+          onChange={(e) => {
+            touch("amount");
+            setAmount(e.target.value);
+          }}
+          required
+        />
         <div className="sm:col-span-3">
-          <Input label="Omschrijving" name="description" placeholder="Bijv. nieuwe accu bij de garage" />
-        </div>
-        <div className="sm:col-span-3">
-          <ReceiptPicker key={pickerKey} onChange={setReceipt} />
+          <Input
+            label="Omschrijving"
+            name="description"
+            placeholder="Bijv. nieuwe accu bij de garage"
+            value={description}
+            onChange={(e) => {
+              touch("description");
+              setDescription(e.target.value);
+            }}
+          />
         </div>
         {error && <p className="text-xs text-danger sm:col-span-3">{error}</p>}
-        <Button type="submit" disabled={saving} className="sm:col-span-3 sm:w-fit">
+        <Button type="submit" disabled={saving || scan.status === "busy"} className="sm:col-span-3 sm:w-fit">
           {saving ? "Bezig…" : "Toevoegen"}
         </Button>
       </form>

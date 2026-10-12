@@ -41,6 +41,11 @@ export default function PrivacybeleidPage() {
             bij; er wordt geen echt geld verwerkt.
           </li>
           <li>
+            <strong>Gescande bonnetjes</strong>: de tekst op een bonnetje wordt gelezen op je eigen
+            telefoon of computer; de foto gaat daarvoor nergens naartoe. Alleen als je het bonnetje
+            opslaat, komt de foto als bewijs in je eigen, afgeschermde opslag.
+          </li>
+          <li>
             <strong>Technische gegevens</strong>: standaard verkeersgegevens die elke website
             verzamelt om te werken, zoals IP-adres, browsertype en tijdstip van bezoek — via de
             logs van onze hostingpartijen.

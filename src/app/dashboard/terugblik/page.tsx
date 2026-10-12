@@ -167,9 +167,9 @@ export default async function TerugblikPage({
                   {onvoorzienTotal > 0 && (
                     <tr className="border-t border-border">
                       <td className="py-2 pr-3 text-foreground">
-                        Onvoorzien
+                        Overige uitgaven
                         <span className="block text-xs text-muted">
-                          bankafschrift {formatCurrency(review.onvoorzienBank)} · Onvoorziene kosten {formatCurrency(review.onvoorzienManual)}
+                          bankafschrift {formatCurrency(review.onvoorzienBank)} · handmatig {formatCurrency(review.onvoorzienManual)}
                         </span>
                       </td>
                       <td className="px-3 py-2 text-right text-muted">—</td>
@@ -182,7 +182,7 @@ export default async function TerugblikPage({
             </div>
             {review.onvoorzienManual > 0 && review.onvoorzienBank > 0 && (
               <p className="mt-2 text-xs text-muted">
-                Staat dezelfde kost zowel op je afschrift als bij Onvoorziene kosten, dan telt hij hier dubbel.
+                Staat dezelfde kost zowel op je afschrift als bij Overige uitgaven, dan telt hij hier dubbel.
               </p>
             )}
           </div>

@@ -22,7 +22,7 @@ export default function UnexpectedCostList({
   if (rows.length === 0) {
     return (
       <p className="rounded-xl bg-surface p-4 text-sm text-muted shadow-sm">
-        Nog geen onvoorziene kosten geregistreerd.
+        Nog geen overige uitgaven geregistreerd.
       </p>
     );
   }
@@ -64,7 +64,7 @@ export default function UnexpectedCostList({
         })}
       </div>
 
-      <EditDialog open={editingRow !== null} onClose={() => setEditingId(null)} title="Onvoorziene kost bewerken">
+      <EditDialog open={editingRow !== null} onClose={() => setEditingId(null)} title="Uitgave bewerken">
         {editingRow && <EditUnexpectedCostForm row={editingRow} onSaved={() => setEditingId(null)} />}
       </EditDialog>
     </>

@@ -80,7 +80,7 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
       {
         key: "onvoorzien",
         href: "/dashboard/onvoorzien",
-        label: "Onvoorziene kosten",
+        label: "Overige uitgaven",
         icon: NAV_ICON_PATHS.onvoorzien,
         color: "plum",
       },

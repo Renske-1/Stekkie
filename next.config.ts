@@ -11,7 +11,8 @@ const supabaseOrigin = supabaseUrl ? new URL(supabaseUrl).origin : "";
 // eval en andere uitzonderingen nodig.
 const contentSecurityPolicy = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  // 'wasm-unsafe-eval': nodig voor de bonnetjes-lezer (tekstherkenning in de browser, WebAssembly).
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${supabaseOrigin}`.trim(),
   "font-src 'self' data:",

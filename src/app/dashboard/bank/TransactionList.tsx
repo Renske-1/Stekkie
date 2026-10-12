@@ -103,7 +103,7 @@ export default function TransactionList({
                       </option>
                     ))}
                 </optgroup>
-                <option value="onvoorzien">Onvoorzien (buiten vast budget)</option>
+                <option value="onvoorzien">Overige uitgave (buiten vast budget)</option>
                 <option value="genegeerd">Negeren (telt niet mee)</option>
               </select>
               <ConfirmDeleteButton

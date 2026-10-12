@@ -8,7 +8,7 @@ import { AddUnexpectedCostForm, type UnexpectedCost } from "./CostForms";
 import { CATEGORIEEN } from "./categories";
 import UnexpectedCostList from "./UnexpectedCostList";
 
-export const metadata = { title: "Onvoorziene kosten" };
+export const metadata = { title: "Overige uitgaven" };
 
 export default async function OnvoorzienPage() {
   const supabase = await createClient();
@@ -38,8 +38,8 @@ export default async function OnvoorzienPage() {
       <PageHeader
         icon={NAV_ICON_PATHS.onvoorzien}
         color="plum"
-        title="Onvoorziene kosten"
-        subtitle="Uitgaven buiten je vaste budget, zoals een reparatie bij de garage — scan het bonnetje er direct bij als bewijs."
+        title="Overige uitgaven"
+        subtitle="Eenmalige uitgaven buiten je vaste budget, zoals een reparatie bij de garage. Scan het bonnetje: het wordt gelezen, ingevuld en bewaard als bewijs."
       />
 
       <StatGrid columns={2}>
