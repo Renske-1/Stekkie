@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
+import { getHouseholdOwnerId } from "@/lib/household";
 
 export async function updateMoveInDate(formData: FormData) {
   const supabase = await createClient();
@@ -14,8 +15,12 @@ export async function updateMoveInDate(formData: FormData) {
   const value = String(formData.get("move_in_date") ?? "");
 
   const { error } = await supabase
-    .from("house_settings")
-    .upsert({ user_id: user.id, move_in_date: value || null, updated_at: new Date().toISOString() });
+    .from("household_settings")
+    .upsert({
+      owner_id: await getHouseholdOwnerId(supabase),
+      move_in_date: value || null,
+      updated_at: new Date().toISOString(),
+    });
 
   if (error) throw new Error(friendlyError(error));
 

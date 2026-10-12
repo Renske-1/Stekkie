@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
 import { computeRemindersForUser, getSeenReminderIds } from "@/lib/notifications";
+import { getHouseholdOwnerId } from "@/lib/household";
 import MeldingenList from "./MeldingenList";
 
 export const metadata = { title: "Meldingen" };
@@ -13,7 +14,10 @@ export default async function MeldingenPage() {
   } = await supabase.auth.getUser();
 
   const [reminders, seenIds] = user
-    ? await Promise.all([computeRemindersForUser(supabase, user.id), getSeenReminderIds(supabase, user.id)])
+    ? await Promise.all([
+        getHouseholdOwnerId(supabase).then((ownerId) => computeRemindersForUser(supabase, ownerId)),
+        getSeenReminderIds(supabase, user.id),
+      ])
     : [[], new Set<string>()];
 
   return (

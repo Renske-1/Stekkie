@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { computeRemindersForUser } from "@/lib/notifications";
 import { sendPush } from "@/lib/push";
+import { resolveHouseholdOwner } from "@/lib/household";
 
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest) {
   let removed = 0;
 
   for (const userId of userIds) {
-    const reminders = await computeRemindersForUser(supabase, userId);
+    const reminders = await computeRemindersForUser(supabase, await resolveHouseholdOwner(supabase, userId));
     if (reminders.length === 0) continue;
 
     const { data: alreadySent } = await supabase

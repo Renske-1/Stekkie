@@ -9,6 +9,10 @@ export type AccountSummary = {
   lastSignInAt: string | null;
   isYou: boolean;
   blocked: boolean;
+  /** "owner" = heeft een partner, "member" = is partner van iemand, "none" = eigen huishouden. */
+  householdRole: "none" | "owner" | "member";
+  partnerId: string | null;
+  partnerEmail: string | null;
 };
 
 /** Alle accounts, voor de beheerder. Gebruikt de service-role-sleutel, dus altijd eerst de beheerder-check. */
@@ -23,14 +27,27 @@ export async function listAccounts(): Promise<AccountSummary[]> {
   const { data, error } = await createServiceClient().auth.admin.listUsers({ perPage: 200 });
   if (error) throw new Error("Kon de accounts niet ophalen.");
 
+  const { data: links } = await createServiceClient().from("household_members").select("member_id, owner_id");
+  const emailById = new Map(data.users.map((u) => [u.id, u.email ?? ""]));
+  const ownerOfMember = new Map((links ?? []).map((l) => [l.member_id as string, l.owner_id as string]));
+  const memberOfOwner = new Map((links ?? []).map((l) => [l.owner_id as string, l.member_id as string]));
+
   return data.users
-    .map((u) => ({
-      id: u.id,
-      email: u.email ?? "",
-      createdAt: u.created_at,
-      lastSignInAt: u.last_sign_in_at ?? null,
-      isYou: u.id === user?.id,
-      blocked: Boolean(u.banned_until && new Date(u.banned_until).getTime() > Date.now()),
-    }))
+    .map((u) => {
+      const ownerId = ownerOfMember.get(u.id);
+      const memberId = memberOfOwner.get(u.id);
+      const partnerId = ownerId ?? memberId ?? null;
+      return {
+        id: u.id,
+        email: u.email ?? "",
+        createdAt: u.created_at,
+        lastSignInAt: u.last_sign_in_at ?? null,
+        isYou: u.id === user?.id,
+        blocked: Boolean(u.banned_until && new Date(u.banned_until).getTime() > Date.now()),
+        householdRole: (ownerId ? "member" : memberId ? "owner" : "none") as AccountSummary["householdRole"],
+        partnerId,
+        partnerEmail: partnerId ? (emailById.get(partnerId) ?? null) : null,
+      };
+    })
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }

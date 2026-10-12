@@ -28,6 +28,8 @@ const BACKUP_TABLES: TableDef[] = [
   { name: "photos", orderBy: "id" },
   { name: "inspirations", orderBy: "id" },
   { name: "house_settings", orderBy: "user_id" },
+  { name: "household_settings", orderBy: "owner_id" },
+  { name: "household_members", orderBy: "member_id" },
   { name: "site_content", orderBy: "id" },
 ];
 

@@ -811,3 +811,117 @@ create policy "alleen beheerder leest de foutlog" on error_log
 
 create policy "alleen beheerder wist de foutlog" on error_log
   for delete using (exists (select 1 from house_settings where house_settings.user_id = auth.uid() and house_settings.is_admin = true));
+
+-- 49. Huishouden delen met een partner (maximaal 2 personen). De gegevens blijven gewoon van de
+-- "eigenaar" (zijn user_id staat in alle rijen); een gekoppeld account (de partner) leest en schrijft
+-- dezelfde rijen. household_owner() geeft voor een partner de eigenaar terug, voor iedereen anders
+-- zichzelf. Voor accounts zonder partner verandert er daardoor niets.
+create table if not exists household_members (
+  member_id uuid primary key references auth.users (id) on delete cascade,
+  owner_id uuid not null unique references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  check (member_id <> owner_id)
+);
+
+alter table household_members enable row level security;
+
+-- Alleen lezen voor de twee betrokkenen; koppelen/ontkoppelen kan alleen de beheerder via de app.
+create policy "eigen koppeling zichtbaar" on household_members
+  for select using (member_id = auth.uid() or owner_id = auth.uid());
+
+create or replace function check_household_member()
+returns trigger
+language plpgsql
+as $$
+begin
+  if exists (select 1 from household_members where member_id = new.owner_id) then
+    raise exception 'Dit account is zelf al partner van een ander huishouden.';
+  end if;
+  if exists (select 1 from household_members where owner_id = new.member_id) then
+    raise exception 'Dit account heeft zelf al een partner.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists check_household_member on household_members;
+create trigger check_household_member
+  before insert on household_members
+  for each row execute function check_household_member();
+
+create or replace function household_owner()
+returns uuid
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce((select owner_id from household_members where member_id = auth.uid()), auth.uid());
+$$;
+
+-- Gedeelde instellingen van het huishouden (de rest van house_settings blijft persoonlijk).
+create table if not exists household_settings (
+  owner_id uuid primary key references auth.users (id) on delete cascade,
+  move_in_date date,
+  overview_photo_path text,
+  bouwdepot_totaal numeric,
+  vuilnis_bagid text,
+  vuilnis_adres text,
+  updated_at timestamptz not null default now()
+);
+
+alter table household_settings enable row level security;
+
+create policy "huishoudinstellingen" on household_settings
+  for all
+  using (owner_id = (select household_owner()))
+  with check (owner_id = (select household_owner()));
+
+insert into household_settings (owner_id, move_in_date, overview_photo_path, bouwdepot_totaal, vuilnis_bagid, vuilnis_adres)
+select user_id, move_in_date, overview_photo_path, bouwdepot_totaal, vuilnis_bagid, vuilnis_adres
+from house_settings
+on conflict (owner_id) do nothing;
+
+-- Alle gedeelde tabellen: toegang via het huishouden i.p.v. alleen het eigen account.
+do $$
+declare
+  t text;
+  p record;
+begin
+  foreach t in array array[
+    'budget_sections', 'budget_items', 'build_costs', 'unexpected_costs', 'extra_income', 'gifts',
+    'savings_goals', 'savings_buckets', 'savings_bucket_entries', 'household_split', 'shared_expenses',
+    'purchases', 'planning_tasks', 'maintenance_tasks', 'shopping_items', 'contractors', 'documents',
+    'photos', 'inspirations'
+  ] loop
+    for p in select policyname from pg_policies where schemaname = 'public' and tablename = t loop
+      execute format('drop policy %I on %I', p.policyname, t);
+    end loop;
+    execute format(
+      'create policy "huishouden" on %I for all using (user_id = (select household_owner())) with check (user_id = (select household_owner()))',
+      t
+    );
+    execute format('alter table %I alter column user_id set default household_owner()', t);
+  end loop;
+end $$;
+
+-- Bestanden: de map is het id van de eigenaar, ook voor uploads van de partner.
+drop policy if exists "eigen fotobestanden" on storage.objects;
+create policy "eigen fotobestanden" on storage.objects
+  for all using (bucket_id = 'bouwfotos' and (storage.foldername(name))[1] = (select household_owner())::text)
+  with check (bucket_id = 'bouwfotos' and (storage.foldername(name))[1] = (select household_owner())::text);
+
+drop policy if exists "eigen documentbestanden" on storage.objects;
+create policy "eigen documentbestanden" on storage.objects
+  for all using (bucket_id = 'documenten' and (storage.foldername(name))[1] = (select household_owner())::text)
+  with check (bucket_id = 'documenten' and (storage.foldername(name))[1] = (select household_owner())::text);
+
+drop policy if exists "eigen inspiratiebestanden" on storage.objects;
+create policy "eigen inspiratiebestanden" on storage.objects
+  for all using (bucket_id = 'inspiratie' and (storage.foldername(name))[1] = (select household_owner())::text)
+  with check (bucket_id = 'inspiratie' and (storage.foldername(name))[1] = (select household_owner())::text);
+
+drop policy if exists "eigen overzichtfoto" on storage.objects;
+create policy "eigen overzichtfoto" on storage.objects
+  for all using (bucket_id = 'overzicht' and (storage.foldername(name))[1] = (select household_owner())::text)
+  with check (bucket_id = 'overzicht' and (storage.foldername(name))[1] = (select household_owner())::text);

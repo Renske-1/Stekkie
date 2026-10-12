@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
 import { formatDate } from "@/lib/format";
@@ -10,8 +11,10 @@ import type { AccountSummary } from "@/lib/accounts";
 import {
   createAccount,
   deleteAccount,
+  linkPartner,
   resetAccountPassword,
   setAccountBlocked,
+  unlinkPartner,
   updateAccountEmail,
   type NewCredentials,
 } from "./accountActions";
@@ -22,7 +25,7 @@ function credentialsMessage({ email, password }: NewCredentials) {
   return `Hoi! Je kunt inloggen op Stekkie via ${LOGIN_URL}\nE-mailadres: ${email}\nTijdelijk wachtwoord: ${password}\nKies na het inloggen een eigen wachtwoord via Beheer > Wachtwoord.`;
 }
 
-type Dialog = { kind: "email" | "delete"; account: AccountSummary } | null;
+type Dialog = { kind: "email" | "delete" | "link"; account: AccountSummary } | null;
 
 export default function AccountsForm({ accounts }: { accounts: AccountSummary[] }) {
   const { showToast } = useToast();
@@ -110,6 +113,41 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
     }
   }
 
+  async function handleLink(e: React.FormEvent<HTMLFormElement>, owner: AccountSummary) {
+    e.preventDefault();
+    setDialogError(null);
+    setBusyId(owner.id);
+    try {
+      const memberId = String(new FormData(e.currentTarget).get("member_id") ?? "");
+      if (!memberId) throw new Error("Kies een account.");
+      await linkPartner(memberId, owner.id);
+      setDialog(null);
+      showToast("Partner gekoppeld.");
+    } catch (err) {
+      setDialogError(err instanceof Error ? err.message : "Koppelen mislukt.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleUnlink(account: AccountSummary) {
+    const memberId = account.householdRole === "member" ? account.id : account.partnerId;
+    if (!memberId) return;
+    const names = `${account.email} en ${account.partnerEmail}`;
+    if (!window.confirm(`${names} ontkoppelen? De gedeelde gegevens blijven bij de eigenaar; de partner krijgt weer een eigen, leeg begin.`)) {
+      return;
+    }
+    setBusyId(account.id);
+    try {
+      await unlinkPartner(memberId);
+      showToast("Ontkoppeld.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Ontkoppelen mislukt.", "error");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function copy(text: string) {
     try {
       await navigator.clipboard.writeText(text);
@@ -119,6 +157,7 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
     }
   }
 
+  const freeAccounts = accounts.filter((a) => a.householdRole === "none");
   const linkButton = "text-xs text-[var(--huis-accent)] hover:underline disabled:opacity-60";
 
   return (
@@ -129,9 +168,19 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
           Vul het e-mailadres in. Het account wordt direct voor diegene aangemaakt met een tijdelijk wachtwoord dat
           je zelf doorgeeft. Stekkie stuurt hier geen e-mail bij.
         </p>
-        <form onSubmit={handleCreate} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+        <form onSubmit={handleCreate} className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
           <div className="sm:w-72">
             <Input label="E-mailadres" type="email" name="email" required autoComplete="off" />
+          </div>
+          <div className="sm:w-72">
+            <Select label="Huishouden" name="partner_of" defaultValue="">
+              <option value="">Eigen huishouden</option>
+              {freeAccounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  Partner van {a.email}
+                </option>
+              ))}
+            </Select>
           </div>
           <Button type="submit" disabled={saving} className="sm:w-fit">
             {saving ? "Bezig…" : "Account aanmaken"}
@@ -186,7 +235,27 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
                   Aangemaakt {formatDate(account.createdAt)} ·{" "}
                   {account.lastSignInAt ? `laatst ingelogd ${formatDate(account.lastSignInAt)}` : "nog niet ingelogd"}
                 </p>
+                {account.householdRole === "member" && (
+                  <p className="text-xs text-muted">Partner van {account.partnerEmail}: ziet en bewerkt dezelfde gegevens.</p>
+                )}
+                {account.householdRole === "owner" && (
+                  <p className="text-xs text-muted">Deelt het huishouden met {account.partnerEmail}.</p>
+                )}
               </div>
+              {account.isYou && (
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  {account.householdRole === "none" && freeAccounts.some((a) => !a.isYou) && (
+                    <button type="button" onClick={() => openDialog({ kind: "link", account })} className={linkButton}>
+                      Partner koppelen
+                    </button>
+                  )}
+                  {account.householdRole !== "none" && (
+                    <button type="button" disabled={busyId === account.id} onClick={() => handleUnlink(account)} className={linkButton}>
+                      Partner ontkoppelen
+                    </button>
+                  )}
+                </div>
+              )}
               {!account.isYou && (
                 <div className="flex flex-wrap gap-x-4 gap-y-1">
                   <button type="button" disabled={busyId === account.id} onClick={() => handleReset(account)} className={linkButton}>
@@ -195,6 +264,16 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
                   <button type="button" disabled={busyId === account.id} onClick={() => openDialog({ kind: "email", account })} className={linkButton}>
                     E-mailadres wijzigen
                   </button>
+                  {account.householdRole === "none" && freeAccounts.some((a) => a.id !== account.id && !a.isYou) && (
+                    <button type="button" onClick={() => openDialog({ kind: "link", account })} className={linkButton}>
+                      Partner koppelen
+                    </button>
+                  )}
+                  {account.householdRole !== "none" && (
+                    <button type="button" disabled={busyId === account.id} onClick={() => handleUnlink(account)} className={linkButton}>
+                      Ontkoppelen
+                    </button>
+                  )}
                   <button type="button" disabled={busyId === account.id} onClick={() => handleBlock(account)} className={linkButton}>
                     {account.blocked ? "Deblokkeren" : "Blokkeren"}
                   </button>
@@ -227,6 +306,34 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
             {dialogError && <p role="alert" className="text-xs text-danger">{dialogError}</p>}
             <Button type="submit" disabled={busyId === dialog.account.id} className="w-fit">
               Opslaan
+            </Button>
+          </form>
+        )}
+      </EditDialog>
+
+      <EditDialog open={dialog?.kind === "link"} onClose={() => setDialog(null)} title="Partner koppelen">
+        {dialog?.kind === "link" && (
+          <form onSubmit={(e) => handleLink(e, dialog.account)} className="flex flex-col gap-4">
+            <p className="text-xs text-muted">
+              De gekozen partner gebruikt voortaan dezelfde gegevens als {dialog.account.email}: budget, kosten,
+              documenten, alles. Maximaal 2 personen per huishouden. De eigen gegevens van de partner zijn verborgen
+              zolang de koppeling bestaat en komen terug als je ontkoppelt.
+            </p>
+            <Select label="Wie wordt de partner?" name="member_id" defaultValue="" required>
+              <option value="" disabled>
+                Kies een account…
+              </option>
+              {freeAccounts
+                .filter((a) => a.id !== dialog.account.id && !a.isYou)
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.email}
+                  </option>
+                ))}
+            </Select>
+            {dialogError && <p role="alert" className="text-xs text-danger">{dialogError}</p>}
+            <Button type="submit" disabled={busyId === dialog.account.id} className="w-fit">
+              Koppelen
             </Button>
           </form>
         )}

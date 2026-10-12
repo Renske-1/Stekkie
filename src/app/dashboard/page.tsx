@@ -24,6 +24,7 @@ export default async function OverzichtPage() {
     gifts,
     savingsGoals,
     houseSettings,
+    householdSettings,
     budgetItems,
     budgetSections,
     unexpectedCosts,
@@ -33,7 +34,8 @@ export default async function OverzichtPage() {
       supabase.from("purchases").select("amount_now"),
       supabase.from("gifts").select("amount, status"),
       supabase.from("savings_goals").select("month, end_balance").order("month", { ascending: true }),
-      supabase.from("house_settings").select("move_in_date, overview_photo_path, welcome_dismissed, renovation_mode").maybeSingle(),
+      supabase.from("house_settings").select("welcome_dismissed, renovation_mode").maybeSingle(),
+      supabase.from("household_settings").select("move_in_date, overview_photo_path").maybeSingle(),
       supabase.from("budget_items").select("section_id, amount, frequency, is_estimate"),
       supabase.from("budget_sections").select("*").order("created_at", { ascending: true }),
       supabase.from("unexpected_costs").select("amount").gte("date", monthStart).lte("date", monthEnd),
@@ -41,7 +43,7 @@ export default async function OverzichtPage() {
 
   const onvoorzienDezeMaand = (unexpectedCosts.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
 
-  const overviewPhotoUrl = await getOverviewPhotoUrl(houseSettings.data?.overview_photo_path ?? null);
+  const overviewPhotoUrl = await getOverviewPhotoUrl(householdSettings.data?.overview_photo_path ?? null);
 
   const sections = (budgetSections.data ?? []) as BudgetSectionRow[];
   const sectionById = new Map(sections.map((s) => [s.id, s]));
@@ -98,7 +100,7 @@ export default async function OverzichtPage() {
   const verschil = beschikbaar - totaalBouwkosten;
 
   const renovationMode = houseSettings.data?.renovation_mode ?? false;
-  const moveInDate = houseSettings.data?.move_in_date ?? null;
+  const moveInDate = householdSettings.data?.move_in_date ?? null;
   const vandaag = todayISO();
   const eersteMaand = goals[0]?.month ?? vandaag;
   const dagenTotVerhuizing = moveInDate ? daysBetween(vandaag, moveInDate) : null;

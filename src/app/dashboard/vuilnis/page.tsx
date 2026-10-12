@@ -18,7 +18,7 @@ function ophaalLabel(datum: string) {
 export default async function VuilnisPage() {
   const supabase = await createClient();
   const { data: settings } = await supabase
-    .from("house_settings")
+    .from("household_settings")
     .select("vuilnis_bagid, vuilnis_adres")
     .maybeSingle();
 

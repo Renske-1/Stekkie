@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
+import { getHouseholdOwnerId } from "@/lib/household";
 import { isAdmin } from "@/lib/admin";
 import type { NavGroupDef, NavLabels, NavOrder } from "@/lib/navigation";
 import type { FeatureGroup } from "@/lib/siteContent";
@@ -103,16 +104,17 @@ export async function setOverviewPhoto(path: string) {
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Niet ingelogd.");
 
+  const ownerId = await getHouseholdOwnerId(supabase);
   const { data: existing } = await supabase
-    .from("house_settings")
+    .from("household_settings")
     .select("overview_photo_path")
-    .eq("user_id", user.id)
+    .eq("owner_id", ownerId)
     .maybeSingle();
 
   const oldPath = existing?.overview_photo_path;
 
-  const { error } = await supabase.from("house_settings").upsert({
-    user_id: user.id,
+  const { error } = await supabase.from("household_settings").upsert({
+    owner_id: ownerId,
     overview_photo_path: path,
     updated_at: new Date().toISOString(),
   });
@@ -133,14 +135,15 @@ export async function removeOverviewPhoto() {
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Niet ingelogd.");
 
+  const ownerId = await getHouseholdOwnerId(supabase);
   const { data: existing } = await supabase
-    .from("house_settings")
+    .from("household_settings")
     .select("overview_photo_path")
-    .eq("user_id", user.id)
+    .eq("owner_id", ownerId)
     .maybeSingle();
 
-  const { error } = await supabase.from("house_settings").upsert({
-    user_id: user.id,
+  const { error } = await supabase.from("household_settings").upsert({
+    owner_id: ownerId,
     overview_photo_path: null,
     updated_at: new Date().toISOString(),
   });

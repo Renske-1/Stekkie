@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getHouseholdOwnerId } from "@/lib/household";
 import { friendlyError } from "@/lib/errors";
 
 export async function addDocument(formData: FormData) {
@@ -57,7 +58,7 @@ export async function moveDocumentToFotos(id: string, storagePath: string, name:
   if (downloadError || !file) throw new Error(friendlyError(downloadError ?? { message: "Bestand niet gevonden." }));
 
   const filename = storagePath.split("/").pop() ?? "bestand";
-  const newPath = `${user.id}/${filename}`;
+  const newPath = `${await getHouseholdOwnerId(supabase)}/${filename}`;
 
   const { error: uploadError } = await supabase.storage
     .from("bouwfotos")

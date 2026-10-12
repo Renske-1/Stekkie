@@ -37,8 +37,10 @@ export async function uploadFile(bucket: string, folder: string, file: File) {
   // uploaden (bv. vanuit de iPhone-fotobibliotheek, die vaak identieke bestandsnamen als
   // "image.jpg" teruggeeft) kan anders hetzelfde pad twee keer voorkomen binnen dezelfde
   // milliseconde, wat de upload laat mislukken.
+  const { data: ownerId, error: ownerError } = await supabase.rpc("household_owner");
+  const folderOwner = !ownerError && ownerId ? (ownerId as string) : user.id;
   const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const path = `${user.id}/${folder ? `${folder}/` : ""}${unique}-${sanitizeFileName(file.name)}`;
+  const path = `${folderOwner}/${folder ? `${folder}/` : ""}${unique}-${sanitizeFileName(file.name)}`;
   const { error } = await supabase.storage.from(bucket).upload(path, file);
   if (error) throw new Error(friendlyError(error));
 

@@ -13,7 +13,7 @@ export default async function KostenPage() {
   const supabase = await createClient();
   const [{ data }, { data: settings }] = await Promise.all([
     supabase.from("build_costs").select("*").order("date", { ascending: false }),
-    supabase.from("house_settings").select("bouwdepot_totaal").maybeSingle(),
+    supabase.from("household_settings").select("bouwdepot_totaal").maybeSingle(),
   ]);
 
   const rows = data ?? [];

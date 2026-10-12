@@ -8,7 +8,7 @@ export const metadata = { title: "Beheer: foto" };
 
 export default async function BeheerFotoPage() {
   const supabase = await createClient();
-  const { data: settings } = await supabase.from("house_settings").select("overview_photo_path").maybeSingle();
+  const { data: settings } = await supabase.from("household_settings").select("overview_photo_path").maybeSingle();
   const photoUrl = await getOverviewPhotoUrl(settings?.overview_photo_path ?? null);
 
   return (

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
+import { getHouseholdOwnerId } from "@/lib/household";
 import { zoekVuilnisAdressen } from "@/lib/vuilnis";
 
 export async function setVuilnisAdres(formData: FormData) {
@@ -44,8 +45,8 @@ export async function setVuilnisAdres(formData: FormData) {
     throw new Error(`Geen exacte match. Bedoelde je een van: ${opties}?`);
   }
 
-  const { error } = await supabase.from("house_settings").upsert({
-    user_id: user.id,
+  const { error } = await supabase.from("household_settings").upsert({
+    owner_id: await getHouseholdOwnerId(supabase),
     vuilnis_bagid: found.bagid,
     vuilnis_adres: found.description,
     updated_at: new Date().toISOString(),
@@ -63,8 +64,8 @@ export async function clearVuilnisAdres() {
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Niet ingelogd.");
 
-  const { error } = await supabase.from("house_settings").upsert({
-    user_id: user.id,
+  const { error } = await supabase.from("household_settings").upsert({
+    owner_id: await getHouseholdOwnerId(supabase),
     vuilnis_bagid: null,
     vuilnis_adres: null,
     updated_at: new Date().toISOString(),

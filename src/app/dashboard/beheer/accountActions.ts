@@ -35,7 +35,8 @@ export async function createAccount(formData: FormData): Promise<NewCredentials>
   if (allowError) throw new Error(friendlyError(allowError));
 
   const password = generatePassword();
-  const { error } = await createServiceClient().auth.admin.createUser({ email, password, email_confirm: true });
+  const admin = createServiceClient();
+  const { data: created, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
 
   await supabase.from("invited_emails").delete().eq("email", email);
 
@@ -44,6 +45,18 @@ export async function createAccount(formData: FormData): Promise<NewCredentials>
       throw new Error("Er bestaat al een account met dit e-mailadres.");
     }
     throw new Error("Account aanmaken mislukt. Probeer het nog eens.");
+  }
+
+  const partnerOf = String(formData.get("partner_of") ?? "");
+  if (partnerOf && created.user) {
+    const { error: linkError } = await admin
+      .from("household_members")
+      .insert({ member_id: created.user.id, owner_id: partnerOf });
+    if (linkError) {
+      // Liever geen half resultaat: het net aangemaakte account weer weghalen.
+      await admin.auth.admin.deleteUser(created.user.id);
+      throw new Error(linkErrorMessage(linkError));
+    }
   }
 
   revalidatePath("/dashboard/beheer/accounts");
@@ -63,6 +76,13 @@ export async function resetAccountPassword(userId: string): Promise<NewCredentia
   if (error) throw new Error("Nieuw wachtwoord instellen mislukt.");
 
   return { email: found.user.email, password };
+}
+
+function linkErrorMessage(error: { code?: string; message: string }) {
+  // P0001 = onze eigen melding uit de database ("Dit account heeft zelf al een partner.").
+  if (error.code === "P0001") return error.message;
+  if (error.code === "23505") return "Dit huishouden heeft al een partner (maximaal 2 personen).";
+  return "Koppelen mislukt. Probeer het nog eens.";
 }
 
 /** Zorgt dat een beheeractie nooit het eigen (beheerders)account raakt. */
@@ -141,6 +161,11 @@ export async function deleteAccount(userId: string, confirmEmail: string) {
   const admin = createServiceClient();
   const { data: found, error: findError } = await admin.auth.admin.getUserById(userId);
   if (findError || !found.user) throw new Error("Account niet gevonden.");
+
+  // Verwijder je de eigenaar, dan verdwijnen de gedeelde gegevens ook voor de partner.
+  const { data: partner } = await admin.from("household_members").select("member_id").eq("owner_id", userId).maybeSingle();
+  if (partner) throw new Error("Dit account heeft een partner. Ontkoppel die eerst.");
+
   if ((found.user.email ?? "").toLowerCase() !== confirmEmail.trim().toLowerCase()) {
     throw new Error("Het ingetypte e-mailadres klopt niet.");
   }
@@ -154,6 +179,32 @@ export async function deleteAccount(userId: string, confirmEmail: string) {
 
   const { error } = await admin.auth.admin.deleteUser(userId);
   if (error) throw new Error("Account verwijderen mislukt. Probeer het nog eens.");
+
+  revalidatePath("/dashboard/beheer/accounts");
+}
+
+/**
+ * Koppelt een account als partner aan een huishouden (de eigenaar). Vanaf dan ziet en bewerkt het
+ * dezelfde gegevens als de eigenaar; de eigen gegevens van het partneraccount zijn verborgen zolang
+ * de koppeling bestaat en komen terug als je ontkoppelt.
+ */
+export async function linkPartner(memberId: string, ownerId: string) {
+  if (!(await isAdmin())) throw new Error("Geen toegang.");
+  if (memberId === ownerId) throw new Error("Kies twee verschillende accounts.");
+  await assertOtherAccount(memberId);
+
+  const { error } = await createServiceClient().from("household_members").insert({ member_id: memberId, owner_id: ownerId });
+  if (error) throw new Error(linkErrorMessage(error));
+
+  revalidatePath("/dashboard/beheer/accounts");
+}
+
+/** Haalt de koppeling weg. De gedeelde gegevens blijven bij de eigenaar. */
+export async function unlinkPartner(memberId: string) {
+  if (!(await isAdmin())) throw new Error("Geen toegang.");
+
+  const { error } = await createServiceClient().from("household_members").delete().eq("member_id", memberId);
+  if (error) throw new Error("Ontkoppelen mislukt.");
 
   revalidatePath("/dashboard/beheer/accounts");
 }

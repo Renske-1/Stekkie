@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
+import { getHouseholdOwnerId } from "@/lib/household";
 
 export async function addBuildCost(formData: FormData) {
   const supabase = await createClient();
@@ -69,8 +70,12 @@ export async function updateBouwdepot(formData: FormData) {
   const value = raw === "" ? null : Number(raw);
 
   const { error } = await supabase
-    .from("house_settings")
-    .upsert({ user_id: user.id, bouwdepot_totaal: value, updated_at: new Date().toISOString() });
+    .from("household_settings")
+    .upsert({
+      owner_id: await getHouseholdOwnerId(supabase),
+      bouwdepot_totaal: value,
+      updated_at: new Date().toISOString(),
+    });
 
   if (error) throw new Error(friendlyError(error));
 
