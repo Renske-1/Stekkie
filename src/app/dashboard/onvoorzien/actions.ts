@@ -1,0 +1,60 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { friendlyError } from "@/lib/errors";
+
+function fieldsFrom(formData: FormData) {
+  return {
+    date: String(formData.get("date")),
+    category: String(formData.get("category")),
+    description: String(formData.get("description") ?? "") || null,
+    amount: Number(formData.get("amount")),
+  };
+}
+
+export async function addUnexpectedCost(formData: FormData) {
+  const supabase = await createClient();
+
+  const { error } = await supabase.from("unexpected_costs").insert({
+    ...fieldsFrom(formData),
+    receipt_path: String(formData.get("receipt_path") ?? "") || null,
+  });
+  if (error) throw new Error(friendlyError(error));
+
+  revalidatePath("/dashboard/onvoorzien");
+  revalidatePath("/dashboard");
+}
+
+export async function updateUnexpectedCost(id: string, formData: FormData) {
+  const supabase = await createClient();
+
+  const update: Record<string, unknown> = fieldsFrom(formData);
+  const receiptPath = String(formData.get("receipt_path") ?? "");
+  if (receiptPath) update.receipt_path = receiptPath;
+
+  const { error } = await supabase.from("unexpected_costs").update(update).eq("id", id);
+  if (error) throw new Error(friendlyError(error));
+
+  revalidatePath("/dashboard/onvoorzien");
+  revalidatePath("/dashboard");
+}
+
+export async function deleteUnexpectedCost(id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("unexpected_costs").delete().eq("id", id);
+  if (error) throw new Error(friendlyError(error));
+
+  revalidatePath("/dashboard/onvoorzien");
+  revalidatePath("/dashboard");
+}
+
+export async function getReceiptUrls(paths: string[]) {
+  const supabase = await createClient();
+  const { data } = await supabase.storage.from("documenten").createSignedUrls(paths, 60 * 5);
+  const urls: Record<string, string> = {};
+  for (const item of data ?? []) {
+    if (item.path && item.signedUrl) urls[item.path] = item.signedUrl;
+  }
+  return urls;
+}

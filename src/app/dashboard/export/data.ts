@@ -33,6 +33,18 @@ const SECTION_DEFS: Record<string, SectionDef> = {
       { key: "status", label: "Status", type: "text" },
     ],
   },
+  onvoorzien: {
+    label: "Onvoorziene kosten",
+    table: "unexpected_costs",
+    select: "date, category, description, amount",
+    orderBy: "date",
+    columns: [
+      { key: "date", label: "Datum", type: "date" },
+      { key: "category", label: "Categorie", type: "text" },
+      { key: "description", label: "Omschrijving", type: "text" },
+      { key: "amount", label: "Bedrag", type: "currency" },
+    ],
+  },
   aankopen: {
     label: "Aankopen",
     table: "purchases",

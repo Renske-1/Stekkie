@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { daysBetween, formatCurrency, formatDate, monthYearShort } from "@/lib/format";
+import { currentMonth, daysBetween, formatCurrency, formatDate, monthRange, monthYearShort } from "@/lib/format";
 import { monthlyAmount, SECTION_PALETTE, type BudgetSectionRow } from "@/lib/budget";
 import { knownSavingsBalanceSeries } from "@/lib/savings";
 import Card from "@/components/ui/Card";
@@ -15,7 +15,18 @@ import { NAV_ICON_PATHS } from "@/lib/navigation";
 export default async function OverzichtPage() {
   const supabase = await createClient();
 
-  const [buildCosts, purchases, gifts, savingsGoals, houseSettings, budgetItems, budgetSections, extraIncome] =
+  const { start: monthStart, end: monthEnd } = monthRange(currentMonth());
+  const [
+    buildCosts,
+    purchases,
+    gifts,
+    savingsGoals,
+    houseSettings,
+    budgetItems,
+    budgetSections,
+    extraIncome,
+    unexpectedCosts,
+  ] =
     await Promise.all([
       supabase.from("build_costs").select("amount"),
       supabase.from("purchases").select("amount_now"),
@@ -25,9 +36,11 @@ export default async function OverzichtPage() {
       supabase.from("budget_items").select("section_id, amount, frequency, is_estimate"),
       supabase.from("budget_sections").select("*").order("created_at", { ascending: true }),
       supabase.from("extra_income").select("amount").order("week_start", { ascending: false }).limit(4),
+      supabase.from("unexpected_costs").select("amount").gte("date", monthStart).lte("date", monthEnd),
     ]);
 
   const extraInkomstenLaatste4 = (extraIncome.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
+  const onvoorzienDezeMaand = (unexpectedCosts.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
 
   const overviewPhotoUrl = await getOverviewPhotoUrl(houseSettings.data?.overview_photo_path ?? null);
 
@@ -147,6 +160,26 @@ export default async function OverzichtPage() {
           </p>
         </Card>
       </div>
+
+      {onvoorzienDezeMaand > 0 && (
+        <Card>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-medium text-foreground">Onvoorzien deze maand</h2>
+              <p className="text-xs text-muted">
+                Buiten je vaste budget —{" "}
+                <Link href="/dashboard/onvoorzien" className="underline hover:text-[var(--huis-accent)]">
+                  bekijk de uitgaven
+                </Link>
+                .
+              </p>
+            </div>
+            <span className="shrink-0 text-lg font-semibold text-[var(--huis-accent)]">
+              {formatCurrency(onvoorzienDezeMaand)}
+            </span>
+          </div>
+        </Card>
+      )}
 
       <Card>
         <div className="flex items-center justify-between gap-3">

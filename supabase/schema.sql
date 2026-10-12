@@ -687,3 +687,22 @@ create policy "alleen beheerder kan de hero-afbeelding wijzigen" on storage.obje
 alter table house_settings add column if not exists renovation_mode boolean not null default false;
 
 update house_settings set renovation_mode = true;
+
+-- 44. Onvoorziene kosten: eenmalige uitgaven buiten het vaste budget (bv. een reparatie bij de
+-- garage), met optioneel een gescand bonnetje/foto als bewijs. Bestanden staan in de bestaande
+-- privé-bucket 'documenten' (map bonnetjes/), dus geen nieuwe bucket nodig.
+create table if not exists unexpected_costs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  date date not null,
+  category text not null,
+  description text,
+  amount numeric(10, 2) not null check (amount >= 0),
+  receipt_path text,
+  created_at timestamptz not null default now()
+);
+
+alter table unexpected_costs enable row level security;
+
+create policy "eigen onvoorziene kosten" on unexpected_costs
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
