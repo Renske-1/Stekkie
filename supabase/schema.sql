@@ -789,3 +789,25 @@ begin
   return new;
 end;
 $$;
+
+-- 48. Foutlog: fouten uit de app (server en browser) komen hier terecht, zodat de beheerder ze kan
+-- zien zonder dat een gebruiker ze hoeft te melden. Schrijven gaat via de service-role-sleutel
+-- (negeert RLS); alleen de beheerder mag lezen en wissen.
+create table if not exists error_log (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  source text not null check (source in ('server', 'client')),
+  path text,
+  message text not null,
+  digest text
+);
+
+create index if not exists error_log_created_at_idx on error_log (created_at desc);
+
+alter table error_log enable row level security;
+
+create policy "alleen beheerder leest de foutlog" on error_log
+  for select using (exists (select 1 from house_settings where house_settings.user_id = auth.uid() and house_settings.is_admin = true));
+
+create policy "alleen beheerder wist de foutlog" on error_log
+  for delete using (exists (select 1 from house_settings where house_settings.user_id = auth.uid() and house_settings.is_admin = true));

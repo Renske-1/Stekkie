@@ -1,0 +1,128 @@
+import { createServiceClient } from "./supabase/service";
+
+export const BACKUP_BUCKET = "backups";
+export const KEEP_BACKUPS = 12;
+
+type TableDef = { name: string; orderBy: string };
+
+// Alle tabellen met gebruikersgegevens. Push-abonnementen en uitnodigingen laten we weg: die zijn
+// apparaat- of tijdelijk en zijn na een herstel zo opnieuw aan te maken.
+const BACKUP_TABLES: TableDef[] = [
+  { name: "budget_sections", orderBy: "id" },
+  { name: "budget_items", orderBy: "id" },
+  { name: "build_costs", orderBy: "id" },
+  { name: "unexpected_costs", orderBy: "id" },
+  { name: "extra_income", orderBy: "id" },
+  { name: "gifts", orderBy: "id" },
+  { name: "savings_goals", orderBy: "id" },
+  { name: "savings_buckets", orderBy: "id" },
+  { name: "savings_bucket_entries", orderBy: "id" },
+  { name: "household_split", orderBy: "user_id" },
+  { name: "shared_expenses", orderBy: "id" },
+  { name: "purchases", orderBy: "id" },
+  { name: "planning_tasks", orderBy: "id" },
+  { name: "maintenance_tasks", orderBy: "id" },
+  { name: "shopping_items", orderBy: "id" },
+  { name: "contractors", orderBy: "id" },
+  { name: "documents", orderBy: "id" },
+  { name: "photos", orderBy: "id" },
+  { name: "inspirations", orderBy: "id" },
+  { name: "house_settings", orderBy: "user_id" },
+  { name: "site_content", orderBy: "id" },
+];
+
+type Admin = ReturnType<typeof createServiceClient>;
+
+async function ensureBucket(admin: Admin) {
+  const { data } = await admin.storage.getBucket(BACKUP_BUCKET);
+  if (!data) {
+    const { error } = await admin.storage.createBucket(BACKUP_BUCKET, { public: false });
+    if (error) throw new Error(`Back-upmap aanmaken mislukt: ${error.message}`);
+  }
+}
+
+async function fetchAllRows(admin: Admin, table: TableDef) {
+  const pageSize = 1000;
+  const rows: unknown[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await admin
+      .from(table.name)
+      .select("*")
+      .order(table.orderBy)
+      .range(from, from + pageSize - 1);
+    if (error) throw new Error(error.message);
+    rows.push(...(data ?? []));
+    if (!data || data.length < pageSize) break;
+  }
+  return rows;
+}
+
+export type BackupFile = { name: string; createdAt: string; bytes: number };
+
+export async function listBackups(): Promise<BackupFile[]> {
+  const admin = createServiceClient();
+  await ensureBucket(admin);
+  const { data } = await admin.storage
+    .from(BACKUP_BUCKET)
+    .list("", { limit: 100, sortBy: { column: "created_at", order: "desc" } });
+  return (data ?? [])
+    .filter((f) => f.name.startsWith("backup-"))
+    .map((f) => ({
+      name: f.name,
+      createdAt: f.created_at ?? "",
+      bytes: Number((f.metadata as { size?: number } | null)?.size ?? 0),
+    }));
+}
+
+async function pruneBackups(admin: Admin) {
+  const old = (await listBackups()).slice(KEEP_BACKUPS).map((f) => f.name);
+  if (old.length > 0) await admin.storage.from(BACKUP_BUCKET).remove(old);
+}
+
+/** Maakt een volledige back-up van alle gegevens (niet van de foto's/documenten zelf) en bewaart de laatste 12. */
+export async function createBackup() {
+  const admin = createServiceClient();
+  await ensureBucket(admin);
+
+  const tables: Record<string, unknown[]> = {};
+  const errors: string[] = [];
+  for (const table of BACKUP_TABLES) {
+    try {
+      tables[table.name] = await fetchAllRows(admin, table);
+    } catch (err) {
+      errors.push(`${table.name}: ${err instanceof Error ? err.message : "onbekende fout"}`);
+    }
+  }
+  if (Object.keys(tables).length === 0) throw new Error("Back-up mislukt: geen enkele tabel kon worden gelezen.");
+
+  const { data: userData } = await admin.auth.admin.listUsers({ perPage: 1000 });
+  const users = (userData?.users ?? []).map((u) => ({
+    id: u.id,
+    email: u.email,
+    created_at: u.created_at,
+    last_sign_in_at: u.last_sign_in_at,
+  }));
+
+  const createdAt = new Date().toISOString();
+  const body = JSON.stringify({ createdAt, users, tables, errors }, null, 2);
+  const name = `backup-${createdAt.slice(0, 19).replace(/[:T]/g, "-")}.json`;
+
+  const { error } = await admin.storage
+    .from(BACKUP_BUCKET)
+    .upload(name, new Blob([body], { type: "application/json" }), { contentType: "application/json" });
+  if (error) throw new Error(`Back-up opslaan mislukt: ${error.message}`);
+
+  await pruneBackups(admin);
+
+  const rows = Object.values(tables).reduce((sum, list) => sum + list.length, 0);
+  return { name, bytes: body.length, rows, errors };
+}
+
+export async function getBackupDownloadUrl(name: string) {
+  if (!/^backup-[\d-]+\.json$/.test(name)) throw new Error("Ongeldige back-up.");
+  const { data, error } = await createServiceClient()
+    .storage.from(BACKUP_BUCKET)
+    .createSignedUrl(name, 120, { download: true });
+  if (error || !data) throw new Error("Download niet beschikbaar.");
+  return data.signedUrl;
+}

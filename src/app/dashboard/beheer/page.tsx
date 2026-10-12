@@ -74,6 +74,20 @@ export default async function BeheerPage() {
           title: "Accounts",
           description: "Iemand toegang geven tot Stekkie. Alleen jij kunt accounts aanmaken.",
         },
+        {
+          href: "/dashboard/beheer/back-ups",
+          icon: BEHEER_ICON_PATHS.backups,
+          color: "blue" as const,
+          title: "Back-ups",
+          description: "Een veiligheidskopie van alle gegevens, wekelijks automatisch.",
+        },
+        {
+          href: "/dashboard/beheer/foutmeldingen",
+          icon: BEHEER_ICON_PATHS.foutmeldingen,
+          color: "accent" as const,
+          title: "Foutmeldingen",
+          description: "Wat er in de app misging, zonder dat iemand het hoeft te melden.",
+        },
       ]
     : ITEMS;
 

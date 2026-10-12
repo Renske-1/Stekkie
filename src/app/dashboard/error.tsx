@@ -1,8 +1,14 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
+import { reportClientError } from "@/app/actions/errors";
 
-export default function DashboardError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function DashboardError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => {
+    if (!error.digest) void reportClientError(error.message, window.location.pathname);
+  }, [error]);
+
   return (
     <div className="flex flex-col items-start gap-3 rounded-xl bg-surface p-6 shadow-sm">
       <h1 className="text-lg font-semibold text-[var(--huis-donker)]">Deze pagina kon niet geladen worden</h1>
