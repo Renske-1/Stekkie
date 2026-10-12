@@ -8,6 +8,7 @@ export type AccountSummary = {
   createdAt: string;
   lastSignInAt: string | null;
   isYou: boolean;
+  blocked: boolean;
 };
 
 /** Alle accounts, voor de beheerder. Gebruikt de service-role-sleutel, dus altijd eerst de beheerder-check. */
@@ -29,6 +30,7 @@ export async function listAccounts(): Promise<AccountSummary[]> {
       createdAt: u.created_at,
       lastSignInAt: u.last_sign_in_at ?? null,
       isYou: u.id === user?.id,
+      blocked: Boolean(u.banned_until && new Date(u.banned_until).getTime() > Date.now()),
     }))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }

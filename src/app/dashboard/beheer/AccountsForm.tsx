@@ -4,9 +4,17 @@ import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
+import EditDialog from "@/components/ui/EditDialog";
 import { formatDate } from "@/lib/format";
 import type { AccountSummary } from "@/lib/accounts";
-import { createAccount, resetAccountPassword, type NewCredentials } from "./accountActions";
+import {
+  createAccount,
+  deleteAccount,
+  resetAccountPassword,
+  setAccountBlocked,
+  updateAccountEmail,
+  type NewCredentials,
+} from "./accountActions";
 
 const LOGIN_URL = "https://onsstekkie.vercel.app/login";
 
@@ -14,11 +22,20 @@ function credentialsMessage({ email, password }: NewCredentials) {
   return `Hoi! Je kunt inloggen op Stekkie via ${LOGIN_URL}\nE-mailadres: ${email}\nTijdelijk wachtwoord: ${password}\nKies na het inloggen een eigen wachtwoord via Beheer > Wachtwoord.`;
 }
 
+type Dialog = { kind: "email" | "delete"; account: AccountSummary } | null;
+
 export default function AccountsForm({ accounts }: { accounts: AccountSummary[] }) {
   const { showToast } = useToast();
   const [saving, setSaving] = useState(false);
-  const [resettingId, setResettingId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [credentials, setCredentials] = useState<NewCredentials | null>(null);
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [dialogError, setDialogError] = useState<string | null>(null);
+
+  function openDialog(next: Dialog) {
+    setDialogError(null);
+    setDialog(next);
+  }
 
   async function handleCreate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -36,13 +53,60 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
 
   async function handleReset(account: AccountSummary) {
     if (!window.confirm(`Nieuw tijdelijk wachtwoord voor ${account.email}? Het oude werkt dan niet meer.`)) return;
-    setResettingId(account.id);
+    setBusyId(account.id);
     try {
       setCredentials(await resetAccountPassword(account.id));
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Wijzigen mislukt.", "error");
     } finally {
-      setResettingId(null);
+      setBusyId(null);
+    }
+  }
+
+  async function handleBlock(account: AccountSummary) {
+    const next = !account.blocked;
+    if (next && !window.confirm(`${account.email} blokkeren? Diegene kan dan niet meer inloggen. Niets wordt verwijderd.`)) {
+      return;
+    }
+    setBusyId(account.id);
+    try {
+      await setAccountBlocked(account.id, next);
+      showToast(next ? "Account geblokkeerd." : "Account weer actief.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Wijzigen mislukt.", "error");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleEmail(e: React.FormEvent<HTMLFormElement>, account: AccountSummary) {
+    e.preventDefault();
+    setDialogError(null);
+    setBusyId(account.id);
+    try {
+      await updateAccountEmail(account.id, new FormData(e.currentTarget));
+      setDialog(null);
+      showToast("E-mailadres gewijzigd.");
+    } catch (err) {
+      setDialogError(err instanceof Error ? err.message : "Wijzigen mislukt.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDelete(e: React.FormEvent<HTMLFormElement>, account: AccountSummary) {
+    e.preventDefault();
+    setDialogError(null);
+    setBusyId(account.id);
+    try {
+      const typed = String(new FormData(e.currentTarget).get("confirm_email") ?? "");
+      await deleteAccount(account.id, typed);
+      setDialog(null);
+      showToast("Account verwijderd.");
+    } catch (err) {
+      setDialogError(err instanceof Error ? err.message : "Verwijderen mislukt.");
+    } finally {
+      setBusyId(null);
     }
   }
 
@@ -54,6 +118,8 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
       showToast("Kopiëren lukt niet op dit apparaat.", "error");
     }
   }
+
+  const linkButton = "text-xs text-[var(--huis-accent)] hover:underline disabled:opacity-60";
 
   return (
     <div className="flex flex-col gap-6">
@@ -107,11 +173,14 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
         <h2 className="text-sm font-medium text-foreground">Accounts ({accounts.length})</h2>
         <ul className="mt-3 divide-y divide-border">
           {accounts.map((account) => (
-            <li key={account.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 text-sm">
+            <li key={account.id} className="flex flex-col gap-2 py-3 text-sm">
               <div className="min-w-0">
                 <p className="truncate text-foreground">
                   {account.email}
                   {account.isYou && <span className="ml-2 text-xs text-muted">(jij)</span>}
+                  {account.blocked && (
+                    <span className="ml-2 rounded-full bg-danger/10 px-2 py-0.5 text-xs text-danger">Geblokkeerd</span>
+                  )}
                 </p>
                 <p className="text-xs text-muted">
                   Aangemaakt {formatDate(account.createdAt)} ·{" "}
@@ -119,19 +188,72 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
                 </p>
               </div>
               {!account.isYou && (
-                <button
-                  type="button"
-                  disabled={resettingId === account.id}
-                  onClick={() => handleReset(account)}
-                  className="shrink-0 text-xs text-[var(--huis-accent)] hover:underline disabled:opacity-60"
-                >
-                  Nieuw wachtwoord
-                </button>
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  <button type="button" disabled={busyId === account.id} onClick={() => handleReset(account)} className={linkButton}>
+                    Nieuw wachtwoord
+                  </button>
+                  <button type="button" disabled={busyId === account.id} onClick={() => openDialog({ kind: "email", account })} className={linkButton}>
+                    E-mailadres wijzigen
+                  </button>
+                  <button type="button" disabled={busyId === account.id} onClick={() => handleBlock(account)} className={linkButton}>
+                    {account.blocked ? "Deblokkeren" : "Blokkeren"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === account.id}
+                    onClick={() => openDialog({ kind: "delete", account })}
+                    className="text-xs text-muted hover:text-danger disabled:opacity-60"
+                  >
+                    Verwijderen
+                  </button>
+                </div>
               )}
             </li>
           ))}
         </ul>
       </div>
+
+      <EditDialog
+        open={dialog?.kind === "email"}
+        onClose={() => setDialog(null)}
+        title="E-mailadres wijzigen"
+      >
+        {dialog?.kind === "email" && (
+          <form onSubmit={(e) => handleEmail(e, dialog.account)} className="flex flex-col gap-4">
+            <p className="text-xs text-muted">
+              Nu: {dialog.account.email}. Het nieuwe adres is direct actief; er wordt geen bevestigingsmail verstuurd.
+            </p>
+            <Input label="Nieuw e-mailadres" type="email" name="email" required defaultValue={dialog.account.email} />
+            {dialogError && <p role="alert" className="text-xs text-danger">{dialogError}</p>}
+            <Button type="submit" disabled={busyId === dialog.account.id} className="w-fit">
+              Opslaan
+            </Button>
+          </form>
+        )}
+      </EditDialog>
+
+      <EditDialog open={dialog?.kind === "delete"} onClose={() => setDialog(null)} title="Account verwijderen">
+        {dialog?.kind === "delete" && (
+          <form onSubmit={(e) => handleDelete(e, dialog.account)} className="flex flex-col gap-4">
+            <p className="text-sm text-foreground">
+              Hiermee verwijder je <span className="font-medium">{dialog.account.email}</span> definitief, met alle
+              gegevens, foto&apos;s en documenten. Dit kan niet ongedaan worden gemaakt.
+            </p>
+            <Input
+              label="Typ het e-mailadres ter bevestiging"
+              type="email"
+              name="confirm_email"
+              required
+              autoComplete="off"
+              placeholder={dialog.account.email}
+            />
+            {dialogError && <p role="alert" className="text-xs text-danger">{dialogError}</p>}
+            <Button type="submit" variant="danger" disabled={busyId === dialog.account.id} className="w-fit">
+              {busyId === dialog.account.id ? "Bezig…" : "Definitief verwijderen"}
+            </Button>
+          </form>
+        )}
+      </EditDialog>
     </div>
   );
 }
