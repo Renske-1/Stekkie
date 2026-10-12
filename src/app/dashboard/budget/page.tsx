@@ -21,13 +21,20 @@ type BudgetItem = {
 
 export default async function BudgetPage() {
   const supabase = await createClient();
-  const [{ data }, { data: sectionData }, { data: splitData }, { data: expenseData }] =
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const [{ data }, { data: sectionData }, { data: splitData }, { data: expenseData }, { data: link }] =
     await Promise.all([
       supabase.from("budget_items").select("*").order("created_at", { ascending: true }),
       supabase.from("budget_sections").select("*").order("created_at", { ascending: true }),
       supabase.from("household_split").select("*").maybeSingle(),
       supabase.from("shared_expenses").select("*").order("date", { ascending: false }),
+      supabase.from("household_members").select("member_id, owner_id").maybeSingle(),
     ]);
+
+  // De eigenaar van het huishouden is persoon 1, de gekoppelde partner persoon 2.
+  const myPerson: "person1" | "person2" | null = link ? (link.owner_id === user?.id ? "person1" : "person2") : null;
 
   const sharedExpenses = expenseData ?? [];
 
@@ -95,8 +102,8 @@ export default async function BudgetPage() {
         defaultCollapsed
       >
         <div className="flex flex-col gap-4">
-          <CostSplitCard totaalUitgaven={totaalUitgaven} split={split} />
-          <SharedLedger split={split} expenses={sharedExpenses} />
+          <CostSplitCard totaalUitgaven={totaalUitgaven} split={split} myPerson={myPerson} />
+          <SharedLedger split={split} expenses={sharedExpenses} myPerson={myPerson} />
         </div>
       </CollapsibleSection>
 

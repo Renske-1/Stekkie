@@ -103,6 +103,24 @@ export async function addSharedExpense(formData: FormData) {
   revalidatePath("/dashboard/budget");
 }
 
+/** Legt een terugbetaling tussen de twee personen vast, zodat het saldo weer op nul komt. */
+export async function settleSharedExpenses(payer: "person1" | "person2", amount: number) {
+  if (payer !== "person1" && payer !== "person2") throw new Error("Ongeldige persoon.");
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error("Er is niets om af te rekenen.");
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("shared_expenses").insert({
+    date: todayISO(),
+    description: "Terugbetaling",
+    amount: Math.round(amount * 100) / 100,
+    paid_by: payer,
+    kind: "verrekening",
+  });
+  if (error) throw new Error(friendlyError(error));
+
+  revalidatePath("/dashboard/budget");
+}
+
 export async function deleteSharedExpense(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("shared_expenses").delete().eq("id", id);

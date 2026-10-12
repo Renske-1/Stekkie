@@ -927,3 +927,9 @@ drop policy if exists "eigen overzichtfoto" on storage.objects;
 create policy "eigen overzichtfoto" on storage.objects
   for all using (bucket_id = 'overzicht' and (storage.foldername(name))[1] = (select household_owner())::text)
   with check (bucket_id = 'overzicht' and (storage.foldername(name))[1] = (select household_owner())::text);
+
+-- 50. Gedeelde uitgaven: naast gewone uitgaven nu ook "verrekeningen" (terugbetalingen tussen de twee
+-- personen), zodat je kunt afrekenen en het saldo weer op nul komt.
+alter table shared_expenses add column if not exists kind text not null default 'uitgave';
+alter table shared_expenses drop constraint if exists shared_expenses_kind_check;
+alter table shared_expenses add constraint shared_expenses_kind_check check (kind in ('uitgave', 'verrekening'));

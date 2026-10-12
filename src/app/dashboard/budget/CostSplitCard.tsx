@@ -18,9 +18,11 @@ type Split = {
 export default function CostSplitCard({
   totaalUitgaven,
   split,
+  myPerson,
 }: {
   totaalUitgaven: number;
   split: Split;
+  myPerson: "person1" | "person2" | null;
 }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,6 +56,7 @@ export default function CostSplitCard({
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Input
           label="Naam persoon 1"
+          hint={myPerson === "person1" ? "Dit ben jij." : myPerson === "person2" ? "Je partner." : undefined}
           name="person1_name"
           defaultValue={preview.person1_name}
           onChange={(e) => setPreview((p) => ({ ...p, person1_name: e.target.value }))}
@@ -69,6 +72,7 @@ export default function CostSplitCard({
         />
         <Input
           label="Naam persoon 2"
+          hint={myPerson === "person2" ? "Dit ben jij." : myPerson === "person1" ? "Je partner." : undefined}
           name="person2_name"
           defaultValue={preview.person2_name}
           onChange={(e) => setPreview((p) => ({ ...p, person2_name: e.target.value }))}
