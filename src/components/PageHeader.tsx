@@ -12,16 +12,16 @@ export default function PageHeader({
   subtitle?: string;
 }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="fade-up flex items-center gap-4">
       <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${NAV_COLOR_CLASSES[color].badge}`}
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-black/5 ${NAV_COLOR_CLASSES[color].badge}`}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d={icon} />
         </svg>
       </span>
       <div>
-        <h1 className="text-2xl font-semibold">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
         {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
       </div>
     </div>

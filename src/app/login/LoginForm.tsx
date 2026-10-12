@@ -1,11 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useActionState } from "react";
 import { login } from "@/app/actions/auth";
-import ThemeToggle from "@/components/ThemeToggle";
+import AuthShell from "@/components/AuthShell";
 import PasswordInput from "@/components/ui/PasswordInput";
 
 function ConfirmFailedNotice() {
@@ -25,13 +24,10 @@ export default function LoginForm() {
   const [state, formAction, pending] = useActionState(login, undefined);
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center bg-[var(--color-sidebar-bg)] px-4">
-      <ThemeToggle className="absolute top-4 right-4 text-gray-200 hover:bg-white/10" />
-
-      <div className="w-full max-w-sm rounded-2xl bg-surface p-8 shadow-xl">
-        <Image src="/logo.png" alt="Stekkie" width={140} height={45} className="h-10 w-auto rounded-lg" />
-        <h1 className="sr-only">Inloggen</h1>
-        <p className="mt-1 mb-6 text-sm text-muted">Log in om verder te gaan.</p>
+    <AuthShell>
+      <div>
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground">Welkom terug</h1>
+        <p className="mt-1.5 mb-8 text-sm text-muted">Log in om verder te gaan.</p>
 
         <Suspense fallback={null}>
           <ConfirmFailedNotice />
@@ -84,14 +80,14 @@ export default function LoginForm() {
           <button
             type="submit"
             disabled={pending}
-            className="mt-2 rounded-lg bg-[var(--huis-accent)] px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-60"
+            className="mt-2 rounded-xl bg-gradient-to-b from-accent to-accent-dark px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:shadow-md hover:brightness-105 disabled:opacity-60"
           >
             {pending ? "Bezig..." : "Inloggen"}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-muted">Stekkie is alleen toegankelijk op uitnodiging.</p>
+        <p className="mt-8 text-center text-xs text-muted">Stekkie is alleen toegankelijk op uitnodiging.</p>
       </div>
-    </div>
+    </AuthShell>
   );
 }

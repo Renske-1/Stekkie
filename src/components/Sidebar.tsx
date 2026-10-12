@@ -123,7 +123,7 @@ export default function Sidebar({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 -translate-x-full flex-col justify-between overflow-y-auto bg-[var(--color-sidebar-bg)] text-white transition-transform duration-200 md:static md:z-auto md:w-56 md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 -translate-x-full flex-col justify-between overflow-y-auto bg-gradient-to-b from-[var(--color-sidebar-bg)] to-[#161a13] text-white transition-transform duration-200 md:static md:z-auto md:w-60 md:translate-x-0 ${
           open ? "translate-x-0" : ""
         }`}
       >
@@ -178,7 +178,7 @@ export default function Sidebar({
               onClick={() => setOpen(false)}
               className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm font-medium transition ${
                 pathname === TOP_LINK.href
-                  ? "bg-white/10 text-white"
+                  ? "bg-white/12 text-white shadow-[inset_3px_0_0_var(--color-accent)]"
                   : "text-gray-200 hover:bg-white/10"
               }`}
             >
@@ -218,7 +218,7 @@ export default function Sidebar({
                             href={link.href}
                             onClick={() => setOpen(false)}
                             className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition ${
-                              active ? "bg-white/10 text-white" : "text-gray-200 hover:bg-white/10"
+                              active ? "bg-white/12 text-white shadow-[inset_3px_0_0_var(--color-accent)]" : "text-gray-200 hover:bg-white/10"
                             }`}
                           >
                             <NavIcon path={link.icon} color={link.color} active={active} />

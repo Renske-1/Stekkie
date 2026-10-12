@@ -23,9 +23,9 @@ export default function StatCard({
   hint?: React.ReactNode;
 }) {
   return (
-    <Card>
-      <p className="text-sm text-muted">{label}</p>
-      <p className={`mt-1 text-xl font-semibold ${TONE_CLASS[tone]}`}>{value}</p>
+    <Card className="hover-lift fade-up">
+      <p className="text-xs font-medium tracking-wide text-muted uppercase">{label}</p>
+      <p className={`tabular mt-1.5 text-2xl font-semibold tracking-tight ${TONE_CLASS[tone]}`}>{value}</p>
       {hint && <div className="mt-1 text-xs text-muted">{hint}</div>}
     </Card>
   );

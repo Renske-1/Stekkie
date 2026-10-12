@@ -37,8 +37,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
           isAdmin={settings?.is_admin ?? false}
           renovationMode={settings?.renovation_mode ?? false}
         />
-        <main className="flex-1 overflow-x-hidden bg-[var(--background)] px-6 pb-6 pt-20 sm:px-10 sm:pb-10 md:pt-10">
-          {children}
+        <main className="page-wash flex-1 overflow-x-hidden px-6 pb-6 pt-20 sm:px-10 sm:pb-10 md:pt-10">
+          <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>
         <CommandPalette />
         <LockScreen hasLockCode={!!settings?.lock_code_hash} />

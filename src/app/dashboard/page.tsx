@@ -19,6 +19,19 @@ import { NAV_ICON_PATHS } from "@/lib/navigation";
 
 export const metadata = { title: "Overzicht" };
 
+/** "Goedemorgen", "Goedemiddag", "Goedenavond" of "Goedenacht" naar de tijd in Nederland. */
+function greeting() {
+  const hour = Number(new Intl.DateTimeFormat("nl-NL", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Amsterdam" }).format(new Date()));
+  if (hour < 6) return "Goedenacht";
+  if (hour < 12) return "Goedemorgen";
+  if (hour < 18) return "Goedemiddag";
+  return "Goedenavond";
+}
+
+function todayLabel() {
+  return new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Amsterdam" }).format(new Date());
+}
+
 export default async function OverzichtPage() {
   const supabase = await createClient();
 
@@ -163,7 +176,7 @@ export default async function OverzichtPage() {
           icon={NAV_ICON_PATHS.overzicht}
           color="accent"
           title="Overzicht"
-          subtitle="Inkomen, uitgaven en sparen in één oogopslag."
+          subtitle={`${greeting()} — ${todayLabel()}. Inkomen, uitgaven en sparen in één oogopslag.`}
         />
       )}
 
