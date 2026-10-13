@@ -1467,7 +1467,7 @@ create policy "huishouden" on noodmap_items
 
 drop policy if exists "vertrouwde personen lezen" on noodmap_items;
 create policy "vertrouwde personen lezen" on noodmap_items
-  for select using (user_id = (select viewer_owner()) and chapter = any ((select viewer_chapters())));
+  for select using (user_id = (select viewer_owner()) and chapter = any (viewer_chapters()));
 
 alter table noodmap_viewers enable row level security;
 
