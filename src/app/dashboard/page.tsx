@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { currentMonth, daysBetween, formatCurrency, formatDate, monthRange, monthYearShort, todayISO } from "@/lib/format";
-import { monthlyAmount, SECTION_PALETTE, type BudgetSectionRow } from "@/lib/budget";
+import { plannedInMonth, SECTION_PALETTE, type BudgetSectionRow } from "@/lib/budget";
 import { knownSavingsBalanceSeries } from "@/lib/savings";
 import { computeReview, planProgress, type ReviewTransaction } from "@/lib/review";
 import Card from "@/components/ui/Card";
@@ -55,7 +55,7 @@ export default async function OverzichtPage() {
       supabase.from("savings_goals").select("month, end_balance").order("month", { ascending: true }),
       supabase.from("house_settings").select("welcome_dismissed, renovation_mode").maybeSingle(),
       supabase.from("household_settings").select("move_in_date, overview_photo_path").maybeSingle(),
-      supabase.from("budget_items").select("id, name, section_id, amount, frequency, is_estimate"),
+      supabase.from("budget_items").select("id, name, section_id, amount, frequency, months, is_estimate"),
       supabase.from("budget_sections").select("*").order("sort_order").order("created_at", { ascending: true }),
       supabase.from("unexpected_costs").select("date, amount, category").gte("date", monthStart).lte("date", monthEnd),
       supabase
@@ -75,10 +75,12 @@ export default async function OverzichtPage() {
 
   // Schattingen tellen bewust niet mee — zelfde regel als Vast budget, zodat de twee
   // pagina's geen tegenstrijdige cijfers tonen.
+  // Posten die alleen in bepaalde maanden tellen (bijv. kinderbijslag) tellen alleen mee in de lopende maand als die erbij hoort.
+  const monthNumber = Number(currentMonth().slice(5));
   const monthlyForSection = (predicate: (section: BudgetSectionRow | undefined) => boolean) =>
     (budgetItems.data ?? [])
       .filter((item) => !item.is_estimate && predicate(sectionById.get(item.section_id)))
-      .reduce((sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency), 0);
+      .reduce((sum, item) => sum + plannedInMonth(item, monthNumber), 0);
 
   const lastenSecties = sections.filter((s) => s.type === "uitgaven" && s.role !== "sparen");
   const lastenPerSectie = lastenSecties
@@ -98,7 +100,7 @@ export default async function OverzichtPage() {
   for (const item of budgetItems.data ?? []) {
     if (item.is_estimate) continue;
     plannedMonthlyBySection[item.section_id] =
-      (plannedMonthlyBySection[item.section_id] ?? 0) + monthlyAmount(Number(item.amount), item.frequency);
+      (plannedMonthlyBySection[item.section_id] ?? 0) + plannedInMonth(item, monthNumber);
   }
   const monthReview = computeReview({
     period: currentMonth(),

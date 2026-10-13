@@ -124,28 +124,32 @@ export default function CodeKeypad({
         .lockscreen-shake { animation: lockscreen-shake 0.4s; }
       `}</style>
 
-      <div className={`flex h-4 items-center gap-4 ${shake ? "lockscreen-shake" : ""}`}>
+      <div className={`flex h-5 items-center gap-4 ${shake ? "lockscreen-shake" : ""}`} role="img" aria-label={`${code.length} cijfers ingevoerd`}>
         {Array.from({ length: Math.max(dotCount, MIN_CODE_LENGTH) }).map((_, i) => (
           <span
             key={i}
-            className={`h-3 w-3 rounded-full border border-white/70 ${i < dotCount ? "bg-white" : "bg-transparent"}`}
+            className={`h-3.5 w-3.5 rounded-full border transition-all duration-150 ${
+              i < dotCount ? "scale-110 border-[var(--color-accent)] bg-[var(--color-accent)] shadow-[0_0_12px_var(--color-accent)]" : "border-white/35 bg-transparent"
+            }`}
           />
         ))}
       </div>
 
-      <div className="mt-4 h-4 text-xs text-red-400">{error}</div>
+      <div className="mt-4 flex h-7 items-center justify-center" aria-live="polite">
+        {error && <span className="rounded-full bg-red-500/15 px-3 py-1 text-xs text-red-200">{error}</span>}
+      </div>
 
-      <div className="mt-6 grid grid-cols-3 gap-x-6 gap-y-3">
+      <div className="mt-4 grid grid-cols-3 gap-x-5 gap-y-4">
         {KEYPAD.map(({ digit, letters }) => (
           <button
             key={digit}
             type="button"
             onClick={() => appendDigit(digit)}
             disabled={lockedForSeconds > 0 || verifying}
-            className="flex h-[68px] w-[68px] flex-col items-center justify-center rounded-full bg-white/10 transition active:bg-white/25 disabled:opacity-40"
+            className="flex h-[72px] w-[72px] flex-col items-center justify-center rounded-full border border-white/10 bg-white/[0.07] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-sm transition hover:bg-white/[0.13] active:scale-95 active:bg-white/20 disabled:opacity-40"
           >
-            <span className="text-[26px] leading-none font-light">{digit}</span>
-            {letters && <span className="mt-1 text-[9px] tracking-[0.15em] text-gray-300">{letters}</span>}
+            <span className="text-[28px] leading-none font-light tabular-nums">{digit}</span>
+            {letters && <span className="mt-1 text-[8px] tracking-[0.18em] text-white/45">{letters}</span>}
           </button>
         ))}
 
@@ -153,7 +157,7 @@ export default function CodeKeypad({
           <button
             type="button"
             onClick={() => submit(code)}
-            className="flex h-[68px] w-[68px] items-center justify-center rounded-full bg-[var(--huis-groen)] transition active:opacity-80"
+            className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-gradient-to-b from-[var(--color-accent)] to-[var(--color-accent-dark)] shadow-lg shadow-black/30 transition hover:brightness-110 active:scale-95"
             aria-label="Bevestigen"
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -161,23 +165,23 @@ export default function CodeKeypad({
             </svg>
           </button>
         ) : (
-          <span className="h-[68px] w-[68px]" />
+          <span className="h-[72px] w-[72px]" />
         )}
 
         <button
           type="button"
           onClick={() => appendDigit("0")}
           disabled={lockedForSeconds > 0 || verifying}
-          className="flex h-[68px] w-[68px] items-center justify-center rounded-full bg-white/10 transition active:bg-white/25 disabled:opacity-40"
+          className="flex h-[72px] w-[72px] items-center justify-center rounded-full border border-white/10 bg-white/[0.07] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-sm transition hover:bg-white/[0.13] active:scale-95 active:bg-white/20 disabled:opacity-40"
         >
-          <span className="text-[26px] leading-none font-light">0</span>
+          <span className="text-[28px] leading-none font-light tabular-nums">0</span>
         </button>
 
         <button
           type="button"
           onClick={backspace}
           disabled={code.length === 0}
-          className="flex h-[68px] w-[68px] items-center justify-center rounded-full text-white transition active:bg-white/10 disabled:opacity-30"
+          className="flex h-[72px] w-[72px] items-center justify-center rounded-full text-white/80 transition hover:text-white active:scale-95 disabled:opacity-25"
           aria-label="Verwijderen"
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -187,7 +191,7 @@ export default function CodeKeypad({
         </button>
       </div>
 
-      {lockedForSeconds > 0 && <p className="mt-4 text-xs text-gray-400">Wacht nog {lockedForSeconds}s</p>}
+      {lockedForSeconds > 0 && <p className="mt-4 text-xs text-white/50">Wacht nog {lockedForSeconds}s</p>}
     </div>
   );
 }

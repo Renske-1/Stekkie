@@ -1,7 +1,7 @@
 import { PDFDocument } from "pdf-lib";
 import { type NextRequest, NextResponse } from "next/server";
 import { formatCurrency, todayISO } from "@/lib/format";
-import { monthlyAmount } from "@/lib/budget";
+import { averageMonthly } from "@/lib/budget";
 import { createClient } from "@/lib/supabase/server";
 import { createPdfDrawer } from "../pdfHelpers";
 
@@ -42,13 +42,13 @@ export async function GET(request: NextRequest) {
   const wonenItems =
     wonenSectionIds.length > 0
       ? await supabase.from("budget_items")
-          .select("amount, frequency")
+          .select("amount, frequency, months")
           .in("section_id", wonenSectionIds)
           .eq("is_estimate", false)
       : { data: [] };
 
   const wonenPerMaand = (wonenItems.data ?? []).reduce(
-    (sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency),
+    (sum, item) => sum + averageMonthly(item),
     0,
   );
   const wonenPerJaar = wonenPerMaand * 12;

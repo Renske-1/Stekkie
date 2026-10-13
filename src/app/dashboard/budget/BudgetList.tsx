@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { formatCurrency } from "@/lib/format";
-import { FREQUENTIE_LABEL, monthlyAmount, type BudgetSectionRow } from "@/lib/budget";
+import { FREQUENTIE_LABEL, isSeasonal, monthsLabel, plannedInMonth, type BudgetSectionRow } from "@/lib/budget";
+import ScheduleFields from "./ScheduleFields";
+import { actionErrorMessage } from "@/lib/clientErrors";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
@@ -26,6 +28,7 @@ type BudgetItem = {
   name: string;
   amount: number;
   frequency: string;
+  months?: number[] | null;
   is_estimate: boolean;
 };
 
@@ -44,7 +47,7 @@ function AddSectionForm({ type }: { type: "inkomsten" | "uitgaven" }) {
       form.reset();
       setOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }
@@ -76,9 +79,12 @@ function AddSectionForm({ type }: { type: "inkomsten" | "uitgaven" }) {
 export default function BudgetList({
   sections,
   items,
+  month,
 }: {
   sections: BudgetSectionRow[];
   items: BudgetItem[];
+  /** De lopende maand (1-12): posten die alleen in bepaalde maanden tellen, tellen alleen daarin mee. */
+  month: number;
 }) {
   const [tab, setTab] = useState<"inkomsten" | "uitgaven">("inkomsten");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -95,7 +101,7 @@ export default function BudgetList({
       await confirmBudgetItem(id);
       showToast("Bevestigd. Het bedrag telt nu mee.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Bevestigen mislukt.", "error");
+      showToast(actionErrorMessage(err, "Bevestigen mislukt."), "error");
     } finally {
       setConfirmingId(null);
     }
@@ -106,7 +112,7 @@ export default function BudgetList({
     try {
       await moveBudgetSection(id, direction);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Verplaatsen mislukt.", "error");
+      showToast(actionErrorMessage(err, "Verplaatsen mislukt."), "error");
     } finally {
       setMoving(false);
     }
@@ -133,13 +139,13 @@ export default function BudgetList({
   const sectionTotal = (sectionId: string) =>
     (bySection.get(sectionId) ?? [])
       .filter((item) => !item.is_estimate)
-      .reduce((sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency), 0);
+      .reduce((sum, item) => sum + plannedInMonth(item, month), 0);
 
   const tabSections = sections.filter((s) => s.type === tab);
   const sectionById = new Map(tabSections.map((s) => [s.id, s]));
 
   const pendingItems = items.filter((item) => item.is_estimate && sectionById.has(item.section_id));
-  const totaalPending = pendingItems.reduce((sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency), 0);
+  const totaalPending = pendingItems.reduce((sum, item) => sum + plannedInMonth(item, month), 0);
 
   async function handleEditSubmit(id: string, e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -150,7 +156,7 @@ export default function BudgetList({
       await updateBudgetItem(id, formData);
       setEditingId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }
@@ -201,7 +207,7 @@ export default function BudgetList({
                 </button>
                 <span className="text-xs text-muted">{sectionById.get(item.section_id)?.label}</span>
                 <span className="text-foreground">
-                  {formatCurrency(Number(item.amount))} / {FREQUENTIE_LABEL[item.frequency]}
+                  {formatCurrency(Number(item.amount))} {isSeasonal(item) ? `in ${monthsLabel(item.months!)}` : `/ ${FREQUENTIE_LABEL[item.frequency]}`}
                 </span>
                 <button
                   type="button"
@@ -308,12 +314,16 @@ export default function BudgetList({
                         </button>
                       </td>
                       <td className="px-5 py-2.5 text-muted">
-                        {formatCurrency(Number(item.amount))} / {FREQUENTIE_LABEL[item.frequency]}
+                        {formatCurrency(Number(item.amount))} {isSeasonal(item) ? `in ${monthsLabel(item.months!)}` : `/ ${FREQUENTIE_LABEL[item.frequency]}`}
                       </td>
                       <td className="px-5 py-2.5 text-right text-foreground">
-                        {item.frequency === "maand"
-                          ? "–"
-                          : `${formatCurrency(monthlyAmount(Number(item.amount), item.frequency))} / maand`}
+                        {isSeasonal(item)
+                          ? plannedInMonth(item, month) > 0
+                            ? "telt deze maand mee"
+                            : "telt deze maand niet mee"
+                          : item.frequency === "maand"
+                            ? "–"
+                            : `${formatCurrency(plannedInMonth(item, month))} / maand`}
                       </td>
                       <td className="px-5 py-2.5 text-right whitespace-nowrap">
                         <ConfirmDeleteButton action={deleteBudgetItem.bind(null, item.id)} />
@@ -345,13 +355,7 @@ export default function BudgetList({
             </Select>
             <Input label="Naam" name="name" defaultValue={editingItem.name} required />
             <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" defaultValue={editingItem.amount} required />
-            <Select label="Frequentie" name="frequency" defaultValue={editingItem.frequency} required>
-              {Object.entries(FREQUENTIE_LABEL).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </Select>
+            <ScheduleFields key={editingItem.id} defaultFrequency={editingItem.frequency} defaultMonths={editingItem.months ?? null} />
             <label className="flex items-center gap-2 text-sm text-muted sm:col-span-2">
               <input
                 type="checkbox"

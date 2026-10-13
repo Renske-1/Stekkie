@@ -6,6 +6,19 @@ import { friendlyError } from "@/lib/errors";
 import { moveInOrder } from "@/lib/budget";
 import { todayISO } from "@/lib/format";
 
+/**
+ * Hoe telt een post mee? "verdeeld": omgerekend naar een maandbedrag met de gekozen frequentie.
+ * "maanden": het hele bedrag alleen in de aangevinkte maanden (de frequentie is dan niet van belang).
+ */
+function parseSchedule(formData: FormData): { frequency: string; months: number[] | null } {
+  if (String(formData.get("schedule") ?? "verdeeld") !== "maanden") {
+    return { frequency: String(formData.get("frequency")), months: null };
+  }
+  const months = [...new Set(formData.getAll("months").map((m) => Number(m)))].filter((m) => Number.isInteger(m) && m >= 1 && m <= 12).sort((a, b) => a - b);
+  if (months.length === 0) throw new Error("Kies minstens één maand waarin dit bedrag meetelt.");
+  return { frequency: "jaar", months };
+}
+
 export async function addBudgetItem(formData: FormData) {
   const supabase = await createClient();
 
@@ -13,13 +26,14 @@ export async function addBudgetItem(formData: FormData) {
     section_id: String(formData.get("section_id")),
     name: String(formData.get("name")),
     amount: Number(formData.get("amount")),
-    frequency: String(formData.get("frequency")),
+    ...parseSchedule(formData),
     is_estimate: formData.has("is_estimate"),
   });
 
   if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/budget");
+  revalidatePath("/dashboard");
 }
 
 export async function updateBudgetItem(id: string, formData: FormData) {
@@ -31,7 +45,7 @@ export async function updateBudgetItem(id: string, formData: FormData) {
       section_id: String(formData.get("section_id")),
       name: String(formData.get("name")),
       amount: Number(formData.get("amount")),
-      frequency: String(formData.get("frequency")),
+      ...parseSchedule(formData),
       is_estimate: formData.has("is_estimate"),
     })
     .eq("id", id);
@@ -39,6 +53,7 @@ export async function updateBudgetItem(id: string, formData: FormData) {
   if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/budget");
+  revalidatePath("/dashboard");
 }
 
 /** Zet een schatting om naar een definitief bedrag, zodat hij meetelt in de totalen. */

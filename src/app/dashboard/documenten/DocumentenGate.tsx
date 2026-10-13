@@ -43,16 +43,25 @@ export default function DocumentenGate({ hasLockCode }: { hasLockCode: boolean }
 
   if (!unlocked) {
     return (
-      <div className="flex flex-col items-center rounded-xl bg-[var(--color-sidebar-bg)] px-6 py-10 text-white">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-3 opacity-80" aria-hidden="true">
-          <rect x="4" y="10" width="16" height="10" rx="2" />
-          <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-        </svg>
-        <p className="mb-1 text-sm font-medium">Voer je toegangscode in</p>
-        <p className="mb-4 max-w-xs text-center text-xs text-gray-300">
+      <div className="relative flex flex-col items-center overflow-hidden rounded-2xl bg-gradient-to-b from-[var(--color-sidebar-bg)] to-[#161a13] px-6 py-12 text-white shadow-lg">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-32 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full opacity-40 blur-3xl"
+          style={{ background: "radial-gradient(circle, var(--color-accent), transparent 70%)" }}
+        />
+        <span className="relative flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-white/[0.07]">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" />
+            <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+          </svg>
+        </span>
+        <h2 className="relative mt-4 text-lg font-semibold tracking-tight">Voer je toegangscode in</h2>
+        <p className="relative mb-6 mt-1 max-w-xs text-center text-sm text-white/60">
           Documenten kunnen gevoelige informatie bevatten, dus vragen we hier eerst je toegangscode.
         </p>
-        <CodeKeypad onVerify={verifyLockCode} onSuccess={() => setUnlocked(true)} />
+        <div className="relative">
+          <CodeKeypad onVerify={verifyLockCode} onSuccess={() => setUnlocked(true)} />
+        </div>
       </div>
     );
   }

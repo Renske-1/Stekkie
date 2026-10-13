@@ -222,3 +222,25 @@ describe("uitgaven per post", () => {
     expect(boodschappen.items.map((i) => i.name)).toEqual(["Supermarkt"]);
   });
 });
+
+describe("posten die alleen in bepaalde maanden tellen", () => {
+  const seasonalItems = [{ id: "kb", section_id: "salaris", amount: 250, months: [1, 4, 7, 10] }];
+
+  it("telt het plan alleen mee in maanden met gegevens waarin de post valt", () => {
+    const review = computeReview(input({ period: "2026", seasonalItems }));
+    // januari en februari hebben gegevens; alleen januari valt in de gekozen maanden.
+    expect(review.categories.find((c) => c.sectionId === "salaris")).toMatchObject({ planned: 5000 + 250 });
+  });
+
+  it("telt in een maand zonder de post niets extra", () => {
+    const review = computeReview(input({ period: "2026-02", seasonalItems }));
+    expect(review.categories.find((c) => c.sectionId === "salaris")!.planned).toBe(2500);
+  });
+
+  it("geeft de post ook per post door", () => {
+    const review = computeReview(
+      input({ period: "2026-01", items: [{ id: "kb", section_id: "salaris", name: "Kinderbijslag" }], seasonalItems, plannedMonthlyByItem: {} }),
+    );
+    expect(review.categories.find((c) => c.sectionId === "salaris")!.items).toEqual([{ itemId: "kb", name: "Kinderbijslag", planned: 250, actual: 0 }]);
+  });
+});

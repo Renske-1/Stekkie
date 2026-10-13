@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { currentMonth, formatCurrency, monthTitle } from "@/lib/format";
-import { monthlyAmount } from "@/lib/budget";
+import { isSeasonal, monthlyAmount } from "@/lib/budget";
 import { budgetVerdict, computeReview, summarizeBudget, VERDICT_LABEL, type BudgetVerdict, type ReviewTransaction } from "@/lib/review";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
@@ -56,15 +56,21 @@ export default async function TerugblikPage({
   const [{ rows, failed }, { data: sectionData }, { data: itemData }, { data: unexpectedData }] = await Promise.all([
     fetchAllTransactions(supabase, year),
     supabase.from("budget_sections").select("id, label, type").order("sort_order").order("created_at", { ascending: true }),
-    supabase.from("budget_items").select("id, name, section_id, amount, frequency, is_estimate").order("name"),
+    supabase.from("budget_items").select("id, name, section_id, amount, frequency, months, is_estimate").order("name"),
     supabase.from("unexpected_costs").select("date, amount, category, item_id").gte("date", `${year}-01-01`).lte("date", `${year}-12-31`),
   ]);
 
   const plannedMonthlyBySection: Record<string, number> = {};
   const plannedMonthlyByItem: Record<string, number> = {};
+  const seasonalItems: { id: string; section_id: string; amount: number; months: number[] }[] = [];
   for (const item of itemData ?? []) {
     // Schattingen tellen niet mee in het plan; een uitgave mag er wel aan gekoppeld zijn.
     if (item.is_estimate) continue;
+    // Posten die alleen in bepaalde maanden tellen, rekenen we per maand mee in plaats van gemiddeld.
+    if (isSeasonal(item)) {
+      seasonalItems.push({ id: item.id as string, section_id: item.section_id as string, amount: Number(item.amount), months: item.months as number[] });
+      continue;
+    }
     const monthly = monthlyAmount(Number(item.amount), item.frequency);
     plannedMonthlyBySection[item.section_id] = (plannedMonthlyBySection[item.section_id] ?? 0) + monthly;
     plannedMonthlyByItem[item.id] = monthly;
@@ -77,6 +83,7 @@ export default async function TerugblikPage({
     plannedMonthlyBySection,
     items: (itemData ?? []).map((i) => ({ id: i.id as string, section_id: i.section_id as string, name: i.name as string })),
     plannedMonthlyByItem,
+    seasonalItems,
     manualUnexpected: (unexpectedData ?? []).map((e) => ({
       date: e.date as string,
       amount: Number(e.amount),

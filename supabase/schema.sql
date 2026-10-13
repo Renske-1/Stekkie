@@ -1479,3 +1479,8 @@ create policy "eigen koppeling en ouders lezen" on noodmap_viewers
 drop policy if exists "ouders wijzigen" on noodmap_viewers;
 create policy "ouders wijzigen" on noodmap_viewers
   for update using (owner_id = (select household_owner())) with check (owner_id = (select household_owner()));
+
+-- 60. Posten die alleen in bepaalde maanden tellen (bijv. kinderbijslag: elk kwartaal het hele bedrag, op de
+-- 1e van januari, april, juli en oktober). Zonder maanden wordt het bedrag zoals altijd omgerekend naar een
+-- maandgemiddelde.
+alter table budget_items add column if not exists months smallint[];

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { logout } from "@/app/actions/auth";
 import { verifyLockCode } from "@/app/dashboard/lockActions";
 import CodeKeypad from "@/components/ui/CodeKeypad";
 
@@ -57,22 +59,51 @@ export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col items-center bg-black pt-[max(4rem,12vh)] text-white">
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-4 opacity-80" aria-hidden="true">
-        <rect x="4" y="10" width="16" height="10" rx="2" />
-        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-      </svg>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Stekkie is vergrendeld"
+      className="fixed inset-0 z-[100] overflow-y-auto bg-[#12160f]/92 text-white backdrop-blur-2xl"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[520px] -translate-x-1/2 rounded-full opacity-40 blur-3xl"
+        style={{ background: "radial-gradient(circle, var(--color-accent), transparent 70%)" }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-40 right-[-10%] h-[420px] w-[420px] rounded-full opacity-25 blur-3xl"
+        style={{ background: "radial-gradient(circle, var(--color-nav-gold), transparent 70%)" }}
+      />
 
-      <p className="text-[15px] font-medium">Voer toegangscode in</p>
+      <div className="relative mx-auto flex min-h-full w-full max-w-sm flex-col items-center justify-center px-6 py-10">
+        <Image src="/logo.png" alt="Stekkie" width={140} height={45} className="h-9 w-auto rounded-lg" />
 
-      <div className="mt-6">
-        <CodeKeypad
-          onVerify={verifyLockCode}
-          onSuccess={() => {
-            lastActivityRef.current = Date.now();
-            setLocked(false);
-          }}
-        />
+        <span className="mt-8 flex h-14 w-14 items-center justify-center rounded-full border border-white/15 bg-white/[0.07] shadow-lg shadow-black/20">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" />
+            <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+          </svg>
+        </span>
+
+        <h2 className="mt-5 text-2xl font-semibold tracking-tight">Stekkie is vergrendeld</h2>
+        <p className="mt-1 text-sm text-white/60">Voer je toegangscode in om verder te gaan.</p>
+
+        <div className="mt-8">
+          <CodeKeypad
+            onVerify={verifyLockCode}
+            onSuccess={() => {
+              lastActivityRef.current = Date.now();
+              setLocked(false);
+            }}
+          />
+        </div>
+
+        <form action={logout} className="mt-8">
+          <button type="submit" className="rounded-full px-4 py-2 text-sm text-white/55 transition hover:bg-white/10 hover:text-white">
+            Uitloggen
+          </button>
+        </form>
       </div>
     </div>
   );

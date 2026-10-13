@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monthlyAmount, moveInOrder } from "./budget";
+import { averageMonthly, isSeasonal, monthlyAmount, monthsLabel, moveInOrder, plannedInMonth } from "./budget";
 
 describe("monthlyAmount", () => {
   it("rekent frequenties om naar een maandbedrag", () => {
@@ -32,5 +32,33 @@ describe("moveInOrder", () => {
     const original = ["a", "b", "c"];
     moveInOrder(original, "a", "down");
     expect(original).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("posten die alleen in bepaalde maanden tellen", () => {
+  const kinderbijslag = { amount: 250, frequency: "jaar", months: [1, 4, 7, 10] };
+
+  it("telt het hele bedrag alleen in de gekozen maanden", () => {
+    expect(isSeasonal(kinderbijslag)).toBe(true);
+    expect(plannedInMonth(kinderbijslag, 1)).toBe(250);
+    expect(plannedInMonth(kinderbijslag, 4)).toBe(250);
+    expect(plannedInMonth(kinderbijslag, 2)).toBe(0);
+    expect(plannedInMonth(kinderbijslag, 12)).toBe(0);
+  });
+
+  it("rekent zonder maanden gewoon om naar een maandbedrag", () => {
+    expect(isSeasonal({ months: null })).toBe(false);
+    expect(isSeasonal({ months: [] })).toBe(false);
+    expect(plannedInMonth({ amount: 300, frequency: "kwartaal", months: null }, 5)).toBe(100);
+    expect(plannedInMonth({ amount: "1200", frequency: "jaar" }, 5)).toBe(100);
+  });
+
+  it("geeft het jaargemiddelde per maand", () => {
+    expect(averageMonthly(kinderbijslag)).toBeCloseTo(83.333, 2);
+    expect(averageMonthly({ amount: 100, frequency: "maand" })).toBe(100);
+  });
+
+  it("schrijft de maanden kort op, op volgorde", () => {
+    expect(monthsLabel([10, 1, 7, 4])).toBe("jan, apr, jul, okt");
   });
 });

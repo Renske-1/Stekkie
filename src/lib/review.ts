@@ -18,6 +18,8 @@ export type ReviewInput = {
   /** De posten van Vast budget, en het geplande bedrag per maand per post (zonder schattingen). */
   items?: { id: string; section_id: string; name: string }[];
   plannedMonthlyByItem?: Record<string, number>;
+  /** Posten die alleen in bepaalde maanden tellen: het hele bedrag in elk van die maanden (1 = januari). */
+  seasonalItems?: { id: string; section_id: string; amount: number; months: number[] }[];
   /**
    * Handmatig vastgelegde overige uitgaven. Heeft de categorie dezelfde naam als een hoofdpost uit Vast budget,
    * dan telt de uitgave bij die hoofdpost mee; anders blijft hij apart staan.
@@ -88,6 +90,11 @@ export function computeReview(input: ReviewInput): Review {
     (m) => counted.some((t) => t.date.startsWith(m.month)) || manual.some((e) => e.date.startsWith(m.month)),
   ).length;
 
+  // Posten die alleen in bepaalde maanden tellen: het bedrag voor elke maand met gegevens die erbij hoort.
+  const dataMonthNumbers = months.filter((m) => counted.some((t) => t.date.startsWith(m.month)) || manual.some((e) => e.date.startsWith(m.month))).map((m) => Number(m.month.slice(5)));
+  const seasonalById = new Map((input.seasonalItems ?? []).map((i) => [i.id, i]));
+  const seasonalPlanned = (item: { amount: number; months: number[] }) => item.amount * dataMonthNumbers.filter((n) => item.months.includes(n)).length;
+
   // Een overige uitgave hoort bij de uitgavenpost met dezelfde naam als zijn categorie.
   const sectionForCategory = (category: string | undefined) =>
     category ? input.sections.find((s) => s.type === "uitgaven" && normalize(s.label) === normalize(category)) : undefined;
@@ -105,7 +112,9 @@ export function computeReview(input: ReviewInput): Review {
         .filter((t) => t.status === "vast" && t.section_id === section.id)
         .reduce((sum, t) => sum + (section.type === "uitgaven" ? -t.amount : t.amount), 0);
       const manualPart = manualBySection.get(section.id) ?? 0;
-      const planned = (input.plannedMonthlyBySection[section.id] ?? 0) * monthsWithData;
+      const planned =
+        (input.plannedMonthlyBySection[section.id] ?? 0) * monthsWithData +
+        (input.seasonalItems ?? []).filter((i) => i.section_id === section.id).reduce((sum, i) => sum + seasonalPlanned(i), 0);
 
       // Per post: alleen uitgaven die echt bij een post van déze hoofdpost horen tellen mee.
       const sectionItems = (input.items ?? []).filter((i) => i.section_id === section.id);
@@ -124,7 +133,9 @@ export function computeReview(input: ReviewInput): Review {
           return {
             itemId: item.id,
             name: item.name,
-            planned: (input.plannedMonthlyByItem?.[item.id] ?? 0) * monthsWithData,
+            planned: seasonalById.has(item.id)
+              ? seasonalPlanned(seasonalById.get(item.id)!)
+              : (input.plannedMonthlyByItem?.[item.id] ?? 0) * monthsWithData,
             actual: bank + manualItem,
           };
         })

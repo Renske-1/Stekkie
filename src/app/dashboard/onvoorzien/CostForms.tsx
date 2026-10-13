@@ -11,6 +11,7 @@ import ReceiptPicker from "@/components/ui/ReceiptPicker";
 import { addUnexpectedCost, updateUnexpectedCost } from "./actions";
 import { matchCategory, type PostOption } from "@/lib/expenseCategories";
 import { todayISO } from "@/lib/format";
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { parseReceipt } from "@/lib/receiptParse";
 import { readReceiptText } from "@/lib/receiptOcr";
 
@@ -126,7 +127,7 @@ export function AddUnexpectedCostForm({ categories, posts }: { categories: strin
       setOpen(false);
       showToast("Uitgave toegevoegd.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }
@@ -254,7 +255,7 @@ export function EditUnexpectedCostForm({ row, categories, posts, onSaved }: { ro
       await updateUnexpectedCost(row.id, await formDataWithReceipt(e.currentTarget, receipt));
       onSaved();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }

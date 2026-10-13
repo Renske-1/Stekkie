@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { FREQUENTIE_LABEL, type BudgetSectionRow } from "@/lib/budget";
+import { type BudgetSectionRow } from "@/lib/budget";
+import { actionErrorMessage } from "@/lib/clientErrors";
+import ScheduleFields from "./ScheduleFields";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
@@ -31,7 +33,7 @@ export default function AddBudgetItemForm({ sections }: { sections: BudgetSectio
       form.reset();
       setOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }
@@ -51,13 +53,7 @@ export default function AddBudgetItemForm({ sections }: { sections: BudgetSectio
           <Input label="Naam" name="name" required />
         </div>
         <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" required />
-        <Select label="Frequentie" name="frequency" defaultValue="maand" required>
-          {Object.entries(FREQUENTIE_LABEL).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </Select>
+        <ScheduleFields />
         <label className="flex items-center gap-2 text-sm text-muted sm:col-span-4">
           <input type="checkbox" name="is_estimate" className="h-4 w-4" />
           Dit bedrag is nog een schatting (telt dan nog niet mee)

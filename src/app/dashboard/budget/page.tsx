@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
-import { formatCurrency } from "@/lib/format";
-import { monthlyAmount, type BudgetSectionRow } from "@/lib/budget";
+import { currentMonth, formatCurrency } from "@/lib/format";
+import { isSeasonal, monthsLabel, plannedInMonth, type BudgetSectionRow } from "@/lib/budget";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
@@ -17,6 +17,7 @@ type BudgetItem = {
   name: string;
   amount: number;
   frequency: string;
+  months?: number[] | null;
   is_estimate: boolean;
 };
 
@@ -50,10 +51,13 @@ export default async function BudgetPage() {
     method: (splitData?.method ?? "inkomen") as "inkomen" | "gelijk",
   };
 
+  const month = Number(currentMonth().slice(5));
+  const seasonalIncome = items.filter((i) => isSeasonal(i) && !i.is_estimate && sectionById.get(i.section_id)?.type === "inkomsten");
+
   const monthlyFor = (predicate: (item: BudgetItem, section: BudgetSectionRow | undefined) => boolean) =>
     items
       .filter((item) => predicate(item, sectionById.get(item.section_id)))
-      .reduce((sum, item) => sum + monthlyAmount(Number(item.amount), item.frequency), 0);
+      .reduce((sum, item) => sum + plannedInMonth(item, month), 0);
 
   const totaalInkomen = monthlyFor((item, s) => s?.type === "inkomsten" && !item.is_estimate);
   const totaalSparen = monthlyFor((item, s) => s?.role === "sparen" && !item.is_estimate);
@@ -70,7 +74,16 @@ export default async function BudgetPage() {
       />
 
       <StatGrid columns={4}>
-        <StatCard label="Inkomen / maand" value={formatCurrency(totaalInkomen)} tone="positive" />
+        <StatCard
+          label="Inkomen / maand"
+          value={formatCurrency(totaalInkomen)}
+          tone="positive"
+          hint={
+            seasonalIncome.length > 0
+              ? `Telt ook ${seasonalIncome.map((i) => `${i.name} (alleen ${monthsLabel(i.months!)})`).join(", ")} mee in de gekozen maanden`
+              : undefined
+          }
+        />
         <StatCard label="Sparen / maand" value={formatCurrency(totaalSparen)} tone="positive" />
         <StatCard label="Uitgaven / maand" value={formatCurrency(totaalUitgaven)} />
         <StatCard
@@ -92,7 +105,7 @@ export default async function BudgetPage() {
         </div>
       </CollapsibleSection>
 
-      <BudgetList sections={sections} items={items} />
+      <BudgetList sections={sections} items={items} month={month} />
     </div>
   );
 }
