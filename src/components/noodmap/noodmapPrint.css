@@ -1,20 +1,23 @@
-/* Afdrukbare Noodmap in de huisstijl van Stekkie: wit papier, Stekkie-groen en -blauwgroen, Geist als lettertype.
-   Altijd "papier": licht, ongeacht het thema. */
+/* Afdrukbare Noodmap in de huisstijl van Stekkie, maar warm en zacht: ronde vormen, een vriendelijk lettertype,
+   warme crème- en zandtinten en stippellijnen om in te schrijven. Altijd "papier": licht, ongeacht het thema. */
 
 .nm-doc {
   --paper: #ffffff;
+  --cream: #fffaf0;
+  --sand: #f3e9d6;
   --green: #149a5e;
   --green-dark: #0c7548;
   --teal: #2b6f66;
   --tint: #eaf6ef;
-  --ink: #23291f;
-  --muted: #6b7280;
-  --line: #ddd8cc;
-  --border: #e5e0d8;
+  --sun: #f6c667;
+  --ink: #2a2f24;
+  --muted: #6f7468;
+  --line: #d8c9ab;
+  --border: #efe4cf;
   color: var(--ink);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   font-size: 10pt;
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
@@ -25,16 +28,17 @@
   box-sizing: border-box;
 }
 
-/* Koppen en titels: Geist, vet en strak, zoals in de app. */
+/* Koppen en titels: een rond, vriendelijk lettertype. */
 .nm-head-font {
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-family: var(--font-nunito), var(--font-geist-sans), Arial, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 /* ---------------------------------------------------------------- scherm: losse vellen op een zachte achtergrond */
 
 .nm-doc {
-  background: #e9e6df;
+  background: #ebe5d8;
   padding: 24px 0 48px;
   overflow-x: auto;
 }
@@ -45,8 +49,8 @@
   margin: 0 auto 10mm;
   background: var(--paper);
   box-shadow:
-    0 1px 2px rgba(35, 41, 31, 0.08),
-    0 18px 40px -18px rgba(35, 41, 31, 0.35);
+    0 1px 2px rgba(60, 45, 20, 0.08),
+    0 18px 40px -18px rgba(60, 45, 20, 0.35);
   position: relative;
   overflow: hidden;
 }
@@ -58,10 +62,10 @@
 .nm-frame {
   position: absolute;
   inset: 16mm 14mm 18mm 24mm;
-  border: 0.3mm solid var(--border);
-  border-radius: 5mm;
+  border: 0.4mm solid var(--border);
+  border-radius: 9mm;
   overflow: hidden;
-  background: #fff;
+  background: var(--cream);
 }
 
 .nm-flow {
@@ -89,7 +93,7 @@
   @bottom-right {
     content: counter(page);
     font-size: 8pt;
-    color: #9ca3af;
+    color: #a8a08c;
   }
 }
 
@@ -157,7 +161,7 @@
 .nm-page-inner {
   position: absolute;
   inset: 0;
-  padding: 18mm 16mm 0;
+  padding: 18mm 17mm 0;
   display: flex;
   flex-direction: column;
 }
@@ -166,44 +170,49 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4.5mm;
+  border-radius: 50%;
 }
 
-.nm-bar {
-  height: 1.2mm;
-  width: 18mm;
-  border-radius: 1mm;
-  background: var(--green);
+.nm-wave {
+  display: block;
+}
+
+.nm-sun {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--sun);
+  opacity: 0.55;
 }
 
 .nm-note {
-  border-left: 1.2mm solid var(--green);
-  background: #f6f4ee;
-  border-radius: 0 3mm 3mm 0;
-  padding: 3.5mm 5mm;
+  background: #fff4d6;
+  border-radius: 6mm;
+  padding: 4mm 6mm 4.5mm;
   max-width: 130mm;
 }
 
 .nm-note-title {
   display: block;
-  font-size: 9pt;
-  font-weight: 600;
-  color: var(--green-dark);
+  font-family: var(--font-nunito), sans-serif;
+  font-size: 10.5pt;
+  font-weight: 700;
+  color: #8a5a10;
   margin-bottom: 0.8mm;
 }
 
 .nm-tab {
   position: absolute;
   right: 0;
-  width: 13mm;
+  width: 14mm;
   height: 22mm;
   color: #fff;
-  border-radius: 3mm 0 0 3mm;
+  border-radius: 7mm 0 0 7mm;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14pt;
-  font-weight: 600;
+  font-family: var(--font-nunito), sans-serif;
+  font-size: 15pt;
+  font-weight: 800;
 }
 
 /* ---------------------------------------------------------------- inhoud van de hoofdstukken */
@@ -211,24 +220,28 @@
 .nm-head {
   break-after: avoid;
   display: flex;
-  align-items: baseline;
-  gap: 3mm;
-  border-bottom: 0.5mm solid var(--green);
-  padding-bottom: 2mm;
-  margin-bottom: 6mm;
+  align-items: center;
+  gap: 3.5mm;
+  margin-bottom: 2mm;
 }
 
 .nm-head .nm-num {
-  color: var(--teal);
-  font-size: 8.5pt;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  flex: none;
+  width: 9mm;
+  height: 9mm;
+  border-radius: 50%;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-nunito), sans-serif;
+  font-size: 11pt;
+  font-weight: 800;
 }
 
 .nm-head h2 {
   margin: 0;
-  font-size: 17pt;
+  font-size: 18pt;
   color: var(--ink);
 }
 
@@ -244,7 +257,7 @@
 .nm-block h3 {
   break-after: avoid;
   margin: 0 0 1.5mm;
-  font-size: 12pt;
+  font-size: 12.5pt;
   color: var(--green-dark);
 }
 
@@ -271,16 +284,15 @@
 }
 
 .nm-label {
-  font-size: 7.5pt;
+  font-size: 8pt;
   font-weight: 500;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
   color: var(--teal);
 }
 
+/* Stippellijnen: uitnodigend om met de hand in te schrijven. */
 .nm-value {
   min-height: 7mm;
-  border-bottom: 0.25mm solid var(--line);
+  border-bottom: 0.35mm dotted var(--line);
   padding: 1mm 0.5mm 0.6mm;
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -296,29 +308,35 @@
   gap: 1mm 5mm;
   padding-top: 1.5mm;
   min-height: 7mm;
-  border-bottom: 0.25mm solid var(--line);
+  border-bottom: 0.35mm dotted var(--line);
 }
 
 .nm-box {
   display: inline-block;
-  width: 3.4mm;
-  height: 3.4mm;
-  border: 0.3mm solid var(--teal);
-  border-radius: 0.8mm;
-  vertical-align: -0.6mm;
+  width: 3.8mm;
+  height: 3.8mm;
+  border: 0.35mm solid var(--teal);
+  border-radius: 50%;
+  vertical-align: -0.8mm;
   margin-right: 1.8mm;
   position: relative;
+  background: #fff;
+}
+
+.nm-box.on {
+  background: var(--green);
+  border-color: var(--green);
 }
 
 .nm-box.on::after {
   content: "";
   position: absolute;
-  left: 0.9mm;
-  top: 0.1mm;
+  left: 1.1mm;
+  top: 0.35mm;
   width: 1.1mm;
   height: 2mm;
-  border: solid var(--green);
-  border-width: 0 0.5mm 0.5mm 0;
+  border: solid #fff;
+  border-width: 0 0.45mm 0.45mm 0;
   transform: rotate(40deg);
 }
 
@@ -327,16 +345,18 @@
   display: flex;
   align-items: center;
   min-height: 6.5mm;
-  border-bottom: 0.25mm solid var(--line);
+  border-bottom: 0.35mm dotted var(--line);
 }
 
+/* Een tabel die er zacht uitziet: afgeronde hoeken, een lichte kop en stippellijnen. */
 .nm-table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  border: 0.3mm solid var(--line);
-  border-radius: 3mm;
+  border: 0.4mm solid var(--border);
+  border-radius: 6mm;
   overflow: hidden;
+  background: #fff;
   font-size: 9pt;
 }
 
@@ -345,20 +365,21 @@
 }
 
 .nm-table th {
-  background: var(--teal);
-  color: #fff;
-  font-weight: 600;
+  background: var(--sand);
+  color: #5b4a22;
+  font-family: var(--font-nunito), sans-serif;
+  font-weight: 700;
   text-align: left;
-  padding: 2mm 2.5mm;
-  font-size: 8.5pt;
+  padding: 2.4mm 3mm;
+  font-size: 8.8pt;
 }
 
 .nm-table td {
-  height: 9mm;
-  padding: 1.5mm 2.5mm;
+  height: 9.5mm;
+  padding: 1.5mm 3mm;
   vertical-align: top;
-  border-top: 0.25mm solid var(--line);
-  border-left: 0.25mm solid var(--line);
+  border-top: 0.35mm dotted var(--line);
+  border-left: 0.35mm dotted var(--line);
   overflow-wrap: anywhere;
 }
 
@@ -371,10 +392,11 @@
 }
 
 .nm-card {
-  border: 0.3mm solid var(--line);
-  border-radius: 3mm;
-  padding: 3.5mm 4.5mm 2mm;
-  margin-bottom: 4mm;
+  background: #fff;
+  border: 0.4mm solid var(--border);
+  border-radius: 6mm;
+  padding: 4mm 5.5mm 2.5mm;
+  margin-bottom: 4.5mm;
   break-inside: avoid;
 }
 
@@ -385,7 +407,7 @@
 .nm-card-title {
   break-after: avoid;
   margin: 0 0 2mm;
-  font-size: 10.5pt;
+  font-size: 11.5pt;
   color: var(--green-dark);
 }
 

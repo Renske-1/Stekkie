@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -41,6 +42,8 @@ export async function login(_prevState: AuthFormState, formData: FormData) {
     supabase.from("kid_profiles").select("kid_id").eq("kid_id", data.user.id).maybeSingle(),
     supabase.from("noodmap_viewers").select("viewer_id").eq("viewer_id", data.user.id).maybeSingle(),
   ]);
+  // Net ingelogd met wachtwoord: de toegangscode hoeft dan niet meteen nog een keer (zie LockScreen).
+  (await cookies()).set("stekkie_fresh", "1", { maxAge: 120, path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production" });
   redirect(kidProfile ? "/kind" : viewerProfile ? "/noodmap" : "/dashboard");
 }
 

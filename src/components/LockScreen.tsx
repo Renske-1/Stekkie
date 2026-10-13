@@ -11,10 +11,52 @@ const WARNING_BEFORE_MS = 30 * 1000;
 const CHECK_INTERVAL_MS = 5 * 1000;
 const ACTIVITY_EVENTS = ["mousemove", "keydown", "click", "scroll", "touchstart", "focusin"] as const;
 
+// Bij elke nieuwe keer openen is de toegangscode nodig. "Ontgrendeld" bewaren we daarom alleen voor de duur van dit
+// ene browservenster (sessionStorage): sluit je de app of het tabblad en open je hem later opnieuw, dan staat hij weer op slot.
+const UNLOCKED_KEY = "stekkie-unlocked";
+// Wie net met wachtwoord heeft ingelogd, hoeft niet meteen ook de code in te voeren.
+const FRESH_LOGIN_COOKIE = "stekkie_fresh";
+// Hoe lang je weg mag zijn (andere app of tabblad) voordat de code weer nodig is.
+const AWAY_LOCK_MS = 60 * 1000;
+
+function readUnlocked() {
+  try {
+    return sessionStorage.getItem(UNLOCKED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeUnlocked(value: boolean) {
+  try {
+    if (value) sessionStorage.setItem(UNLOCKED_KEY, "1");
+    else sessionStorage.removeItem(UNLOCKED_KEY);
+  } catch {
+    // Genegeerd: zonder opslag blijft het scherm gewoon vergrendeld bij elke keer openen.
+  }
+}
+
+/** Is er zojuist ingelogd? Dan staat er een kortlevend cookie dat we hier opruimen. */
+function consumeFreshLogin() {
+  if (!document.cookie.split("; ").some((c) => c.startsWith(`${FRESH_LOGIN_COOKIE}=`))) return false;
+  document.cookie = `${FRESH_LOGIN_COOKIE}=; max-age=0; path=/`;
+  return true;
+}
+
 export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
   const lastActivityRef = useRef(0);
-  const [locked, setLocked] = useState(false);
+  const hiddenAtRef = useRef<number | null>(null);
+  // null = nog onbekend (eerste moment na het openen): dan houden we alles bedekt tot we weten of er een code nodig is.
+  const [locked, setLocked] = useState<boolean | null>(hasLockCode ? null : false);
   const [showWarning, setShowWarning] = useState(false);
+
+  useEffect(() => {
+    if (!hasLockCode) return;
+    const open = readUnlocked() || consumeFreshLogin();
+    if (open) writeUnlocked(true);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLocked(!open);
+  }, [hasLockCode]);
 
   useEffect(() => {
     if (!hasLockCode) return;
@@ -32,6 +74,7 @@ export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
     const interval = setInterval(() => {
       const idleFor = Date.now() - lastActivityRef.current;
       if (idleFor >= IDLE_LIMIT_MS) {
+        writeUnlocked(false);
         setLocked(true);
         setShowWarning(false);
       } else if (idleFor >= IDLE_LIMIT_MS - WARNING_BEFORE_MS) {
@@ -39,15 +82,35 @@ export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
       }
     }, CHECK_INTERVAL_MS);
 
+    // Even weg geweest (andere app of tabblad)? Dan bij terugkomen weer de code vragen.
+    function onVisibility() {
+      if (document.visibilityState === "hidden") {
+        hiddenAtRef.current = Date.now();
+        return;
+      }
+      if (hiddenAtRef.current && Date.now() - hiddenAtRef.current >= AWAY_LOCK_MS) {
+        writeUnlocked(false);
+        setLocked(true);
+        setShowWarning(false);
+      }
+      hiddenAtRef.current = null;
+    }
+    document.addEventListener("visibilitychange", onVisibility);
+
     return () => {
       for (const event of ACTIVITY_EVENTS) {
         window.removeEventListener(event, markActive);
       }
+      document.removeEventListener("visibilitychange", onVisibility);
       clearInterval(interval);
     };
   }, [hasLockCode]);
 
   if (!hasLockCode) return null;
+
+  if (locked === null) {
+    return <div aria-hidden="true" className="fixed inset-0 z-[100] bg-[#12160f]" />;
+  }
 
   if (!locked) {
     if (!showWarning) return null;
@@ -94,6 +157,7 @@ export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
             onVerify={verifyLockCode}
             onSuccess={() => {
               lastActivityRef.current = Date.now();
+              writeUnlocked(true);
               setLocked(false);
             }}
           />
