@@ -20,7 +20,7 @@ describe("actionErrorMessage", () => {
 
   it("toont de eigen melding of anders de standaardtekst", () => {
     expect(actionErrorMessage(new Error("Vul een naam in."), "Opslaan mislukt.")).toBe("Vul een naam in.");
-    expect(actionErrorMessage("iets", "Opslaan mislukt.")).toBe("iets");
+    expect(actionErrorMessage("iets", "Opslaan mislukt.")).toBe("Opslaan mislukt.");
     expect(actionErrorMessage(undefined, "Opslaan mislukt.")).toBe("Opslaan mislukt.");
   });
 });
