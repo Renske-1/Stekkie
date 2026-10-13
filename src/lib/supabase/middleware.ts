@@ -29,7 +29,7 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  if (!user && (pathname.startsWith("/dashboard") || pathname.startsWith("/kind") || pathname.startsWith("/noodmap"))) {
+  if (!user && (pathname.startsWith("/dashboard") || pathname.startsWith("/kind") || pathname.startsWith("/noodmap") || pathname.startsWith("/afdrukken"))) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

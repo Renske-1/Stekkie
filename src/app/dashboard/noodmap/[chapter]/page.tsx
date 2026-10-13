@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CHAPTERS, getChapter } from "@/lib/noodmap";
 import { loadNoodmapItems } from "@/lib/noodmapData";
 import { noodmapKey } from "@/lib/noodmapCrypto";
-import NoodmapBlock, { PrintButton, RevealAllButton, RevealProvider } from "../NoodmapBlock";
+import NoodmapBlock, { RevealAllButton, RevealProvider } from "../NoodmapBlock";
 
 export async function generateMetadata({ params }: { params: Promise<{ chapter: string }> }) {
   const chapter = getChapter((await params).chapter);
@@ -36,7 +36,12 @@ export default async function NoodmapChapterPage({ params }: { params: Promise<{
           <p className="max-w-2xl text-sm text-muted">{chapter.intro}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <RevealAllButton />
-            <PrintButton />
+            <Link
+              href={`/afdrukken?hoofdstuk=${chapter.id}`}
+              className="rounded-xl border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition hover:bg-black/5 print:hidden"
+            >
+              Printversie van dit hoofdstuk
+            </Link>
           </div>
         </header>
 

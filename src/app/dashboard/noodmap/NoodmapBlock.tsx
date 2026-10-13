@@ -34,18 +34,6 @@ export function RevealAllButton() {
   );
 }
 
-export function PrintButton() {
-  return (
-    <button
-      type="button"
-      onClick={() => window.print()}
-      className="rounded-xl border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition hover:bg-black/5 print:hidden"
-    >
-      Afdrukken of opslaan als pdf
-    </button>
-  );
-}
-
 // ---------------------------------------------------------------- weergave
 
 function Value({ field, value }: { field: Field; value: string }) {

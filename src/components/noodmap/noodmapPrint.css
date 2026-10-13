@@ -1,0 +1,423 @@
+/* Afdrukbare Noodmap: een warme, rustige map voor in een ordner. Altijd "papier": licht, ongeacht het thema. */
+
+.nm-doc {
+  --paper: #ffffff;
+  --cream: #f8f4ec;
+  --sand: #efe7d8;
+  --sage: #8a9a78;
+  --forest: #23402f;
+  --green: #149a5e;
+  --gold: #c9a15f;
+  --ink: #23291f;
+  --muted: #6b7566;
+  --line: #d9cfba;
+  color: var(--ink);
+  font-size: 10pt;
+  line-height: 1.5;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.nm-doc *,
+.nm-doc *::before,
+.nm-doc *::after {
+  box-sizing: border-box;
+}
+
+.nm-serif {
+  font-family: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  letter-spacing: -0.01em;
+}
+
+/* ---------------------------------------------------------------- scherm: losse vellen op een zachte achtergrond */
+
+.nm-doc {
+  background: #e6e0d3;
+  padding: 24px 0 48px;
+  overflow-x: auto;
+}
+
+.nm-full,
+.nm-flow {
+  width: 210mm;
+  margin: 0 auto 10mm;
+  background: var(--paper);
+  box-shadow:
+    0 1px 2px rgba(35, 41, 31, 0.08),
+    0 18px 40px -18px rgba(35, 41, 31, 0.35);
+  position: relative;
+  overflow: hidden;
+}
+
+.nm-full {
+  height: 297mm;
+}
+
+.nm-frame {
+  position: absolute;
+  inset: 16mm 14mm 18mm 24mm;
+  border: 0.3mm solid var(--sand);
+  border-radius: 6mm;
+  overflow: hidden;
+  background: #fff;
+}
+
+.nm-flow {
+  min-height: 297mm;
+  padding: 16mm 14mm 18mm 24mm;
+}
+
+/* ---------------------------------------------------------------- print */
+
+/* Eén pagina-opmaak voor alles: Chrome legt het document uit op één breedte, dus de marges mogen niet per
+   paginasoort verschillen. Omslag en tussenbladen zijn daarom een afgeronde kaart binnen de marges. */
+@page {
+  size: A4;
+  margin: 16mm 14mm 18mm 24mm;
+}
+
+@page full {
+  size: A4;
+  margin: 16mm 14mm 18mm 24mm;
+}
+
+@page flow {
+  size: A4;
+  margin: 16mm 14mm 18mm 24mm;
+  @bottom-right {
+    content: counter(page);
+    font-size: 8pt;
+    color: #9aa38f;
+  }
+}
+
+@media print {
+  html:has(.nm-doc),
+  body:has(.nm-doc) {
+    background: #fff !important;
+  }
+
+  .nm-doc {
+    background: none;
+    padding: 0;
+  }
+
+  .nm-full,
+  .nm-flow {
+    margin: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .nm-full {
+    page: full;
+    position: relative;
+    width: auto;
+    height: 262.5mm;
+    margin: 0;
+    overflow: hidden;
+    break-before: page;
+    break-after: avoid;
+  }
+
+  .nm-frame {
+    inset: 0.3mm 0.7mm 0.3mm 0.3mm;
+  }
+
+  .nm-full:first-child {
+    break-before: auto;
+  }
+
+  .nm-flow {
+    page: flow;
+    width: auto;
+    min-height: 0;
+    padding: 0 0.6mm 0 0;
+    break-before: page;
+  }
+
+  .nm-noprint {
+    display: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------- opmaak voor omslag en tussenbladen */
+
+.nm-center {
+  position: absolute;
+  inset: 0 8mm;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.nm-rule {
+  display: flex;
+  align-items: center;
+  gap: 4mm;
+  color: var(--gold);
+}
+
+.nm-rule::before,
+.nm-rule::after {
+  content: "";
+  height: 0.3mm;
+  width: 28mm;
+  background: var(--gold);
+  opacity: 0.8;
+}
+
+.nm-medallion {
+  width: 26mm;
+  height: 26mm;
+  border-radius: 50%;
+  border: 0.4mm solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sage);
+  background: var(--cream);
+}
+
+.nm-shape {
+  position: absolute;
+  pointer-events: none;
+}
+
+.nm-note {
+  display: flex;
+  gap: 4mm;
+  align-items: flex-start;
+  text-align: left;
+  background: var(--cream);
+  border: 0.3mm solid var(--sand);
+  border-radius: 4mm;
+  padding: 4.5mm 5mm;
+  max-width: 125mm;
+}
+
+.nm-note-icon {
+  flex: none;
+  width: 11mm;
+  height: 11mm;
+  border-radius: 50%;
+  background: var(--sage);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nm-tab {
+  position: absolute;
+  right: 0;
+  width: 13mm;
+  height: 22mm;
+  background: var(--sage);
+  color: #fff;
+  border-radius: 3mm 0 0 3mm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15pt;
+}
+
+/* ---------------------------------------------------------------- inhoud van de hoofdstukken */
+
+.nm-head {
+  break-after: avoid;
+  display: flex;
+  align-items: baseline;
+  gap: 3mm;
+  border-bottom: 0.35mm solid var(--gold);
+  padding-bottom: 2mm;
+  margin-bottom: 6mm;
+}
+
+.nm-head .nm-num {
+  color: var(--sage);
+  font-size: 9pt;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.nm-head h2 {
+  margin: 0;
+  font-size: 17pt;
+  font-weight: 500;
+  color: var(--forest);
+}
+
+.nm-block {
+  margin-bottom: 8mm;
+  break-inside: avoid;
+}
+
+.nm-block-long {
+  break-inside: auto;
+}
+
+.nm-block h3 {
+  break-after: avoid;
+  margin: 0 0 1.5mm;
+  font-size: 12.5pt;
+  font-weight: 500;
+  color: var(--forest);
+}
+
+.nm-intro {
+  break-after: avoid;
+  margin: 0 0 3mm;
+  font-size: 8.5pt;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.nm-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 8mm;
+}
+
+.nm-field {
+  break-inside: avoid;
+  margin-bottom: 1.5mm;
+}
+
+.nm-field.wide {
+  grid-column: 1 / -1;
+}
+
+.nm-label {
+  font-size: 7.5pt;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sage);
+}
+
+.nm-value {
+  min-height: 7mm;
+  border-bottom: 0.25mm solid var(--line);
+  padding: 1mm 0.5mm 0.6mm;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.nm-text {
+  min-height: 14mm;
+}
+
+.nm-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1mm 5mm;
+  padding-top: 1.5mm;
+  min-height: 7mm;
+  border-bottom: 0.25mm solid var(--line);
+}
+
+.nm-box {
+  display: inline-block;
+  width: 3.4mm;
+  height: 3.4mm;
+  border: 0.3mm solid var(--sage);
+  border-radius: 0.8mm;
+  vertical-align: -0.6mm;
+  margin-right: 1.8mm;
+  position: relative;
+}
+
+.nm-box.on::after {
+  content: "";
+  position: absolute;
+  left: 0.9mm;
+  top: 0.1mm;
+  width: 1.1mm;
+  height: 2mm;
+  border: solid var(--green);
+  border-width: 0 0.5mm 0.5mm 0;
+  transform: rotate(40deg);
+}
+
+.nm-check {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  min-height: 6.5mm;
+  border-bottom: 0.25mm solid var(--line);
+}
+
+.nm-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 0.3mm solid var(--line);
+  border-radius: 3mm;
+  overflow: hidden;
+  font-size: 9pt;
+}
+
+.nm-table thead {
+  display: table-header-group;
+}
+
+.nm-table th {
+  background: var(--sage);
+  color: #fff;
+  font-weight: 500;
+  text-align: left;
+  padding: 2mm 2.5mm;
+  font-size: 8.5pt;
+  font-family: var(--font-fraunces), Georgia, serif;
+}
+
+.nm-table td {
+  height: 9mm;
+  padding: 1.5mm 2.5mm;
+  vertical-align: top;
+  border-top: 0.25mm solid var(--line);
+  border-left: 0.25mm solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.nm-table td:first-child {
+  border-left: none;
+}
+
+.nm-table tr {
+  break-inside: avoid;
+}
+
+.nm-card {
+  border: 0.3mm solid var(--line);
+  border-radius: 3mm;
+  padding: 3.5mm 4.5mm 2mm;
+  margin-bottom: 4mm;
+  break-inside: avoid;
+}
+
+.nm-card-tall {
+  break-inside: auto;
+}
+
+.nm-card-title {
+  break-after: avoid;
+  margin: 0 0 2mm;
+  font-size: 10.5pt;
+  color: var(--forest);
+}
+
+.nm-foot {
+  margin-top: 10mm;
+  text-align: center;
+  color: var(--sage);
+  font-size: 8.5pt;
+}
+
+.nm-warn {
+  font-size: 8pt;
+  color: var(--muted);
+  font-style: italic;
+}

@@ -63,6 +63,27 @@ export default async function NoodmapPage() {
             </div>
           </Card>
 
+          <Card className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="max-w-xl">
+              <h2 className="text-base font-semibold text-foreground">Voor in je map: de printversie</h2>
+              <p className="mt-1 text-sm text-muted">
+                Een rustig vormgegeven map met omslag, voorwoord, tussenbladen per hoofdstuk en invulbladen. Print hem ingevuld, of blanco om met de hand
+                in te vullen, en bewaar hem in een ordner.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/afdrukken"
+                className="rounded-xl bg-gradient-to-b from-accent to-accent-dark px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:shadow-md hover:brightness-105"
+              >
+                Ingevuld bekijken
+              </Link>
+              <Link href="/afdrukken?modus=blanco" className="rounded-xl border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition hover:bg-black/5">
+                Blanco bekijken
+              </Link>
+            </div>
+          </Card>
+
           <section aria-labelledby="hoofdstukken" className="flex flex-col gap-4">
             <h2 id="hoofdstukken" className="sr-only">
               Hoofdstukken

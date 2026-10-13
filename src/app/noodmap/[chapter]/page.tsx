@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getChapter } from "@/lib/noodmap";
 import { loadNoodmapItems } from "@/lib/noodmapData";
 import { requireViewer } from "@/lib/viewerSession";
-import NoodmapBlock, { PrintButton, RevealAllButton, RevealProvider } from "@/app/dashboard/noodmap/NoodmapBlock";
+import NoodmapBlock, { RevealAllButton, RevealProvider } from "@/app/dashboard/noodmap/NoodmapBlock";
 
 export default async function NoodmapViewerChapterPage({ params }: { params: Promise<{ chapter: string }> }) {
   const viewer = await requireViewer();
@@ -29,7 +29,12 @@ export default async function NoodmapViewerChapterPage({ params }: { params: Pro
         <p className="max-w-2xl text-sm text-muted">{chapter.intro}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <RevealAllButton />
-          <PrintButton />
+          <Link
+            href={`/afdrukken?hoofdstuk=${chapter.id}`}
+            className="rounded-xl border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition hover:bg-black/5 print:hidden"
+          >
+            Printversie van dit hoofdstuk
+          </Link>
         </div>
       </header>
 
