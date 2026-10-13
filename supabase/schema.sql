@@ -1399,3 +1399,10 @@ alter table calendar_events add column if not exists kids_can_see boolean not nu
 drop policy if exists "kinderen lezen gedeelde afspraken" on calendar_events;
 create policy "kinderen lezen gedeelde afspraken" on calendar_events
   for select using (kids_can_see and user_id = (select kid_owner()));
+
+-- 58. Uitgaven per post: een bankregel, de indelingsregel voor een tegenpartij of een overige uitgave kan naast de hoofdpost ook
+-- aan een post uit Vast budget gekoppeld worden, zodat het maandoverzicht per post laat zien of je goed begroot hebt.
+-- Wordt de post verwijderd, dan blijft de uitgave bij de hoofdpost staan.
+alter table bank_transactions add column if not exists item_id uuid references budget_items (id) on delete set null;
+alter table bank_rules add column if not exists item_id uuid references budget_items (id) on delete set null;
+alter table unexpected_costs add column if not exists item_id uuid references budget_items (id) on delete set null;

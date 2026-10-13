@@ -4,12 +4,19 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
 
+/** De gekozen post uit Vast budget (optioneel); alleen een geldig id wordt opgeslagen. */
+function itemIdFrom(formData: FormData) {
+  const value = String(formData.get("item_id") ?? "");
+  return /^[0-9a-f-]{36}$/.test(value) ? value : null;
+}
+
 function fieldsFrom(formData: FormData) {
   return {
     date: String(formData.get("date")),
     category: String(formData.get("category")),
     description: String(formData.get("description") ?? "") || null,
     amount: Number(formData.get("amount")),
+    item_id: itemIdFrom(formData),
   };
 }
 

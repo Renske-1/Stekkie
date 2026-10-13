@@ -2,6 +2,7 @@ export type BankRule = {
   pattern: string;
   status: "vast" | "onvoorzien" | "genegeerd";
   section_id: string | null;
+  item_id?: string | null;
 };
 
 /** Sleutel waarop een regel een tegenpartij herkent: de naam, zonder hoofdletters en dubbele spaties. */

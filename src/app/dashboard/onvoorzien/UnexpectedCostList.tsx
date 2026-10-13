@@ -5,6 +5,7 @@ import { formatCurrency, formatDate } from "@/lib/format";
 import EditDialog from "@/components/ui/EditDialog";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { deleteUnexpectedCost } from "./actions";
+import type { PostOption } from "@/lib/expenseCategories";
 import { EditUnexpectedCostForm, type UnexpectedCost } from "./CostForms";
 
 const IMAGE_EXT = /\.(jpe?g|png|webp|gif)$/i;
@@ -13,10 +14,12 @@ export default function UnexpectedCostList({
   rows,
   receiptUrls,
   categories,
+  posts,
 }: {
   rows: UnexpectedCost[];
   receiptUrls: Record<string, string>;
   categories: string[];
+  posts: Record<string, PostOption[]>;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const editingRow = rows.find((r) => r.id === editingId) ?? null;
@@ -67,7 +70,7 @@ export default function UnexpectedCostList({
       </div>
 
       <EditDialog open={editingRow !== null} onClose={() => setEditingId(null)} title="Uitgave bewerken">
-        {editingRow && <EditUnexpectedCostForm row={editingRow} categories={categories} onSaved={() => setEditingId(null)} />}
+        {editingRow && <EditUnexpectedCostForm row={editingRow} categories={categories} posts={posts} onSaved={() => setEditingId(null)} />}
       </EditDialog>
     </>
   );

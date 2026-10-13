@@ -13,7 +13,7 @@ import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import WelcomeBanner from "@/components/WelcomeBanner";
 import MoveInDateForm from "./MoveInDateForm";
 import { AddUnexpectedCostForm } from "./onvoorzien/CostForms";
-import { expenseCategoriesFrom } from "@/lib/expenseCategories";
+import { expenseCategoriesFrom, expensePostsFrom } from "@/lib/expenseCategories";
 import MonthProgressCard from "./MonthProgressCard";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 
@@ -55,7 +55,7 @@ export default async function OverzichtPage() {
       supabase.from("savings_goals").select("month, end_balance").order("month", { ascending: true }),
       supabase.from("house_settings").select("welcome_dismissed, renovation_mode").maybeSingle(),
       supabase.from("household_settings").select("move_in_date, overview_photo_path").maybeSingle(),
-      supabase.from("budget_items").select("section_id, amount, frequency, is_estimate"),
+      supabase.from("budget_items").select("id, name, section_id, amount, frequency, is_estimate"),
       supabase.from("budget_sections").select("*").order("sort_order").order("created_at", { ascending: true }),
       supabase.from("unexpected_costs").select("date, amount, category").gte("date", monthStart).lte("date", monthEnd),
       supabase
@@ -182,7 +182,13 @@ export default async function OverzichtPage() {
 
       {!houseSettings.data?.welcome_dismissed && <WelcomeBanner />}
 
-      <AddUnexpectedCostForm categories={expenseCategoriesFrom(sections)} />
+      <AddUnexpectedCostForm
+        categories={expenseCategoriesFrom(sections)}
+        posts={expensePostsFrom(
+          sections,
+          (budgetItems.data ?? []).map((i) => ({ id: i.id as string, name: i.name as string, section_id: i.section_id as string })),
+        )}
+      />
 
       <StatGrid columns={4}>
         <StatCard label="Inkomen / maand" value={formatCurrency(totaalInkomenPerMaand)} tone="positive" />

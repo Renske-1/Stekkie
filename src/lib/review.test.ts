@@ -149,10 +149,10 @@ describe("budgetVerdict", () => {
 
 describe("summarizeBudget", () => {
   const categories = [
-    { sectionId: "a", label: "Boodschappen", type: "uitgaven" as const, planned: 800, actual: 960, manual: 0 },
-    { sectionId: "b", label: "Vervoer", type: "uitgaven" as const, planned: 400, actual: 200, manual: 0 },
-    { sectionId: "c", label: "Wonen", type: "uitgaven" as const, planned: 1000, actual: 1000, manual: 0 },
-    { sectionId: "d", label: "Salaris", type: "inkomsten" as const, planned: 5000, actual: 5000, manual: 0 },
+    { sectionId: "a", label: "Boodschappen", type: "uitgaven" as const, planned: 800, actual: 960, manual: 0, items: [], unassigned: 0 },
+    { sectionId: "b", label: "Vervoer", type: "uitgaven" as const, planned: 400, actual: 200, manual: 0, items: [], unassigned: 0 },
+    { sectionId: "c", label: "Wonen", type: "uitgaven" as const, planned: 1000, actual: 1000, manual: 0, items: [], unassigned: 0 },
+    { sectionId: "d", label: "Salaris", type: "inkomsten" as const, planned: 5000, actual: 5000, manual: 0, items: [], unassigned: 0 },
   ];
 
   it("telt de oordelen en geeft per maand gemiddelde adviezen, grootste eerst", () => {
@@ -167,8 +167,58 @@ describe("summarizeBudget", () => {
   });
 
   it("slaat kleine afwijkingen over", () => {
-    const summary = summarizeBudget([{ sectionId: "a", label: "Boodschappen", type: "uitgaven", planned: 100, actual: 120, manual: 0 }], 3);
+    const summary = summarizeBudget([{ sectionId: "a", label: "Boodschappen", type: "uitgaven", planned: 100, actual: 120, manual: 0, items: [], unassigned: 0 }], 3);
     expect(summary.counts.krap).toBe(1);
     expect(summary.advice).toEqual([]);
+  });
+});
+
+describe("uitgaven per post", () => {
+  const items = [
+    { id: "i-vast", section_id: "boodschappen", name: "Supermarkt" },
+    { id: "i-markt", section_id: "boodschappen", name: "Markt" },
+    { id: "i-salaris", section_id: "salaris", name: "Salaris Jan" },
+  ];
+
+  it("zet uitgaven naast het plan per post, uit afschriften en overige uitgaven", () => {
+    const review = computeReview(
+      input({
+        period: "2026-02",
+        items,
+        plannedMonthlyByItem: { "i-vast": 300, "i-markt": 100 },
+        transactions: [
+          { date: "2026-02-03", amount: -80, status: "vast", section_id: "boodschappen", item_id: "i-vast" },
+          { date: "2026-02-05", amount: -20, status: "vast", section_id: "boodschappen", item_id: null },
+        ],
+        manualUnexpected: [{ date: "2026-02-10", amount: 45, category: "Boodschappen", item_id: "i-markt" }],
+      }),
+    );
+    const boodschappen = review.categories.find((c) => c.sectionId === "boodschappen")!;
+    expect(boodschappen.actual).toBe(145);
+    expect(boodschappen.items).toEqual([
+      { itemId: "i-vast", name: "Supermarkt", planned: 300, actual: 80 },
+      { itemId: "i-markt", name: "Markt", planned: 100, actual: 45 },
+    ]);
+    expect(boodschappen.unassigned).toBe(20);
+  });
+
+  it("negeert een post die bij een andere hoofdpost hoort", () => {
+    const review = computeReview(
+      input({
+        period: "2026-02",
+        items,
+        plannedMonthlyByItem: {},
+        transactions: [{ date: "2026-02-03", amount: -80, status: "vast", section_id: "boodschappen", item_id: "i-salaris" }],
+      }),
+    );
+    const boodschappen = review.categories.find((c) => c.sectionId === "boodschappen")!;
+    expect(boodschappen.items).toEqual([]);
+    expect(boodschappen.unassigned).toBe(80);
+  });
+
+  it("laat een post zonder plan en zonder uitgaven weg", () => {
+    const review = computeReview(input({ period: "2026-02", items, plannedMonthlyByItem: { "i-vast": 300 } }));
+    const boodschappen = review.categories.find((c) => c.sectionId === "boodschappen")!;
+    expect(boodschappen.items.map((i) => i.name)).toEqual(["Supermarkt"]);
   });
 });

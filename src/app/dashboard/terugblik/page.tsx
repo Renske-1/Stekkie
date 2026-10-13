@@ -26,7 +26,7 @@ async function fetchAllTransactions(supabase: Awaited<ReturnType<typeof createCl
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from("bank_transactions")
-      .select("date, amount, status, section_id")
+      .select("date, amount, status, section_id, item_id")
       .gte("date", `${year}-01-01`)
       .lte("date", `${year}-12-31`)
       .order("date")
@@ -56,14 +56,18 @@ export default async function TerugblikPage({
   const [{ rows, failed }, { data: sectionData }, { data: itemData }, { data: unexpectedData }] = await Promise.all([
     fetchAllTransactions(supabase, year),
     supabase.from("budget_sections").select("id, label, type").order("sort_order").order("created_at", { ascending: true }),
-    supabase.from("budget_items").select("section_id, amount, frequency").eq("is_estimate", false),
-    supabase.from("unexpected_costs").select("date, amount, category").gte("date", `${year}-01-01`).lte("date", `${year}-12-31`),
+    supabase.from("budget_items").select("id, name, section_id, amount, frequency, is_estimate").order("name"),
+    supabase.from("unexpected_costs").select("date, amount, category, item_id").gte("date", `${year}-01-01`).lte("date", `${year}-12-31`),
   ]);
 
   const plannedMonthlyBySection: Record<string, number> = {};
+  const plannedMonthlyByItem: Record<string, number> = {};
   for (const item of itemData ?? []) {
-    plannedMonthlyBySection[item.section_id] =
-      (plannedMonthlyBySection[item.section_id] ?? 0) + monthlyAmount(Number(item.amount), item.frequency);
+    // Schattingen tellen niet mee in het plan; een uitgave mag er wel aan gekoppeld zijn.
+    if (item.is_estimate) continue;
+    const monthly = monthlyAmount(Number(item.amount), item.frequency);
+    plannedMonthlyBySection[item.section_id] = (plannedMonthlyBySection[item.section_id] ?? 0) + monthly;
+    plannedMonthlyByItem[item.id] = monthly;
   }
 
   const review = computeReview({
@@ -71,7 +75,14 @@ export default async function TerugblikPage({
     transactions: rows,
     sections: (sectionData ?? []) as { id: string; label: string; type: "inkomsten" | "uitgaven" }[],
     plannedMonthlyBySection,
-    manualUnexpected: (unexpectedData ?? []).map((e) => ({ date: e.date as string, amount: Number(e.amount), category: e.category as string })),
+    items: (itemData ?? []).map((i) => ({ id: i.id as string, section_id: i.section_id as string, name: i.name as string })),
+    plannedMonthlyByItem,
+    manualUnexpected: (unexpectedData ?? []).map((e) => ({
+      date: e.date as string,
+      amount: Number(e.amount),
+      category: e.category as string,
+      item_id: (e.item_id as string | null) ?? null,
+    })),
   });
 
   const onvoorzienTotal = review.onvoorzienBank + review.onvoorzienManual;
@@ -251,6 +262,84 @@ export default async function TerugblikPage({
               </p>
             )}
           </div>
+
+          {expenseCats.some((c) => c.items.length > 0) && (
+            <div className="rounded-xl bg-surface p-5 shadow-sm">
+              <h2 className="text-sm font-medium text-foreground">Per post</h2>
+              <p className="mt-1 text-xs text-muted">
+                Kies bij een uitgave de post uit Vast budget (bij Bankafschrift of Overige uitgaven), dan zie je hier per post of je goed begroot hebt.
+              </p>
+              <div className="mt-3 flex flex-col gap-2">
+                {expenseCats
+                  .filter((c) => c.items.length > 0)
+                  .map((c) => {
+                    const assigned = c.items.reduce((sum, i) => sum + i.actual, 0);
+                    const reliable = assigned > 0.004;
+                    return (
+                      <details key={c.sectionId} className="group rounded-lg border border-border">
+                        <summary className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm text-foreground">
+                          <span className="font-medium">{c.label}</span>
+                          <span className="text-xs text-muted">
+                            {c.items.length} post{c.items.length === 1 ? "" : "en"}
+                          </span>
+                        </summary>
+                        <div className="overflow-x-auto px-3 pb-3">
+                          <table className="w-full text-sm">
+                            <thead>
+                              <tr className="text-left text-xs text-muted">
+                                <th className="py-2 pr-3 font-normal">Post</th>
+                                <th className="px-3 py-2 text-right font-normal">Gepland</th>
+                                <th className="px-3 py-2 text-right font-normal">Werkelijk</th>
+                                <th className="px-3 py-2 text-right font-normal">Verschil</th>
+                                <th className="py-2 pl-3 text-right font-normal">Oordeel</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {c.items.map((i) => {
+                                const diff = i.planned - i.actual;
+                                const verdict = reliable ? budgetVerdict(i.planned, i.actual) : null;
+                                return (
+                                  <tr key={i.itemId} className="border-t border-border">
+                                    <td className="py-2 pr-3 text-foreground">{i.name}</td>
+                                    <td className="px-3 py-2 text-right text-muted">{formatCurrency(i.planned)}</td>
+                                    <td className="px-3 py-2 text-right text-foreground">{formatCurrency(i.actual)}</td>
+                                    <td className={`px-3 py-2 text-right ${diff >= 0 ? "text-[var(--huis-groen)]" : "text-danger"}`}>
+                                      {diff >= 0 ? "" : "−"}
+                                      {formatCurrency(Math.abs(diff))}
+                                    </td>
+                                    <td className="py-2 pl-3 text-right">
+                                      {verdict && (
+                                        <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${VERDICT_STYLE[verdict]}`}>
+                                          {VERDICT_LABEL[verdict]}
+                                        </span>
+                                      )}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                              {c.unassigned > 0.004 && (
+                                <tr className="border-t border-border">
+                                  <td className="py-2 pr-3 text-muted" colSpan={2}>
+                                    Nog niet bij een post ingedeeld
+                                  </td>
+                                  <td className="px-3 py-2 text-right text-foreground">{formatCurrency(c.unassigned)}</td>
+                                  <td className="px-3 py-2" colSpan={2} />
+                                </tr>
+                              )}
+                            </tbody>
+                          </table>
+                          {!reliable && (
+                            <p className="mt-1 text-xs text-muted">
+                              Er is nog niets bij een post van {c.label} ingedeeld, dus een oordeel per post is nog niet te geven.
+                            </p>
+                          )}
+                        </div>
+                      </details>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
 
           {incomeCats.length > 0 && (
             <div className="rounded-xl bg-surface p-5 shadow-sm">

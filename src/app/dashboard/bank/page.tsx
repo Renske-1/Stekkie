@@ -6,7 +6,7 @@ import PageHeader from "@/components/PageHeader";
 import PeriodNav from "@/components/PeriodNav";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import BankImport from "./BankImport";
-import TransactionList, { type SectionOption, type Transaction } from "./TransactionList";
+import TransactionList, { type ItemOption, type SectionOption, type Transaction } from "./TransactionList";
 
 export const metadata = { title: "Bankafschrift" };
 
@@ -25,19 +25,21 @@ export default async function BankPage({
 
   let query = supabase
     .from("bank_transactions")
-    .select("id, date, amount, counterparty, description, status, section_id")
+    .select("id, date, amount, counterparty, description, status, section_id, item_id")
     .order("date", { ascending: false })
     .limit(1000);
   query = onlyNew ? query.eq("status", "nieuw") : query.gte("date", start).lte("date", end);
 
-  const [{ data, error }, { data: sectionData }, { count: newCount }] = await Promise.all([
+  const [{ data, error }, { data: sectionData }, { count: newCount }, { data: itemData }] = await Promise.all([
     query,
     supabase.from("budget_sections").select("id, label, type").order("sort_order").order("created_at", { ascending: true }),
     supabase.from("bank_transactions").select("id", { count: "exact", head: true }).eq("status", "nieuw"),
+    supabase.from("budget_items").select("id, name, section_id").order("name"),
   ]);
 
   const transactions = (data ?? []) as Transaction[];
   const sections = (sectionData ?? []) as SectionOption[];
+  const items = (itemData ?? []) as ItemOption[];
   const counted = transactions.filter((t) => t.status !== "genegeerd");
   const income = counted.filter((t) => t.amount > 0).reduce((sum, t) => sum + Number(t.amount), 0);
   const spent = counted.filter((t) => t.amount < 0).reduce((sum, t) => sum - Number(t.amount), 0);
@@ -86,7 +88,7 @@ export default async function BankPage({
             </>
           )}
 
-          <TransactionList transactions={transactions} sections={sections} />
+          <TransactionList transactions={transactions} sections={sections} items={items} />
         </>
       )}
     </div>

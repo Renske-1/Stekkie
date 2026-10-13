@@ -3,6 +3,7 @@ export type ReviewTransaction = {
   amount: number; // positief = binnengekomen, negatief = uitgegeven
   status: "nieuw" | "vast" | "onvoorzien" | "genegeerd";
   section_id: string | null;
+  item_id?: string | null;
 };
 
 export type ReviewSection = { id: string; label: string; type: "inkomsten" | "uitgaven" };
@@ -14,14 +15,19 @@ export type ReviewInput = {
   sections: ReviewSection[];
   /** Geplande bedrag per maand per hoofdpost (uit Vast budget, zonder schattingen). */
   plannedMonthlyBySection: Record<string, number>;
+  /** De posten van Vast budget, en het geplande bedrag per maand per post (zonder schattingen). */
+  items?: { id: string; section_id: string; name: string }[];
+  plannedMonthlyByItem?: Record<string, number>;
   /**
    * Handmatig vastgelegde overige uitgaven. Heeft de categorie dezelfde naam als een hoofdpost uit Vast budget,
    * dan telt de uitgave bij die hoofdpost mee; anders blijft hij apart staan.
    */
-  manualUnexpected: { date: string; amount: number; category?: string }[];
+  manualUnexpected: { date: string; amount: number; category?: string; item_id?: string | null }[];
 };
 
 export type ReviewMonth = { month: string; income: number; spent: number };
+
+export type ReviewItem = { itemId: string; name: string; planned: number; actual: number };
 
 export type ReviewCategory = {
   sectionId: string;
@@ -31,6 +37,10 @@ export type ReviewCategory = {
   actual: number;
   /** Het deel van `actual` dat uit Overige uitgaven komt (de rest komt van bankafschriften). */
   manual: number;
+  /** Per post van deze hoofdpost wat gepland en uitgegeven is. */
+  items: ReviewItem[];
+  /** Het deel van `actual` dat nog niet aan een post is gekoppeld. */
+  unassigned: number;
 };
 
 export type Review = {
@@ -96,7 +106,33 @@ export function computeReview(input: ReviewInput): Review {
         .reduce((sum, t) => sum + (section.type === "uitgaven" ? -t.amount : t.amount), 0);
       const manualPart = manualBySection.get(section.id) ?? 0;
       const planned = (input.plannedMonthlyBySection[section.id] ?? 0) * monthsWithData;
-      return { sectionId: section.id, label: section.label, type: section.type, planned, actual: fromBank + manualPart, manual: manualPart };
+
+      // Per post: alleen uitgaven die echt bij een post van déze hoofdpost horen tellen mee.
+      const sectionItems = (input.items ?? []).filter((i) => i.section_id === section.id);
+      const sign = section.type === "uitgaven" ? -1 : 1;
+      const items: ReviewItem[] = sectionItems
+        .map((item) => {
+          const bank = counted
+            .filter((t) => t.status === "vast" && t.section_id === section.id && t.item_id === item.id)
+            .reduce((sum, t) => sum + sign * t.amount, 0);
+          const manualItem =
+            section.type !== "uitgaven"
+              ? 0
+              : manual
+                  .filter((e) => e.item_id === item.id && normalize(e.category ?? "") === normalize(section.label))
+                  .reduce((sum, e) => sum + e.amount, 0);
+          return {
+            itemId: item.id,
+            name: item.name,
+            planned: (input.plannedMonthlyByItem?.[item.id] ?? 0) * monthsWithData,
+            actual: bank + manualItem,
+          };
+        })
+        .filter((i) => i.planned > 0 || Math.abs(i.actual) > 0.004);
+      const actual = fromBank + manualPart;
+      const unassigned = actual - items.reduce((sum, i) => sum + i.actual, 0);
+
+      return { sectionId: section.id, label: section.label, type: section.type, planned, actual, manual: manualPart, items, unassigned };
     })
     .filter((c) => c.planned > 0 || Math.abs(c.actual) > 0.004);
 

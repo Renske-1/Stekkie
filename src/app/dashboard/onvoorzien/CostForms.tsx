@@ -9,7 +9,7 @@ import AddCard from "@/components/ui/AddCard";
 import { useToast } from "@/components/ToastProvider";
 import ReceiptPicker from "@/components/ui/ReceiptPicker";
 import { addUnexpectedCost, updateUnexpectedCost } from "./actions";
-import { matchCategory } from "@/lib/expenseCategories";
+import { matchCategory, type PostOption } from "@/lib/expenseCategories";
 import { todayISO } from "@/lib/format";
 import { parseReceipt } from "@/lib/receiptParse";
 import { readReceiptText } from "@/lib/receiptOcr";
@@ -28,7 +28,7 @@ type ScanState =
   | { status: "done"; message: string; warn: boolean }
   | { status: "failed"; message: string };
 
-export function AddUnexpectedCostForm({ categories }: { categories: string[] }) {
+export function AddUnexpectedCostForm({ categories, posts }: { categories: string[]; posts: Record<string, PostOption[]> }) {
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -37,6 +37,7 @@ export function AddUnexpectedCostForm({ categories }: { categories: string[] }) 
   const [pickerKey, setPickerKey] = useState(0);
   const [date, setDate] = useState(todayISO());
   const [category, setCategory] = useState(categories[0]);
+  const [itemId, setItemId] = useState("");
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [scan, setScan] = useState<ScanState>({ status: "idle" });
@@ -80,6 +81,7 @@ export function AddUnexpectedCostForm({ categories }: { categories: string[] }) 
       const matched = parsed.category ? matchCategory(parsed.category, categories) : null;
       if (matched && !touched.current.has("category")) {
         setCategory(matched);
+        setItemId("");
         filled.push("categorie");
       }
       if (parsed.merchant && !touched.current.has("description")) {
@@ -115,6 +117,7 @@ export function AddUnexpectedCostForm({ categories }: { categories: string[] }) 
       setPickerKey((k) => k + 1);
       setDate(todayISO());
       setCategory(categories[0]);
+      setItemId("");
       setAmount("");
       setDescription("");
       touched.current.clear();
@@ -172,6 +175,7 @@ export function AddUnexpectedCostForm({ categories }: { categories: string[] }) 
           onChange={(e) => {
             touch("category");
             setCategory(e.target.value);
+            setItemId("");
           }}
           required
         >
@@ -181,6 +185,16 @@ export function AddUnexpectedCostForm({ categories }: { categories: string[] }) 
             </option>
           ))}
         </Select>
+        {(posts[category] ?? []).length > 0 && (
+          <Select label="Post (optioneel)" name="item_id" value={itemId} onChange={(e) => setItemId(e.target.value)}>
+            <option value="">Geen specifieke post</option>
+            {(posts[category] ?? []).map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </Select>
+        )}
         <Input
           label="Bedrag (€)"
           type="number"
@@ -222,12 +236,15 @@ export type UnexpectedCost = {
   description: string | null;
   amount: number;
   receipt_path: string | null;
+  item_id?: string | null;
 };
 
-export function EditUnexpectedCostForm({ row, categories, onSaved }: { row: UnexpectedCost; categories: string[]; onSaved: () => void }) {
+export function EditUnexpectedCostForm({ row, categories, posts, onSaved }: { row: UnexpectedCost; categories: string[]; posts: Record<string, PostOption[]>; onSaved: () => void }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<File | null>(null);
+  const [category, setCategory] = useState(row.category);
+  const [itemId, setItemId] = useState(row.item_id ?? "");
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -250,7 +267,16 @@ export function EditUnexpectedCostForm({ row, categories, onSaved }: { row: Unex
         <Input label="Datum" type="date" name="date" defaultValue={row.date} required />
         <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" defaultValue={row.amount} required />
       </div>
-      <Select label="Categorie" name="category" defaultValue={row.category} required>
+      <Select
+        label="Categorie"
+        name="category"
+        value={category}
+        onChange={(e) => {
+          setCategory(e.target.value);
+          setItemId("");
+        }}
+        required
+      >
         {categories.includes(row.category) ? null : <option value={row.category}>{row.category}</option>}
         {categories.map((c) => (
           <option key={c} value={c}>
@@ -258,6 +284,16 @@ export function EditUnexpectedCostForm({ row, categories, onSaved }: { row: Unex
           </option>
         ))}
       </Select>
+      {(posts[category] ?? []).length > 0 && (
+        <Select label="Post (optioneel)" name="item_id" value={itemId} onChange={(e) => setItemId(e.target.value)}>
+          <option value="">Geen specifieke post</option>
+          {(posts[category] ?? []).map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </Select>
+      )}
       <ReceiptPicker
         label={row.receipt_path ? "Nieuw bewijs (vervangt het huidige)" : "Bewijs (bonnetje / factuur)"}
         onChange={setReceipt}
