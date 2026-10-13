@@ -23,12 +23,11 @@ export async function login(_prevState: AuthFormState, formData: FormData) {
   // bijbehorende account. Een onbekende naam geeft dezelfde melding als een fout wachtwoord.
   let email = identifier;
   if (!identifier.includes("@")) {
-    const { data: kid } = await createServiceClient()
-      .from("kid_profiles")
-      .select("auth_email")
-      .eq("username", identifier.toLowerCase())
-      .maybeSingle();
-    email = (kid?.auth_email as string | undefined) ?? "onbekend@kind.stekkie.example.com";
+    const admin = createServiceClient();
+    const username = identifier.toLowerCase();
+    const { data: kid } = await admin.from("kid_profiles").select("auth_email").eq("username", username).maybeSingle();
+    const { data: viewer } = kid ? { data: null } : await admin.from("noodmap_viewers").select("auth_email").eq("username", username).maybeSingle();
+    email = ((kid?.auth_email ?? viewer?.auth_email) as string | undefined) ?? "onbekend@kind.stekkie.example.com";
   }
 
   const supabase = await createClient();
@@ -38,8 +37,11 @@ export async function login(_prevState: AuthFormState, formData: FormData) {
     return { error: "Inloggen mislukt. Controleer je gegevens." };
   }
 
-  const { data: kidProfile } = await supabase.from("kid_profiles").select("kid_id").eq("kid_id", data.user.id).maybeSingle();
-  redirect(kidProfile ? "/kind" : "/dashboard");
+  const [{ data: kidProfile }, { data: viewerProfile }] = await Promise.all([
+    supabase.from("kid_profiles").select("kid_id").eq("kid_id", data.user.id).maybeSingle(),
+    supabase.from("noodmap_viewers").select("viewer_id").eq("viewer_id", data.user.id).maybeSingle(),
+  ]);
+  redirect(kidProfile ? "/kind" : viewerProfile ? "/noodmap" : "/dashboard");
 }
 
 export async function logout() {

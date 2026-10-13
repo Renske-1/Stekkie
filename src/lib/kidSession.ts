@@ -39,7 +39,7 @@ export async function requireKid(): Promise<KidProfile> {
   return data as KidProfile;
 }
 
-/** Voor acties van ouders: ingelogd en geen kindaccount. Geeft het id van de ingelogde ouder terug. */
+/** Voor acties van ouders: ingelogd en geen kindaccount of vertrouwd persoon. Geeft het id van de ingelogde ouder terug. */
 export async function requireParent(): Promise<string> {
   const supabase = await createClient();
   const {
@@ -47,7 +47,10 @@ export async function requireParent(): Promise<string> {
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Niet ingelogd.");
 
-  const { data } = await supabase.from("kid_profiles").select("kid_id").eq("kid_id", user.id).maybeSingle();
-  if (data) throw new Error("Geen toegang.");
+  const [{ data: kid }, { data: viewer }] = await Promise.all([
+    supabase.from("kid_profiles").select("kid_id").eq("kid_id", user.id).maybeSingle(),
+    supabase.from("noodmap_viewers").select("viewer_id").eq("viewer_id", user.id).maybeSingle(),
+  ]);
+  if (kid || viewer) throw new Error("Geen toegang.");
   return user.id;
 }

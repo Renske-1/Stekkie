@@ -1406,3 +1406,76 @@ create policy "kinderen lezen gedeelde afspraken" on calendar_events
 alter table bank_transactions add column if not exists item_id uuid references budget_items (id) on delete set null;
 alter table bank_rules add column if not exists item_id uuid references budget_items (id) on delete set null;
 alter table unexpected_costs add column if not exists item_id uuid references budget_items (id) on delete set null;
+
+-- 59. Noodmap: alles wat een partner of vertrouwd persoon moet weten als jij er even niet bent. De gegevens
+-- staan per huishouden (net als de rest); gevoelige velden (BSN, IBAN, medisch, wensen) zijn door de app
+-- versleuteld voordat ze hier komen. Vertrouwde personen krijgen een eigen inlog waarmee ze alleen mogen
+-- lezen, en alleen de hoofdstukken die de ouder voor hen aanvinkt.
+create table if not exists noodmap_items (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default household_owner() references auth.users (id) on delete cascade,
+  chapter text not null,
+  block text not null,
+  position integer not null default 0,
+  fields jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists noodmap_items_user_chapter_idx on noodmap_items (user_id, chapter);
+
+create table if not exists noodmap_viewers (
+  viewer_id uuid primary key references auth.users (id) on delete cascade,
+  owner_id uuid not null references auth.users (id) on delete cascade,
+  name text not null,
+  relation text,
+  username text not null,
+  auth_email text not null,
+  chapters text[] not null default '{}',
+  created_at timestamptz not null default now()
+);
+
+create unique index if not exists noodmap_viewers_username_idx on noodmap_viewers (lower(username));
+create index if not exists noodmap_viewers_owner_idx on noodmap_viewers (owner_id);
+
+-- Voor een vertrouwd persoon: bij welk huishouden hoort het en welke hoofdstukken mag het lezen.
+create or replace function viewer_owner()
+returns uuid
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select owner_id from noodmap_viewers where viewer_id = auth.uid();
+$$;
+
+create or replace function viewer_chapters()
+returns text[]
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce((select chapters from noodmap_viewers where viewer_id = auth.uid()), '{}');
+$$;
+
+alter table noodmap_items enable row level security;
+
+drop policy if exists "huishouden" on noodmap_items;
+create policy "huishouden" on noodmap_items
+  for all using (user_id = (select household_owner())) with check (user_id = (select household_owner()));
+
+drop policy if exists "vertrouwde personen lezen" on noodmap_items;
+create policy "vertrouwde personen lezen" on noodmap_items
+  for select using (user_id = (select viewer_owner()) and chapter = any ((select viewer_chapters())));
+
+alter table noodmap_viewers enable row level security;
+
+drop policy if exists "eigen koppeling en ouders lezen" on noodmap_viewers;
+create policy "eigen koppeling en ouders lezen" on noodmap_viewers
+  for select using (viewer_id = auth.uid() or owner_id = (select household_owner()));
+
+-- Ouders mogen de hoofdstukken en naam wijzigen; aanmaken en verwijderen gaat via de app (service-role).
+drop policy if exists "ouders wijzigen" on noodmap_viewers;
+create policy "ouders wijzigen" on noodmap_viewers
+  for update using (owner_id = (select household_owner())) with check (owner_id = (select household_owner()));

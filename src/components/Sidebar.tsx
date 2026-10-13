@@ -95,7 +95,7 @@ export default function Sidebar({
 
   return (
     <>
-      <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between bg-[var(--color-sidebar-bg)] px-4 py-3 text-white md:hidden">
+      <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between bg-[var(--color-sidebar-bg)] px-4 py-3 text-white md:hidden print:hidden">
         <Link href={TOP_LINK.href}>
           <Image src="/logo.png" alt="Stekkie" width={140} height={45} className="h-8 w-auto rounded-md" />
         </Link>
@@ -123,7 +123,7 @@ export default function Sidebar({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 -translate-x-full flex-col justify-between overflow-y-auto bg-gradient-to-b from-[var(--color-sidebar-bg)] to-[#161a13] text-white transition-transform duration-200 md:static md:z-auto md:w-60 md:translate-x-0 ${
+        className={`print:hidden fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 -translate-x-full flex-col justify-between overflow-y-auto bg-gradient-to-b from-[var(--color-sidebar-bg)] to-[#161a13] text-white transition-transform duration-200 md:static md:z-auto md:w-60 md:translate-x-0 ${
           open ? "translate-x-0" : ""
         }`}
       >

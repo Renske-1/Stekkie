@@ -30,7 +30,8 @@ export async function listAccounts(): Promise<AccountSummary[]> {
   const { data: links } = await createServiceClient().from("household_members").select("member_id, owner_id");
   // Kinderaccounts horen bij hun ouders en worden daar beheerd; ze staan niet in deze lijst.
   const { data: kidRows } = await createServiceClient().from("kid_profiles").select("kid_id");
-  const kidIds = new Set((kidRows ?? []).map((k) => k.kid_id as string));
+  const { data: viewerRows } = await createServiceClient().from("noodmap_viewers").select("viewer_id");
+  const kidIds = new Set([...(kidRows ?? []).map((k) => k.kid_id as string), ...(viewerRows ?? []).map((v) => v.viewer_id as string)]);
   const emailById = new Map(data.users.map((u) => [u.id, u.email ?? ""]));
   const ownerOfMember = new Map((links ?? []).map((l) => [l.member_id as string, l.owner_id as string]));
   const memberOfOwner = new Map((links ?? []).map((l) => [l.owner_id as string, l.member_id as string]));

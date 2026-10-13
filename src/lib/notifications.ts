@@ -29,7 +29,7 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
   // Alleen in de eerste week van de maand kijken we of er een maandoverzicht van de vorige maand klaarstaat.
   const checkMonthReview = Number(today.slice(8, 10)) <= 7;
 
-  const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings, calendarEvents, bankLastMonth, spentLastMonth] = await Promise.all([
+  const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings, calendarEvents, bankLastMonth, spentLastMonth, noodmapCheck] = await Promise.all([
     supabase
       .from("planning_tasks")
       .select("id, name, start_date")
@@ -49,6 +49,7 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
     checkMonthReview
       ? supabase.from("unexpected_costs").select("id").eq("user_id", ownerId).gte("date", previousRange.start).lte("date", previousRange.end).limit(1)
       : Promise.resolve({ data: [] as { id: string }[] }),
+    supabase.from("noodmap_items").select("fields").eq("user_id", ownerId).eq("block", "controle").limit(1).maybeSingle(),
   ]);
 
   const reminders: Reminder[] = [];
@@ -86,6 +87,19 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
       message: `Maandoverzicht ${monthTitle(previousMonth).toLowerCase()} staat klaar: zo goed had je het begroot`,
       href: `/dashboard/terugblik?maand=${previousMonth}`,
     });
+  }
+
+  // De jaarlijkse controle van de noodmap: vanaf twee weken voor de ingevulde datum.
+  const nextCheck = (noodmapCheck.data?.fields as Record<string, string> | undefined)?.volgende_controle;
+  if (nextCheck && /^\d{4}-\d{2}-\d{2}$/.test(nextCheck)) {
+    const dagen = daysBetween(today, nextCheck);
+    if (dagen <= 14) {
+      reminders.push({
+        id: `noodmap-controle-${nextCheck}`,
+        message: dagen <= 0 ? "Noodmap: tijd voor de jaarlijkse controle" : `Noodmap: jaarlijkse controle over ${dagen} ${dagen === 1 ? "dag" : "dagen"}`,
+        href: "/dashboard/noodmap/controle",
+      });
+    }
   }
 
   // Alleen herinneren als de gebruiker deze functie al eens heeft gebruikt.

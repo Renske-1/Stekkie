@@ -1,12 +1,12 @@
 "use server";
 
-import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { friendlyError } from "@/lib/errors";
 import { getHouseholdOwnerId } from "@/lib/household";
+import { createInvitedUser, generateLoginPassword, usernameTaken } from "@/lib/loginAccounts";
 import { requireParent } from "@/lib/kidSession";
 import { KID_COLORS, KID_EMOJIS, kidEmailCandidates, normalizeUsername, roundMoney } from "@/lib/kids";
 import { todayISO } from "@/lib/format";
@@ -14,17 +14,6 @@ import { todayISO } from "@/lib/format";
 const MAX_KIDS = 6;
 
 export type KidCredentials = { name: string; username: string; password: string };
-
-const WORDS = [
-  "zon", "maan", "ster", "wolk", "regen", "bloem", "appel", "peer", "kikker", "vlinder", "beer", "vis",
-  "boot", "trein", "taart", "koek", "draak", "uil", "paard", "konijn", "tulp", "berg", "strand", "gras",
-];
-
-/** Twee woorden en een getal: makkelijk te onthouden en over te typen voor een kind. */
-function generateKidPassword() {
-  const pick = () => WORDS[randomInt(WORDS.length)];
-  return `${pick()}-${pick()}-${randomInt(100, 1000)}`;
-}
 
 function revalidateKids() {
   revalidatePath("/dashboard/kinderen");
@@ -87,25 +76,10 @@ export async function createKid(formData: FormData): Promise<KidCredentials> {
   if ((count ?? 0) >= MAX_KIDS) throw new Error(`Je kunt maximaal ${MAX_KIDS} kinderen toevoegen.`);
 
   const admin = createServiceClient();
-  const { data: taken } = await admin.from("kid_profiles").select("kid_id").ilike("username", username).maybeSingle();
-  if (taken) throw new Error("Deze gebruikersnaam is al in gebruik. Kies een andere.");
+  if (await usernameTaken(admin, username)) throw new Error("Deze gebruikersnaam is al in gebruik. Kies een andere.");
 
-  const password = generateKidPassword();
-  let created: { id: string; email: string } | null = null;
-
-  for (const email of kidEmailCandidates(username)) {
-    await admin.from("invited_emails").upsert({ email });
-    const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-    await admin.from("invited_emails").delete().eq("email", email);
-    if (data?.user) {
-      created = { id: data.user.id, email };
-      break;
-    }
-    if (error?.message.toLowerCase().includes("already")) {
-      throw new Error("Deze gebruikersnaam is al in gebruik. Kies een andere.");
-    }
-  }
-  if (!created) throw new Error("Het account aanmaken is mislukt. Probeer het nog eens.");
+  const password = generateLoginPassword();
+  const created = await createInvitedUser(admin, kidEmailCandidates(username), password);
 
   const { error: profileError } = await admin.from("kid_profiles").insert({
     kid_id: created.id,
@@ -127,7 +101,7 @@ export async function createKid(formData: FormData): Promise<KidCredentials> {
 /** Geeft het kind een nieuw wachtwoord (bijvoorbeeld als het kwijt is). */
 export async function resetKidPassword(kidId: string): Promise<KidCredentials> {
   const { kid } = await ownKid(kidId);
-  const password = generateKidPassword();
+  const password = generateLoginPassword();
   const { error } = await createServiceClient().auth.admin.updateUserById(kidId, { password });
   if (error) throw new Error("Nieuw wachtwoord instellen mislukt.");
   return { name: kid.name, username: kid.username, password };

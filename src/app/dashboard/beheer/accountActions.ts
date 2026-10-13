@@ -175,6 +175,10 @@ export async function deleteAccount(userId: string, confirmEmail: string) {
   for (const kid of kids ?? []) {
     await admin.auth.admin.deleteUser(kid.kid_id as string);
   }
+  const { data: viewers } = await admin.from("noodmap_viewers").select("viewer_id").eq("owner_id", userId);
+  for (const viewer of viewers ?? []) {
+    await admin.auth.admin.deleteUser(viewer.viewer_id as string);
+  }
 
   for (const bucket of USER_BUCKETS) {
     const files = await listAllFiles(admin.storage, bucket, userId);

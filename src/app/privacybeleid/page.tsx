@@ -46,6 +46,12 @@ export default function PrivacybeleidPage() {
             opslaat, komt de foto als bewijs in je eigen, afgeschermde opslag.
           </li>
           <li>
+            <strong>Noodmap</strong>: gegevens die je zelf invult voor je naasten, zoals contactpersonen, documenten,
+            verzekeringen, medische informatie en wensen. BSN, IBAN, medische gegevens en wensen worden versleuteld
+            opgeslagen. Alleen je huishouden en de personen aan wie jij een eigen leesinlog geeft, kunnen de door jou gekozen
+            onderdelen zien. Wachtwoorden en pincodes bewaar je hier niet.
+          </li>
+          <li>
             <strong>Technische gegevens</strong>: standaard verkeersgegevens die elke website
             verzamelt om te werken, zoals IP-adres, browsertype en tijdstip van bezoek — via de
             logs van onze hostingpartijen.
