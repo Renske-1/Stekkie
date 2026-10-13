@@ -33,7 +33,7 @@ export async function searchAll(query: string): Promise<SearchResult[]> {
     supabase.from("inspirations").select("id, note").ilike("note", like).limit(5),
     supabase.from("budget_items").select("id, name").ilike("name", like).limit(5),
     supabase.from("extra_income").select("id, note").ilike("note", like).limit(5),
-    supabase.from("unexpected_costs").select("id, description").ilike("description", like).limit(5),
+    supabase.from("unexpected_costs").select("id, description, kind, date").ilike("description", like).limit(5),
     supabase.from("calendar_events").select("id, title, date").ilike("title", like).limit(5),
   ]);
 
@@ -72,7 +72,11 @@ export async function searchAll(query: string): Promise<SearchResult[]> {
     results.push({ category: "Extra inkomsten", label: row.note ?? "", href: "/dashboard/extra-inkomsten" });
   }
   for (const row of unexpectedCosts.data ?? []) {
-    results.push({ category: "Overige uitgaven", label: row.description ?? "", href: "/dashboard/onvoorzien" });
+    results.push(
+      row.kind === "boekje"
+        ? { category: "Huishoudboekje", label: row.description ?? "", href: `/dashboard/huishoudboekje?maand=${String(row.date).slice(0, 7)}` }
+        : { category: "Overige uitgaven", label: row.description ?? "", href: "/dashboard/onvoorzien" },
+    );
   }
   for (const row of agenda.data ?? []) {
     results.push({

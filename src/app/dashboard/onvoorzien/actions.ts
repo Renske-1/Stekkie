@@ -25,11 +25,13 @@ export async function addUnexpectedCost(formData: FormData) {
 
   const { error } = await supabase.from("unexpected_costs").insert({
     ...fieldsFrom(formData),
+    kind: formData.get("kind") === "boekje" ? "boekje" : "overig",
     receipt_path: String(formData.get("receipt_path") ?? "") || null,
   });
   if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/onvoorzien");
+  revalidatePath("/dashboard/huishoudboekje");
   revalidatePath("/dashboard");
 }
 
@@ -44,6 +46,7 @@ export async function updateUnexpectedCost(id: string, formData: FormData) {
   if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/onvoorzien");
+  revalidatePath("/dashboard/huishoudboekje");
   revalidatePath("/dashboard");
 }
 
@@ -55,6 +58,7 @@ export async function deleteUnexpectedCost(id: string) {
   if (row?.receipt_path) await supabase.storage.from("documenten").remove([row.receipt_path]);
 
   revalidatePath("/dashboard/onvoorzien");
+  revalidatePath("/dashboard/huishoudboekje");
   revalidatePath("/dashboard");
 }
 

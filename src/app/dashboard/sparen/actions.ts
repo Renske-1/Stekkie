@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
 import { todayISO } from "@/lib/format";
+import { setAsideNote } from "@/lib/huishoudboekje";
 
 export async function addSavingsGoal(formData: FormData) {
   const supabase = await createClient();
@@ -114,4 +115,36 @@ export async function deleteEntry(id: string) {
   const { error } = await supabase.from("savings_bucket_entries").delete().eq("id", id);
   if (error) throw new Error(friendlyError(error));
   revalidatePath("/dashboard/sparen");
+}
+
+/**
+ * Zet een deel van een inkomen dat niet elke maand binnenkomt (kinderbijslag) opzij in een spaarpotje. Het bedrag
+ * komt als inleg in het potje, met een notitie waaraan we later zien wat er al opzij is gezet.
+ */
+export async function setAside(formData: FormData) {
+  const label = String(formData.get("label") ?? "").trim().slice(0, 80);
+  if (!label) throw new Error("Er ontbreekt een omschrijving.");
+
+  const amount = Number(String(formData.get("amount") ?? "").replace(",", "."));
+  if (!Number.isFinite(amount) || amount <= 0 || amount >= 100000) throw new Error("Vul een geldig bedrag in.");
+
+  const supabase = await createClient();
+  let bucketId = String(formData.get("bucket_id") ?? "");
+
+  const newName = String(formData.get("new_bucket_name") ?? "").trim().slice(0, 60);
+  if (newName) {
+    const { data: created, error } = await supabase.from("savings_buckets").insert({ name: newName }).select("id").single();
+    if (error || !created) throw new Error(friendlyError(error ?? { message: "" }));
+    bucketId = created.id as string;
+  }
+  if (!/^[0-9a-f-]{36}$/.test(bucketId)) throw new Error("Kies een spaarpotje.");
+
+  const { error } = await supabase
+    .from("savings_bucket_entries")
+    .insert({ bucket_id: bucketId, amount: Math.round(amount * 100) / 100, date: todayISO(), note: setAsideNote(label) });
+  if (error) throw new Error(friendlyError(error));
+
+  revalidatePath("/dashboard/sparen");
+  revalidatePath("/dashboard/huishoudboekje");
+  revalidatePath("/dashboard");
 }

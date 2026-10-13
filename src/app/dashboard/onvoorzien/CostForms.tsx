@@ -29,9 +29,23 @@ type ScanState =
   | { status: "done"; message: string; warn: boolean }
   | { status: "failed"; message: string };
 
-export function AddUnexpectedCostForm({ categories, posts }: { categories: string[]; posts: Record<string, PostOption[]> }) {
+export function AddUnexpectedCostForm({
+  categories,
+  posts,
+  kind = "overig",
+  keepOpen = false,
+  defaultOpen = false,
+}: {
+  categories: string[];
+  posts: Record<string, PostOption[]>;
+  /** "boekje" = een gewone aankoop uit het huishoudboekje; "overig" = een eenmalige uitgave buiten het budget. */
+  kind?: "overig" | "boekje";
+  /** Na het opslaan open blijven (en datum en hoofdpost onthouden), zodat je meteen de volgende aankoop kunt invoeren. */
+  keepOpen?: boolean;
+  defaultOpen?: boolean;
+}) {
   const { showToast } = useToast();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<File | null>(null);
@@ -116,16 +130,18 @@ export function AddUnexpectedCostForm({ categories, posts }: { categories: strin
       form.reset();
       setReceipt(null);
       setPickerKey((k) => k + 1);
-      setDate(todayISO());
-      setCategory(categories[0]);
       setItemId("");
       setAmount("");
       setDescription("");
       touched.current.clear();
       scanRun.current++;
       setScan({ status: "idle" });
-      setOpen(false);
-      showToast("Uitgave toegevoegd.");
+      if (!keepOpen) {
+        setDate(todayISO());
+        setCategory(categories[0]);
+        setOpen(false);
+      }
+      showToast(kind === "boekje" ? "Aankoop opgeslagen." : "Uitgave toegevoegd.");
     } catch (err) {
       setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
@@ -134,8 +150,9 @@ export function AddUnexpectedCostForm({ categories, posts }: { categories: strin
   }
 
   return (
-    <AddCard open={open} onOpenChange={setOpen} label="Nieuwe uitgave" title="Nieuwe uitgave">
+    <AddCard open={open} onOpenChange={setOpen} label={kind === "boekje" ? "Nieuwe aankoop" : "Nieuwe uitgave"} title={kind === "boekje" ? "Nieuwe aankoop" : "Nieuwe uitgave"}>
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <input type="hidden" name="kind" value={kind} />
         <div className="flex flex-col gap-2 sm:col-span-3">
           <ReceiptPicker
             key={pickerKey}
@@ -238,6 +255,7 @@ export type UnexpectedCost = {
   amount: number;
   receipt_path: string | null;
   item_id?: string | null;
+  kind?: "overig" | "boekje";
 };
 
 export function EditUnexpectedCostForm({ row, categories, posts, onSaved }: { row: UnexpectedCost; categories: string[]; posts: Record<string, PostOption[]>; onSaved: () => void }) {

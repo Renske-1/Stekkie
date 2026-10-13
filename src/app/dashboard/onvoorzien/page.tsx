@@ -12,7 +12,7 @@ export const metadata = { title: "Overige uitgaven" };
 
 export default async function OnvoorzienPage() {
   const supabase = await createClient();
-  const { data } = await supabase.from("unexpected_costs").select("*").order("date", { ascending: false });
+  const { data } = await supabase.from("unexpected_costs").select("*").eq("kind", "overig").order("date", { ascending: false });
 
   const rows = (data ?? []) as UnexpectedCost[];
   const { categories, posts } = await loadExpenseOptions(supabase);

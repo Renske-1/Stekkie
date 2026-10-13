@@ -1484,3 +1484,8 @@ create policy "ouders wijzigen" on noodmap_viewers
 -- 1e van januari, april, juli en oktober). Zonder maanden wordt het bedrag zoals altijd omgerekend naar een
 -- maandgemiddelde.
 alter table budget_items add column if not exists months smallint[];
+
+-- 61. Huishoudboekje: aankopen die je meteen noteert (boodschappen, kleding, ...) staan in dezelfde tabel als de
+-- overige uitgaven, met een soort. 'overig' = eenmalig buiten het budget (de pagina Overige uitgaven), 'boekje' =
+-- een gewone aankoop uit het huishoudboekje. Beide tellen mee in de maandoverzichten.
+alter table unexpected_costs add column if not exists kind text not null default 'overig' check (kind in ('overig', 'boekje'));

@@ -34,7 +34,7 @@ const SECTION_DEFS: Record<string, SectionDef> = {
     ],
   },
   onvoorzien: {
-    label: "Overige uitgaven",
+    label: "Overige uitgaven en huishoudboekje",
     table: "unexpected_costs",
     select: "date, category, description, amount",
     orderBy: "date",

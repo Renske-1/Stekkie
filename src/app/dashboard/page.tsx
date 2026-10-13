@@ -13,6 +13,8 @@ import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import WelcomeBanner from "@/components/WelcomeBanner";
 import MoveInDateForm from "./MoveInDateForm";
 import { AddUnexpectedCostForm } from "./onvoorzien/CostForms";
+import SetAsideCard from "./huishoudboekje/SetAsideCard";
+import { loadSetAside } from "@/lib/setAsideData";
 import { expenseCategoriesFrom, expensePostsFrom } from "@/lib/expenseCategories";
 import MonthProgressCard from "./MonthProgressCard";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
@@ -57,7 +59,7 @@ export default async function OverzichtPage() {
       supabase.from("household_settings").select("move_in_date, overview_photo_path").maybeSingle(),
       supabase.from("budget_items").select("id, name, section_id, amount, frequency, months, is_estimate"),
       supabase.from("budget_sections").select("*").order("sort_order").order("created_at", { ascending: true }),
-      supabase.from("unexpected_costs").select("date, amount, category").gte("date", monthStart).lte("date", monthEnd),
+      supabase.from("unexpected_costs").select("date, amount, category, kind").gte("date", monthStart).lte("date", monthEnd),
       supabase
         .from("bank_transactions")
         .select("date, amount, status, section_id")
@@ -66,7 +68,7 @@ export default async function OverzichtPage() {
         .limit(1000),
     ]);
 
-  const onvoorzienDezeMaand = (unexpectedCosts.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
+  const onvoorzienDezeMaand = (unexpectedCosts.data ?? []).filter((r) => r.kind !== "boekje").reduce((sum, r) => sum + Number(r.amount), 0);
 
   const overviewPhotoUrl = await getOverviewPhotoUrl(householdSettings.data?.overview_photo_path ?? null);
 
@@ -90,6 +92,13 @@ export default async function OverzichtPage() {
       color: SECTION_PALETTE[i % SECTION_PALETTE.length],
     }))
     .filter((s) => s.value > 0);
+
+  const setAside = await loadSetAside(
+    supabase,
+    currentMonth(),
+    (budgetItems.data ?? []).map((i) => ({ id: i.id as string, name: i.name as string, amount: Number(i.amount), section_id: i.section_id as string, is_estimate: i.is_estimate as boolean, months: i.months as number[] | null })),
+    sections,
+  );
 
   const totaalInkomenPerMaand = monthlyForSection((s) => s?.type === "inkomsten");
   const totaalSparenPerMaand = monthlyForSection((s) => s?.role === "sparen");
@@ -202,6 +211,8 @@ export default async function OverzichtPage() {
           tone={saldoPerMaand >= 0 ? "positive" : "negative"}
         />
       </StatGrid>
+
+      <SetAsideCard incomes={setAside.incomes} buckets={setAside.buckets} alreadySet={setAside.alreadySet} />
 
       {monthReview.monthsWithData > 0 && (
         <MonthProgressCard
