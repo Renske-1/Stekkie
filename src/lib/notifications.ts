@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "./supabase/server";
 import { getHouseholdOwnerId } from "./household";
-import { addDays, currentWeekStart, daysBetween, todayISO } from "./format";
+import { addDays, currentWeekStart, daysBetween, monthRange, monthTitle, shiftMonth, todayISO } from "./format";
 import { nextMaintenanceDue } from "./maintenance";
 import { occurrencesBetween, shortTime, type AgendaEvent } from "./agenda";
 import { fetchVuilnisOphaaldata } from "./vuilnis";
@@ -24,8 +24,12 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
   const today = todayISO();
   const in7Days = addDays(today, 7);
   const weekStart = currentWeekStart();
+  const previousMonth = shiftMonth(today.slice(0, 7), -1);
+  const previousRange = monthRange(previousMonth);
+  // Alleen in de eerste week van de maand kijken we of er een maandoverzicht van de vorige maand klaarstaat.
+  const checkMonthReview = Number(today.slice(8, 10)) <= 7;
 
-  const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings, calendarEvents] = await Promise.all([
+  const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings, calendarEvents, bankLastMonth, spentLastMonth] = await Promise.all([
     supabase
       .from("planning_tasks")
       .select("id, name, start_date")
@@ -39,6 +43,12 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
     supabase.from("maintenance_tasks").select("id, name, frequency_months, last_done").eq("user_id", ownerId),
     supabase.from("household_settings").select("vuilnis_bagid").eq("owner_id", ownerId).maybeSingle(),
     supabase.from("calendar_events").select("*").eq("user_id", ownerId).limit(1000),
+    checkMonthReview
+      ? supabase.from("bank_transactions").select("id").eq("user_id", ownerId).gte("date", previousRange.start).lte("date", previousRange.end).limit(1)
+      : Promise.resolve({ data: [] as { id: string }[] }),
+    checkMonthReview
+      ? supabase.from("unexpected_costs").select("id").eq("user_id", ownerId).gte("date", previousRange.start).lte("date", previousRange.end).limit(1)
+      : Promise.resolve({ data: [] as { id: string }[] }),
   ]);
 
   const reminders: Reminder[] = [];
@@ -66,6 +76,15 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
       id: `agenda-${o.event.id}-${o.date}`,
       message: `Agenda: ${o.event.title} ${dag}${tijd}`,
       href: `/dashboard/agenda?maand=${o.date.slice(0, 7)}`,
+    });
+  }
+
+  // Het maandoverzicht van de vorige maand: wat je begrootte tegenover wat je uitgaf.
+  if ((bankLastMonth.data ?? []).length > 0 || (spentLastMonth.data ?? []).length > 0) {
+    reminders.push({
+      id: `maandoverzicht-${previousMonth}`,
+      message: `Maandoverzicht ${monthTitle(previousMonth).toLowerCase()} staat klaar: zo goed had je het begroot`,
+      href: `/dashboard/terugblik?maand=${previousMonth}`,
     });
   }
 

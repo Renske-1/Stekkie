@@ -14,8 +14,11 @@ export type ReviewInput = {
   sections: ReviewSection[];
   /** Geplande bedrag per maand per hoofdpost (uit Vast budget, zonder schattingen). */
   plannedMonthlyBySection: Record<string, number>;
-  /** Handmatig vastgelegde onvoorziene kosten (de pagina Overige uitgaven). */
-  manualUnexpected: { date: string; amount: number }[];
+  /**
+   * Handmatig vastgelegde overige uitgaven. Heeft de categorie dezelfde naam als een hoofdpost uit Vast budget,
+   * dan telt de uitgave bij die hoofdpost mee; anders blijft hij apart staan.
+   */
+  manualUnexpected: { date: string; amount: number; category?: string }[];
 };
 
 export type ReviewMonth = { month: string; income: number; spent: number };
@@ -26,6 +29,8 @@ export type ReviewCategory = {
   type: "inkomsten" | "uitgaven";
   planned: number;
   actual: number;
+  /** Het deel van `actual` dat uit Overige uitgaven komt (de rest komt van bankafschriften). */
+  manual: number;
 };
 
 export type Review = {
@@ -43,6 +48,7 @@ export type Review = {
 };
 
 const inPeriod = (date: string, period: string) => date.startsWith(period);
+const normalize = (text: string) => text.trim().toLowerCase();
 
 function monthsOf(period: string) {
   if (period.length === 7) return [period];
@@ -55,25 +61,42 @@ function monthsOf(period: string) {
  */
 export function computeReview(input: ReviewInput): Review {
   const counted = input.transactions.filter((t) => t.status !== "genegeerd" && inPeriod(t.date, input.period));
+  const manual = input.manualUnexpected.filter((e) => inPeriod(e.date, input.period));
 
   const months: ReviewMonth[] = monthsOf(input.period).map((month) => {
     const rows = counted.filter((t) => t.date.startsWith(month));
     return {
       month,
       income: rows.filter((t) => t.amount > 0).reduce((sum, t) => sum + t.amount, 0),
-      spent: rows.filter((t) => t.amount < 0).reduce((sum, t) => sum - t.amount, 0),
+      spent:
+        rows.filter((t) => t.amount < 0).reduce((sum, t) => sum - t.amount, 0) +
+        manual.filter((e) => e.date.startsWith(month)).reduce((sum, e) => sum + e.amount, 0),
     };
   });
 
-  const monthsWithData = months.filter((m) => counted.some((t) => t.date.startsWith(m.month))).length;
+  const monthsWithData = months.filter(
+    (m) => counted.some((t) => t.date.startsWith(m.month)) || manual.some((e) => e.date.startsWith(m.month)),
+  ).length;
+
+  // Een overige uitgave hoort bij de uitgavenpost met dezelfde naam als zijn categorie.
+  const sectionForCategory = (category: string | undefined) =>
+    category ? input.sections.find((s) => s.type === "uitgaven" && normalize(s.label) === normalize(category)) : undefined;
+  const manualBySection = new Map<string, number>();
+  let manualUnmatched = 0;
+  for (const e of manual) {
+    const section = sectionForCategory(e.category);
+    if (section) manualBySection.set(section.id, (manualBySection.get(section.id) ?? 0) + e.amount);
+    else manualUnmatched += e.amount;
+  }
 
   const categories: ReviewCategory[] = input.sections
     .map((section) => {
-      const actual = counted
+      const fromBank = counted
         .filter((t) => t.status === "vast" && t.section_id === section.id)
         .reduce((sum, t) => sum + (section.type === "uitgaven" ? -t.amount : t.amount), 0);
+      const manualPart = manualBySection.get(section.id) ?? 0;
       const planned = (input.plannedMonthlyBySection[section.id] ?? 0) * monthsWithData;
-      return { sectionId: section.id, label: section.label, type: section.type, planned, actual };
+      return { sectionId: section.id, label: section.label, type: section.type, planned, actual: fromBank + manualPart, manual: manualPart };
     })
     .filter((c) => c.planned > 0 || Math.abs(c.actual) > 0.004);
 
@@ -87,9 +110,7 @@ export function computeReview(input: ReviewInput): Review {
     spent: months.reduce((sum, m) => sum + m.spent, 0),
     categories,
     onvoorzienBank: onvoorzien.reduce((sum, t) => sum - t.amount, 0),
-    onvoorzienManual: input.manualUnexpected
-      .filter((e) => inPeriod(e.date, input.period))
-      .reduce((sum, e) => sum + e.amount, 0),
+    onvoorzienManual: manualUnmatched,
     unsortedSpent: open.filter((t) => t.amount < 0).reduce((sum, t) => sum - t.amount, 0),
     unsortedIncome: open.filter((t) => t.amount > 0).reduce((sum, t) => sum + t.amount, 0),
     unsortedCount: open.length,
@@ -116,5 +137,73 @@ export function planProgress(spent: number, planned: number, dayOfMonth: number,
     elapsedPercent: elapsed * 100,
     remaining: planned - spent,
     ahead: planned > 0 && (spent > planned || percent > elapsed * 100 + 10),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Hoe goed was het begroot?
+// ---------------------------------------------------------------------------------------------
+
+export type BudgetVerdict = "goed" | "ruim" | "krap" | "niet-begroot";
+
+export const VERDICT_LABEL: Record<BudgetVerdict, string> = {
+  goed: "Goed begroot",
+  ruim: "Ruim begroot",
+  krap: "Te krap begroot",
+  "niet-begroot": "Niet begroot",
+};
+
+/**
+ * Oordeel over één post: tot 85% van het plan uitgegeven is ruim begroot, tot 5% erboven is goed
+ * (een beetje afwijken hoort erbij), daarboven is het te krap. Zonder plan maar mét uitgaven: niet begroot.
+ */
+export function budgetVerdict(planned: number, actual: number): BudgetVerdict | null {
+  if (planned <= 0.004) return actual > 0.004 ? "niet-begroot" : null;
+  const ratio = actual / planned;
+  if (ratio < 0.85) return "ruim";
+  if (ratio <= 1.05) return "goed";
+  return "krap";
+}
+
+export type BudgetAdvice = { label: string; verdict: BudgetVerdict; perMonth: number; text: string };
+
+export type BudgetSummary = {
+  planned: number;
+  actual: number;
+  counts: Record<BudgetVerdict, number>;
+  /** Welke posten het meest bijgesteld kunnen worden, grootste afwijking eerst. */
+  advice: BudgetAdvice[];
+};
+
+const MIN_ADVICE = 10; // per maand: kleinere afwijkingen zijn geen advies waard
+
+/** Vat de uitgavenposten van een maand of jaar samen: hoeveel posten kloppen, en waar je het budget kunt bijstellen. */
+export function summarizeBudget(categories: ReviewCategory[], monthsWithData: number): BudgetSummary {
+  const expenses = categories.filter((c) => c.type === "uitgaven");
+  const counts: Record<BudgetVerdict, number> = { goed: 0, ruim: 0, krap: 0, "niet-begroot": 0 };
+  const advice: BudgetAdvice[] = [];
+  const months = Math.max(1, monthsWithData);
+
+  for (const c of expenses) {
+    const verdict = budgetVerdict(c.planned, c.actual);
+    if (!verdict) continue;
+    counts[verdict]++;
+    const perMonth = Math.round(Math.abs(c.actual - c.planned) / months);
+    if (verdict === "goed" || perMonth < MIN_ADVICE) continue;
+    const text =
+      verdict === "krap"
+        ? `${c.label}: gemiddeld € ${perMonth} per maand meer uitgegeven dan begroot. Overweeg het budget te verhogen.`
+        : verdict === "ruim"
+          ? `${c.label}: gemiddeld € ${perMonth} per maand over. Je kunt dit budget verlagen of het extra sparen.`
+          : `${c.label}: gemiddeld € ${perMonth} per maand uitgegeven zonder dat het begroot is. Voeg het toe aan Vast budget.`;
+    advice.push({ label: c.label, verdict, perMonth, text });
+  }
+
+  advice.sort((a, b) => b.perMonth - a.perMonth);
+  return {
+    planned: expenses.reduce((sum, c) => sum + c.planned, 0),
+    actual: expenses.reduce((sum, c) => sum + c.actual, 0),
+    counts,
+    advice,
   };
 }

@@ -57,7 +57,7 @@ export default async function OverzichtPage() {
       supabase.from("household_settings").select("move_in_date, overview_photo_path").maybeSingle(),
       supabase.from("budget_items").select("section_id, amount, frequency, is_estimate"),
       supabase.from("budget_sections").select("*").order("sort_order").order("created_at", { ascending: true }),
-      supabase.from("unexpected_costs").select("amount").gte("date", monthStart).lte("date", monthEnd),
+      supabase.from("unexpected_costs").select("date, amount, category").gte("date", monthStart).lte("date", monthEnd),
       supabase
         .from("bank_transactions")
         .select("date, amount, status, section_id")
@@ -105,7 +105,7 @@ export default async function OverzichtPage() {
     transactions: (bankThisMonth.data ?? []) as ReviewTransaction[],
     sections: sections.map((s) => ({ id: s.id, label: s.label, type: s.type })),
     plannedMonthlyBySection,
-    manualUnexpected: [],
+    manualUnexpected: (unexpectedCosts.data ?? []).map((r) => ({ date: r.date as string, amount: Number(r.amount), category: r.category as string })),
   });
   const savingsSpent = monthReview.categories
     .filter((c) => sectionById.get(c.sectionId)?.role === "sparen")

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeReview, type ReviewInput } from "./review";
+import { budgetVerdict, computeReview, summarizeBudget, type ReviewInput } from "./review";
 
 const sections = [
   { id: "boodschappen", label: "Boodschappen", type: "uitgaven" as const },
@@ -104,5 +104,71 @@ describe("planProgress", () => {
   it("deelt niet door nul zonder plan", async () => {
     const { planProgress } = await import("./review");
     expect(planProgress(50, 0, 5, 30).percent).toBe(0);
+  });
+});
+
+describe("overige uitgaven bij een hoofdpost", () => {
+  it("telt een overige uitgave mee bij de hoofdpost met dezelfde naam", () => {
+    const review = computeReview(
+      input({
+        period: "2026-02",
+        manualUnexpected: [
+          { date: "2026-02-10", amount: 45, category: "boodschappen" },
+          { date: "2026-02-11", amount: 20, category: "Auto" },
+        ],
+      }),
+    );
+    const boodschappen = review.categories.find((c) => c.sectionId === "boodschappen")!;
+    expect(boodschappen).toMatchObject({ actual: 125, manual: 45 });
+    expect(review.onvoorzienManual).toBe(20);
+    expect(review.spent).toBe(185 + 45 + 20);
+  });
+
+  it("telt een maand met alleen overige uitgaven mee voor het plan", () => {
+    const review = computeReview(
+      input({ period: "2026-04", transactions: [], manualUnexpected: [{ date: "2026-04-02", amount: 30, category: "Boodschappen" }] }),
+    );
+    expect(review.monthsWithData).toBe(1);
+    expect(review.categories.find((c) => c.sectionId === "boodschappen")).toMatchObject({ planned: 400, actual: 30 });
+  });
+});
+
+describe("budgetVerdict", () => {
+  it("oordeelt ruim, goed of te krap", () => {
+    expect(budgetVerdict(400, 300)).toBe("ruim");
+    expect(budgetVerdict(400, 340)).toBe("goed");
+    expect(budgetVerdict(400, 420)).toBe("goed");
+    expect(budgetVerdict(400, 460)).toBe("krap");
+  });
+
+  it("herkent uitgaven zonder plan en posten zonder beweging", () => {
+    expect(budgetVerdict(0, 50)).toBe("niet-begroot");
+    expect(budgetVerdict(0, 0)).toBeNull();
+  });
+});
+
+describe("summarizeBudget", () => {
+  const categories = [
+    { sectionId: "a", label: "Boodschappen", type: "uitgaven" as const, planned: 800, actual: 960, manual: 0 },
+    { sectionId: "b", label: "Vervoer", type: "uitgaven" as const, planned: 400, actual: 200, manual: 0 },
+    { sectionId: "c", label: "Wonen", type: "uitgaven" as const, planned: 1000, actual: 1000, manual: 0 },
+    { sectionId: "d", label: "Salaris", type: "inkomsten" as const, planned: 5000, actual: 5000, manual: 0 },
+  ];
+
+  it("telt de oordelen en geeft per maand gemiddelde adviezen, grootste eerst", () => {
+    const summary = summarizeBudget(categories, 2);
+    expect(summary.counts).toEqual({ goed: 1, ruim: 1, krap: 1, "niet-begroot": 0 });
+    expect(summary.planned).toBe(2200);
+    expect(summary.actual).toBe(2160);
+    expect(summary.advice.map((a) => [a.label, a.perMonth])).toEqual([
+      ["Vervoer", 100],
+      ["Boodschappen", 80],
+    ]);
+  });
+
+  it("slaat kleine afwijkingen over", () => {
+    const summary = summarizeBudget([{ sectionId: "a", label: "Boodschappen", type: "uitgaven", planned: 100, actual: 120, manual: 0 }], 3);
+    expect(summary.counts.krap).toBe(1);
+    expect(summary.advice).toEqual([]);
   });
 });

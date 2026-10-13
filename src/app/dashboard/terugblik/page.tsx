@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { currentMonth, formatCurrency, monthTitle } from "@/lib/format";
 import { monthlyAmount } from "@/lib/budget";
-import { computeReview, type ReviewTransaction } from "@/lib/review";
+import { budgetVerdict, computeReview, summarizeBudget, VERDICT_LABEL, type BudgetVerdict, type ReviewTransaction } from "@/lib/review";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
 import BarChart from "@/components/charts/BarChart";
@@ -10,6 +10,13 @@ import PeriodNav from "@/components/PeriodNav";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
 
 export const metadata = { title: "Terugblik" };
+
+const VERDICT_STYLE: Record<BudgetVerdict, string> = {
+  goed: "bg-[var(--huis-groen)]/12 text-[var(--huis-groen)]",
+  ruim: "bg-nav-blue/12 text-nav-blue",
+  krap: "bg-danger/10 text-danger",
+  "niet-begroot": "bg-yellow-500/15 text-yellow-700",
+};
 
 const MONTH_NAMES = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 const PAGE = 1000;
@@ -50,7 +57,7 @@ export default async function TerugblikPage({
     fetchAllTransactions(supabase, year),
     supabase.from("budget_sections").select("id, label, type").order("sort_order").order("created_at", { ascending: true }),
     supabase.from("budget_items").select("section_id, amount, frequency").eq("is_estimate", false),
-    supabase.from("unexpected_costs").select("date, amount").gte("date", `${year}-01-01`).lte("date", `${year}-12-31`),
+    supabase.from("unexpected_costs").select("date, amount, category").gte("date", `${year}-01-01`).lte("date", `${year}-12-31`),
   ]);
 
   const plannedMonthlyBySection: Record<string, number> = {};
@@ -64,13 +71,15 @@ export default async function TerugblikPage({
     transactions: rows,
     sections: (sectionData ?? []) as { id: string; label: string; type: "inkomsten" | "uitgaven" }[],
     plannedMonthlyBySection,
-    manualUnexpected: (unexpectedData ?? []).map((e) => ({ date: e.date as string, amount: Number(e.amount) })),
+    manualUnexpected: (unexpectedData ?? []).map((e) => ({ date: e.date as string, amount: Number(e.amount), category: e.category as string })),
   });
 
   const onvoorzienTotal = review.onvoorzienBank + review.onvoorzienManual;
   const expenseCats = review.categories.filter((c) => c.type === "uitgaven");
   const incomeCats = review.categories.filter((c) => c.type === "inkomsten");
   const verschil = review.income - review.spent;
+  const summary = summarizeBudget(review.categories, review.monthsWithData);
+  const usedPct = summary.planned > 0 ? Math.round((summary.actual / summary.planned) * 100) : null;
   const title = requestedMonth ? monthTitle(requestedMonth) : year;
 
   return (
@@ -78,8 +87,8 @@ export default async function TerugblikPage({
       <PageHeader
         icon={NAV_ICON_PATHS.terugblik}
         color="accent"
-        title="Terugblik"
-        subtitle="Wat er echt binnenkwam en uitging, naast wat je had gepland in Vast budget."
+        title={requestedMonth ? "Maandoverzicht" : "Terugblik"}
+        subtitle="Wat er echt binnenkwam en uitging, naast wat je had gepland in Vast budget: en of je het goed begroot hebt."
       />
 
       <PeriodNav basePath="/dashboard/terugblik" year={year} month={requestedMonth} allowYear />
@@ -107,6 +116,48 @@ export default async function TerugblikPage({
               tone={verschil >= 0 ? "positive" : "negative"}
             />
           </StatGrid>
+
+          {summary.planned > 0 && (
+            <div className="rounded-xl bg-surface p-5 shadow-sm">
+              <h2 className="text-sm font-medium text-foreground">Hoe goed had je het begroot?</h2>
+              <p className="mt-2 text-sm text-foreground">
+                Je begrootte {formatCurrency(summary.planned)} aan uitgaven en gaf {formatCurrency(summary.actual)} uit
+                {usedPct !== null && <> ({usedPct}%)</>}.{" "}
+                {summary.counts.goed + summary.counts.ruim + summary.counts.krap + summary.counts["niet-begroot"] > 0 && (
+                  <>
+                    {summary.counts.goed} van de{" "}
+                    {summary.counts.goed + summary.counts.ruim + summary.counts.krap + summary.counts["niet-begroot"]} posten{" "}
+                    {summary.counts.goed === 1 ? "was" : "waren"} goed begroot.
+                  </>
+                )}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {(["goed", "ruim", "krap", "niet-begroot"] as const)
+                  .filter((v) => summary.counts[v] > 0)
+                  .map((v) => (
+                    <span key={v} className={`rounded-full px-3 py-1 text-xs font-medium ${VERDICT_STYLE[v]}`}>
+                      {summary.counts[v]} × {VERDICT_LABEL[v].toLowerCase()}
+                    </span>
+                  ))}
+              </div>
+              {summary.advice.length > 0 && (
+                <div className="mt-4 border-t border-border pt-3">
+                  <p className="text-xs font-medium tracking-wide text-muted uppercase">Wat je kunt bijstellen</p>
+                  <ul className="mt-2 flex flex-col gap-1.5 text-sm text-foreground">
+                    {summary.advice.slice(0, 5).map((a) => (
+                      <li key={a.label} className="flex gap-2">
+                        <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${a.verdict === "ruim" ? "bg-nav-blue" : a.verdict === "krap" ? "bg-danger" : "bg-yellow-500"}`} />
+                        {a.text}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link href="/dashboard/budget" className="mt-3 inline-block text-sm text-[var(--huis-accent)] underline">
+                    Naar Vast budget
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
 
           {!requestedMonth && (
             <div className="rounded-xl bg-surface p-5 shadow-sm">
@@ -137,7 +188,8 @@ export default async function TerugblikPage({
             <h2 className="text-sm font-medium text-foreground">Uitgaven: gepland en werkelijk</h2>
             <p className="mt-1 text-xs text-muted">
               Gepland is je Vast budget per maand, vermenigvuldigd met het aantal maanden waarvoor je iets hebt ingelezen
-              ({review.monthsWithData}). Schattingen tellen niet mee.
+              of ingevoerd ({review.monthsWithData}). Schattingen tellen niet mee. Overige uitgaven tellen mee bij de hoofdpost met
+              dezelfde naam als hun categorie.
             </p>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-sm">
@@ -146,20 +198,32 @@ export default async function TerugblikPage({
                     <th className="py-2 pr-3 font-normal">Hoofdpost</th>
                     <th className="px-3 py-2 text-right font-normal">Gepland</th>
                     <th className="px-3 py-2 text-right font-normal">Werkelijk</th>
-                    <th className="py-2 pl-3 text-right font-normal">Verschil</th>
+                    <th className="px-3 py-2 text-right font-normal">Verschil</th>
+                    <th className="py-2 pl-3 text-right font-normal">Oordeel</th>
                   </tr>
                 </thead>
                 <tbody>
                   {expenseCats.map((c) => {
                     const diff = c.planned - c.actual;
+                    const verdict = budgetVerdict(c.planned, c.actual);
                     return (
                       <tr key={c.sectionId} className="border-t border-border">
-                        <td className="py-2 pr-3 text-foreground">{c.label}</td>
+                        <td className="py-2 pr-3 text-foreground">
+                          {c.label}
+                          {c.manual > 0 && <span className="block text-xs text-muted">waarvan {formatCurrency(c.manual)} uit Overige uitgaven</span>}
+                        </td>
                         <td className="px-3 py-2 text-right text-muted">{formatCurrency(c.planned)}</td>
                         <td className="px-3 py-2 text-right text-foreground">{formatCurrency(c.actual)}</td>
-                        <td className={`py-2 pl-3 text-right ${diff >= 0 ? "text-[var(--huis-groen)]" : "text-danger"}`}>
+                        <td className={`px-3 py-2 text-right ${diff >= 0 ? "text-[var(--huis-groen)]" : "text-danger"}`}>
                           {diff >= 0 ? "" : "−"}
                           {formatCurrency(Math.abs(diff))}
+                        </td>
+                        <td className="py-2 pl-3 text-right">
+                          {verdict && (
+                            <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${VERDICT_STYLE[verdict]}`}>
+                              {VERDICT_LABEL[verdict]}
+                            </span>
+                          )}
                         </td>
                       </tr>
                     );
@@ -174,6 +238,7 @@ export default async function TerugblikPage({
                       </td>
                       <td className="px-3 py-2 text-right text-muted">—</td>
                       <td className="px-3 py-2 text-right text-foreground">{formatCurrency(onvoorzienTotal)}</td>
+                      <td className="px-3 py-2 text-right text-muted">—</td>
                       <td className="py-2 pl-3 text-right text-muted">—</td>
                     </tr>
                   )}
@@ -182,7 +247,7 @@ export default async function TerugblikPage({
             </div>
             {review.onvoorzienManual > 0 && review.onvoorzienBank > 0 && (
               <p className="mt-2 text-xs text-muted">
-                Staat dezelfde kost zowel op je afschrift als bij Overige uitgaven, dan telt hij hier dubbel.
+                Staat dezelfde kost zowel op je afschrift (ingedeeld of als onvoorzien) als bij Overige uitgaven, dan telt hij dubbel. Kies dan één van de twee.
               </p>
             )}
           </div>
