@@ -1,17 +1,18 @@
-/* Afdrukbare Noodmap: een warme, rustige map voor in een ordner. Altijd "papier": licht, ongeacht het thema. */
+/* Afdrukbare Noodmap in de huisstijl van Stekkie: wit papier, Stekkie-groen en -blauwgroen, Geist als lettertype.
+   Altijd "papier": licht, ongeacht het thema. */
 
 .nm-doc {
   --paper: #ffffff;
-  --cream: #f8f4ec;
-  --sand: #efe7d8;
-  --sage: #8a9a78;
-  --forest: #23402f;
   --green: #149a5e;
-  --gold: #c9a15f;
+  --green-dark: #0c7548;
+  --teal: #2b6f66;
+  --tint: #eaf6ef;
   --ink: #23291f;
-  --muted: #6b7566;
-  --line: #d9cfba;
+  --muted: #6b7280;
+  --line: #ddd8cc;
+  --border: #e5e0d8;
   color: var(--ink);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   font-size: 10pt;
   line-height: 1.5;
   -webkit-print-color-adjust: exact;
@@ -24,15 +25,16 @@
   box-sizing: border-box;
 }
 
-.nm-serif {
-  font-family: var(--font-fraunces), Georgia, "Times New Roman", serif;
-  letter-spacing: -0.01em;
+/* Koppen en titels: Geist, vet en strak, zoals in de app. */
+.nm-head-font {
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 /* ---------------------------------------------------------------- scherm: losse vellen op een zachte achtergrond */
 
 .nm-doc {
-  background: #e6e0d3;
+  background: #e9e6df;
   padding: 24px 0 48px;
   overflow-x: auto;
 }
@@ -56,8 +58,8 @@
 .nm-frame {
   position: absolute;
   inset: 16mm 14mm 18mm 24mm;
-  border: 0.3mm solid var(--sand);
-  border-radius: 6mm;
+  border: 0.3mm solid var(--border);
+  border-radius: 5mm;
   overflow: hidden;
   background: #fff;
 }
@@ -87,7 +89,7 @@
   @bottom-right {
     content: counter(page);
     font-size: 8pt;
-    color: #9aa38f;
+    color: #9ca3af;
   }
 }
 
@@ -117,14 +119,13 @@
     margin: 0;
     overflow: hidden;
     break-before: page;
-    break-after: avoid;
   }
 
   .nm-frame {
     inset: 0.3mm 0.7mm 0.3mm 0.3mm;
   }
 
-  .nm-full:first-child {
+  .nm-doc > .nm-full:first-child {
     break-before: auto;
   }
 
@@ -141,73 +142,54 @@
   }
 }
 
-/* ---------------------------------------------------------------- opmaak voor omslag en tussenbladen */
+/* ---------------------------------------------------------------- omslag, voorwoord en tussenbladen */
 
-.nm-center {
+.nm-skyline {
   position: absolute;
-  inset: 0 8mm;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.nm-page-inner {
+  position: absolute;
+  inset: 0;
+  padding: 18mm 16mm 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
 }
 
-.nm-rule {
-  display: flex;
-  align-items: center;
-  gap: 4mm;
-  color: var(--gold);
-}
-
-.nm-rule::before,
-.nm-rule::after {
-  content: "";
-  height: 0.3mm;
-  width: 28mm;
-  background: var(--gold);
-  opacity: 0.8;
-}
-
-.nm-medallion {
-  width: 26mm;
-  height: 26mm;
-  border-radius: 50%;
-  border: 0.4mm solid var(--gold);
+.nm-tile {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--sage);
-  background: var(--cream);
+  border-radius: 4.5mm;
 }
 
-.nm-shape {
-  position: absolute;
-  pointer-events: none;
+.nm-bar {
+  height: 1.2mm;
+  width: 18mm;
+  border-radius: 1mm;
+  background: var(--green);
 }
 
 .nm-note {
-  display: flex;
-  gap: 4mm;
-  align-items: flex-start;
-  text-align: left;
-  background: var(--cream);
-  border: 0.3mm solid var(--sand);
-  border-radius: 4mm;
-  padding: 4.5mm 5mm;
-  max-width: 125mm;
+  border-left: 1.2mm solid var(--green);
+  background: #f6f4ee;
+  border-radius: 0 3mm 3mm 0;
+  padding: 3.5mm 5mm;
+  max-width: 130mm;
 }
 
-.nm-note-icon {
-  flex: none;
-  width: 11mm;
-  height: 11mm;
-  border-radius: 50%;
-  background: var(--sage);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.nm-note-title {
+  display: block;
+  font-size: 9pt;
+  font-weight: 600;
+  color: var(--green-dark);
+  margin-bottom: 0.8mm;
 }
 
 .nm-tab {
@@ -215,13 +197,13 @@
   right: 0;
   width: 13mm;
   height: 22mm;
-  background: var(--sage);
   color: #fff;
   border-radius: 3mm 0 0 3mm;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 15pt;
+  font-size: 14pt;
+  font-weight: 600;
 }
 
 /* ---------------------------------------------------------------- inhoud van de hoofdstukken */
@@ -231,23 +213,23 @@
   display: flex;
   align-items: baseline;
   gap: 3mm;
-  border-bottom: 0.35mm solid var(--gold);
+  border-bottom: 0.5mm solid var(--green);
   padding-bottom: 2mm;
   margin-bottom: 6mm;
 }
 
 .nm-head .nm-num {
-  color: var(--sage);
-  font-size: 9pt;
-  letter-spacing: 0.12em;
+  color: var(--teal);
+  font-size: 8.5pt;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .nm-head h2 {
   margin: 0;
   font-size: 17pt;
-  font-weight: 500;
-  color: var(--forest);
+  color: var(--ink);
 }
 
 .nm-block {
@@ -262,16 +244,14 @@
 .nm-block h3 {
   break-after: avoid;
   margin: 0 0 1.5mm;
-  font-size: 12.5pt;
-  font-weight: 500;
-  color: var(--forest);
+  font-size: 12pt;
+  color: var(--green-dark);
 }
 
 .nm-intro {
   break-after: avoid;
   margin: 0 0 3mm;
   font-size: 8.5pt;
-  font-style: italic;
   color: var(--muted);
 }
 
@@ -292,9 +272,10 @@
 
 .nm-label {
   font-size: 7.5pt;
-  letter-spacing: 0.04em;
+  font-weight: 500;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: var(--sage);
+  color: var(--teal);
 }
 
 .nm-value {
@@ -322,7 +303,7 @@
   display: inline-block;
   width: 3.4mm;
   height: 3.4mm;
-  border: 0.3mm solid var(--sage);
+  border: 0.3mm solid var(--teal);
   border-radius: 0.8mm;
   vertical-align: -0.6mm;
   margin-right: 1.8mm;
@@ -364,13 +345,12 @@
 }
 
 .nm-table th {
-  background: var(--sage);
+  background: var(--teal);
   color: #fff;
-  font-weight: 500;
+  font-weight: 600;
   text-align: left;
   padding: 2mm 2.5mm;
   font-size: 8.5pt;
-  font-family: var(--font-fraunces), Georgia, serif;
 }
 
 .nm-table td {
@@ -406,18 +386,10 @@
   break-after: avoid;
   margin: 0 0 2mm;
   font-size: 10.5pt;
-  color: var(--forest);
-}
-
-.nm-foot {
-  margin-top: 10mm;
-  text-align: center;
-  color: var(--sage);
-  font-size: 8.5pt;
+  color: var(--green-dark);
 }
 
 .nm-warn {
   font-size: 8pt;
   color: var(--muted);
-  font-style: italic;
 }

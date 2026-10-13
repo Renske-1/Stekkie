@@ -1,18 +1,40 @@
 import Image from "next/image";
-import { Fraunces } from "next/font/google";
 import { formatDate } from "@/lib/format";
 import { recordTitle, visibleFields, type Block, type Chapter, type Field } from "@/lib/noodmap";
 import "./noodmapPrint.css";
 
-const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", display: "swap" });
-
 export type PrintItem = { block: string; fields: Record<string, string> };
 export type PrintMode = "blanco" | "ingevuld";
 
-const HEART = "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z";
-const SHIELD = "M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6z";
+// De kleuren van Stekkie, ook gebruikt in het menu van de app.
+const COLORS = {
+  accent: { solid: "#149a5e", tint: "#eaf6ef" },
+  teal: { solid: "#2b6f66", tint: "#e7f1ef" },
+  blue: { solid: "#2f6fb0", tint: "#e9f0f8" },
+  gold: { solid: "#c98a3c", tint: "#fbf1e3" },
+  plum: { solid: "#9c3f7a", tint: "#f6e9f1" },
+} as const;
 
-function Icon({ path, size = 24, stroke = 1.6 }: { path: string; size?: number; stroke?: number }) {
+const CHAPTER_COLOR: Record<string, keyof typeof COLORS> = {
+  personen: "accent",
+  contacten: "plum",
+  documenten: "blue",
+  geld: "gold",
+  verzekeringen: "teal",
+  gezondheid: "accent",
+  "kinderen-huisdieren": "gold",
+  digitaal: "blue",
+  wensen: "plum",
+  controle: "teal",
+  notities: "blue",
+};
+
+const colorOf = (chapterId: string) => COLORS[CHAPTER_COLOR[chapterId] ?? "accent"];
+
+const HOUSE = "M4 11l8-7 8 7M6 10v9h5v-5h2v5h5v-9";
+const CHECK = "M5 12l5 5L20 7";
+
+function Icon({ path, size = 24, stroke = 1.7 }: { path: string; size?: number; stroke?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={path} />
@@ -20,15 +42,32 @@ function Icon({ path, size = 24, stroke = 1.6 }: { path: string; size?: number; 
   );
 }
 
-/** Een takje met blaadjes: het sierstukje van de map. */
-function Sprig({ size = 64 }: { size?: number }) {
+/** Een rij huisjes, het eigen beeldmerk van de map: een buurtje waar je thuis bent. */
+function Skyline({ color, tint }: { color: string; tint: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M32 58C32 42 33 26 32 8" />
-      <path d="M32 46C23 46 17 40 16 31 26 31 32 37 32 46z" />
-      <path d="M32 36C41 36 47 30 48 21 38 21 32 27 32 36z" />
-      <path d="M32 26C25 26 20 21 19 14 27 14 32 19 32 26z" />
-      <path d="M32 16C37 16 41 12 42 7 36 7 32 11 32 16z" />
+    <svg className="nm-skyline" viewBox="0 0 172 40" fill="none" stroke={color} strokeWidth="0.6" strokeLinejoin="round" aria-hidden="true">
+      <path d="M0 39.7H172" />
+      <g fill={tint}>
+        <path d="M4 39.7V24L16 14L28 24V39.7" />
+        <path d="M32 39.7V20L47 7L62 20V39.7" />
+        <path d="M66 39.7V26L77 17L88 26V39.7" />
+        <path d="M92 39.7V18L108 4L124 18V39.7" />
+        <path d="M128 39.7V25L139 16L150 25V39.7" />
+        <path d="M154 39.7V22L164 13L172 20V39.7" />
+      </g>
+      <g fill="#fff">
+        <path d="M13 39.7V31h6v8.7z" />
+        <path d="M44 39.7V29h6v10.7z" />
+        <rect x="37" y="23" width="5" height="5" />
+        <rect x="52" y="23" width="5" height="5" />
+        <path d="M74 39.7V32h6v7.7z" />
+        <path d="M105 39.7V28h6v11.7z" />
+        <rect x="97" y="22" width="5" height="5" />
+        <rect x="114" y="22" width="5" height="5" />
+        <path d="M136 39.7V31h6v8.7z" />
+        <path d="M161 39.7V30h6v9.7z" />
+      </g>
+      <path d="M53 11V5h4v9M115 9V3h4v11" />
     </svg>
   );
 }
@@ -109,7 +148,7 @@ function BlockView({ block, items, mode, includeSecrets }: { block: Block; items
   const own = mode === "blanco" ? [] : items.filter((i) => i.block === block.id);
   const header = (
     <>
-      {block.title && <h3 className="nm-serif">{block.title}</h3>}
+      {block.title && <h3 className="nm-head-font">{block.title}</h3>}
       {block.intro && <p className="nm-intro">{block.intro}</p>}
     </>
   );
@@ -180,7 +219,7 @@ function BlockView({ block, items, mode, includeSecrets }: { block: Block; items
       {header}
       {own.map((item, i) => (
         <div key={i} className={cardClass}>
-          <h4 className="nm-card-title nm-serif">{recordTitle(block, item.fields, "")}</h4>
+          <h4 className="nm-card-title nm-head-font">{recordTitle(block, item.fields, "")}</h4>
           <FieldGrid
             fields={visibleFields(block, item.fields).filter((f) => !(block.titleKeys ?? []).includes(f.key) || f.type === "select")}
             values={item.fields}
@@ -208,33 +247,26 @@ function FullPage({ label, children }: { label: string; children: React.ReactNod
   );
 }
 
-function Cover({ title, subtitle, updated }: { title: string; subtitle?: string; updated: string }) {
+const eyebrow = { margin: 0, fontSize: "9pt", fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: "#2b6f66" } as const;
+
+function Cover({ title, updated }: { title: string; updated: string }) {
   return (
     <FullPage label="Omslag">
-      <svg className="nm-shape" style={{ left: 0, bottom: 0 }} width="150mm" height="110mm" viewBox="0 0 150 110" aria-hidden="true">
-        <path d="M0 110V40C30 55 60 85 150 110z" fill="#e7ecdd" />
-        <path d="M0 110V76C26 82 50 98 80 110z" fill="#d9e1cb" />
-      </svg>
-      <svg className="nm-shape" style={{ right: 0, bottom: 0 }} width="140mm" height="90mm" viewBox="0 0 140 90" aria-hidden="true">
-        <path d="M140 90V10C110 30 70 70 20 90z" fill="#f3ead8" />
-      </svg>
-      <div className="nm-center" style={{ paddingBottom: "18mm" }}>
-        <div className="nm-medallion">
-          <Sprig size={58} />
+      <Skyline color="#149a5e" tint="#eaf6ef" />
+      <div className="nm-page-inner">
+        <Image src="/logo.png" alt="Stekkie" width={140} height={45} style={{ height: "11mm", width: "auto", borderRadius: "1.5mm", alignSelf: "flex-start" }} />
+        <div style={{ marginTop: "52mm" }}>
+          <span className="nm-tile" style={{ width: "22mm", height: "22mm", background: "#149a5e", color: "#fff" }}>
+            <Icon path={HOUSE} size={34} stroke={1.6} />
+          </span>
+          <h1 className="nm-head-font" style={{ fontSize: "58pt", fontWeight: 700, lineHeight: 1, margin: "9mm 0 0", color: "#23291f", letterSpacing: "-0.03em" }}>
+            Noodmap
+          </h1>
+          <div className="nm-bar" style={{ margin: "7mm 0 6mm" }} />
+          <p style={{ fontSize: "14pt", lineHeight: 1.4, color: "#4b5563", margin: 0, maxWidth: "110mm" }}>Alles wat je naasten moeten weten, bij elkaar op één plek.</p>
+          <p style={{ marginTop: "12mm", fontSize: "10.5pt", fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: "#2b6f66" }}>{title}</p>
+          <p style={{ margin: "1mm 0 0", fontSize: "9pt", color: "#6b7280" }}>Bijgewerkt op {updated}</p>
         </div>
-        <div className="nm-rule" style={{ marginTop: "10mm" }}>
-          <Icon path={HEART} size={16} />
-        </div>
-        <h1 className="nm-serif" style={{ fontSize: "58pt", fontWeight: 400, margin: "6mm 0 0", color: "#23402f", lineHeight: 1 }}>
-          Noodmap
-        </h1>
-        <p className="nm-serif" style={{ fontSize: "15pt", color: "#6b7566", fontStyle: "italic", margin: "5mm 0 0", maxWidth: "110mm" }}>
-          Alles wat je naasten moeten weten, rustig bij elkaar.
-        </p>
-        <p style={{ marginTop: "12mm", fontSize: "11pt", letterSpacing: "0.12em", textTransform: "uppercase", color: "#8a9a78" }}>{title}</p>
-        {subtitle && <p style={{ margin: "1mm 0 0", fontSize: "9pt", color: "#6b7566" }}>{subtitle}</p>}
-        <Image src="/logo.png" alt="Stekkie" width={140} height={45} style={{ marginTop: "16mm", height: "10mm", width: "auto", borderRadius: "1.5mm" }} />
-        <p style={{ margin: "3mm 0 0", fontSize: "8pt", color: "#8a9a78" }}>Bijgewerkt op {updated}</p>
       </div>
     </FullPage>
   );
@@ -243,36 +275,28 @@ function Cover({ title, subtitle, updated }: { title: string; subtitle?: string;
 function Foreword() {
   return (
     <FullPage label="Voorwoord">
-      <div className="nm-center" style={{ justifyContent: "flex-start", paddingTop: "34mm" }}>
-        <div className="nm-medallion" style={{ width: "20mm", height: "20mm" }}>
-          <Sprig size={40} />
-        </div>
-        <h2 className="nm-serif" style={{ fontSize: "32pt", fontWeight: 400, color: "#23402f", margin: "9mm 0 0" }}>
-          Voorwoord
+      <Skyline color="#2b6f66" tint="#e7f1ef" />
+      <div className="nm-page-inner" style={{ paddingTop: "34mm" }}>
+        <p style={eyebrow}>Voorwoord</p>
+        <h2 className="nm-head-font" style={{ fontSize: "30pt", lineHeight: 1.1, margin: "3mm 0 0", color: "#23291f", maxWidth: "130mm" }}>
+          Zodat niemand hoeft te zoeken
         </h2>
-        <div className="nm-rule" style={{ margin: "5mm 0 9mm" }}>
-          <Icon path={HEART} size={15} />
-        </div>
-        <p className="nm-serif" style={{ fontSize: "15pt", lineHeight: 1.45, color: "#23402f", maxWidth: "120mm", margin: 0 }}>
-          Een noodmap is geen map vol zorgen. Het is een cadeau aan de mensen van wie je houdt.
-        </p>
-        <div style={{ maxWidth: "128mm", marginTop: "12mm", textAlign: "left", fontSize: "10.5pt", lineHeight: 1.7, color: "#3a4235" }}>
+        <div className="nm-bar" style={{ margin: "7mm 0 9mm" }} />
+        <div style={{ maxWidth: "128mm", fontSize: "10.5pt", lineHeight: 1.75, color: "#374151" }}>
           <p style={{ margin: "0 0 5mm" }}>
-            Op een moment dat er van alles tegelijk gebeurt, wil niemand zoeken naar een telefoonnummer, een polisnummer of de plek waar een
-            belangrijk document ligt. Daarom staat hier alles bij elkaar: rustig ingevuld, op een moment dat er niets aan de hand is.
+            Er kan een dag komen waarop iemand anders iets voor je moet regelen of terugvinden: door ziekte, een ongeluk of een onverwachte reis. Dan
+            is het fijn als alles waar die persoon naar op zoek is al klaarstaat.
           </p>
           <p style={{ margin: "0 0 5mm" }}>
-            Vul in wat je wilt, in je eigen tempo. Een half ingevuld blad is al meer waard dan een leeg blad. Bewaar de map op een vaste, veilige
-            plek en vertel een vertrouwd persoon waar die ligt. Loop de map één keer per jaar door.
+            Je hoeft niet alles in één keer in te vullen. Begin met de noodcontacten en de plekken waar belangrijke papieren liggen, en vul later
+            aan. Elk blad dat je invult, is er één.
           </p>
-          <p style={{ margin: "0 0 5mm" }}>
-            Schrijf geen wachtwoorden of pincodes in deze map; noteer alleen waar die veilig staan, bijvoorbeeld in een wachtwoordmanager. Deze
-            map is geen juridisch, financieel of medisch advies. Raadpleeg bij twijfel een notaris, arts of adviseur.
+          <p style={{ margin: "0 0 5mm" }}>Bewaar de map op een vaste plek, vertel iemand die je vertrouwt waar hij ligt en loop hem één keer per jaar door.</p>
+          <p style={{ margin: 0 }}>
+            Zet geen wachtwoorden of pincodes in de map; noteer alleen waar die veilig bewaard worden. De map vervangt geen advies van een notaris,
+            arts of financieel adviseur.
           </p>
         </div>
-        <p className="nm-serif" style={{ marginTop: "8mm", fontSize: "12pt", color: "#8a9a78", fontStyle: "italic" }}>
-          Met zorg bewaard in Stekkie
-        </p>
       </div>
     </FullPage>
   );
@@ -281,28 +305,25 @@ function Foreword() {
 function Contents({ chapters }: { chapters: Chapter[] }) {
   return (
     <FullPage label="Inhoud">
-      <div className="nm-center" style={{ justifyContent: "flex-start", paddingTop: "34mm" }}>
-        <div className="nm-medallion" style={{ width: "20mm", height: "20mm" }}>
-          <Sprig size={40} />
-        </div>
-        <h2 className="nm-serif" style={{ fontSize: "32pt", fontWeight: 400, color: "#23402f", margin: "9mm 0 0" }}>
+      <Skyline color="#149a5e" tint="#eaf6ef" />
+      <div className="nm-page-inner" style={{ paddingTop: "34mm" }}>
+        <p style={eyebrow}>Wat staat erin</p>
+        <h2 className="nm-head-font" style={{ fontSize: "30pt", lineHeight: 1.1, margin: "3mm 0 0", color: "#23291f" }}>
           Inhoud
         </h2>
-        <div className="nm-rule" style={{ margin: "5mm 0 10mm" }}>
-          <Icon path={HEART} size={15} />
-        </div>
-        <ol style={{ listStyle: "none", margin: 0, padding: 0, width: "120mm", textAlign: "left" }}>
-          {chapters.map((c) => (
-            <li key={c.id} style={{ display: "flex", alignItems: "center", gap: "5mm", padding: "2.6mm 0", borderBottom: "0.25mm solid #e5dcc8" }}>
-              <span
-                className="nm-serif"
-                style={{ flex: "none", width: "8mm", height: "8mm", borderRadius: "50%", background: "#8a9a78", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "10pt" }}
-              >
-                {c.number}
-              </span>
-              <span style={{ fontSize: "11.5pt", color: "#23291f" }}>{c.title}</span>
-            </li>
-          ))}
+        <div className="nm-bar" style={{ margin: "7mm 0 8mm" }} />
+        <ol style={{ listStyle: "none", margin: 0, padding: 0, width: "125mm" }}>
+          {chapters.map((c) => {
+            const color = colorOf(c.id);
+            return (
+              <li key={c.id} style={{ display: "flex", alignItems: "center", gap: "5mm", padding: "2.4mm 0", borderBottom: "0.25mm solid #e5e0d8" }}>
+                <span className="nm-tile nm-head-font" style={{ flex: "none", width: "8mm", height: "8mm", borderRadius: "2.2mm", background: color.solid, color: "#fff", fontSize: "10pt" }}>
+                  {c.number}
+                </span>
+                <span style={{ fontSize: "11.5pt", fontWeight: 500, color: "#23291f" }}>{c.title}</span>
+              </li>
+            );
+          })}
         </ol>
       </div>
     </FullPage>
@@ -310,40 +331,33 @@ function Contents({ chapters }: { chapters: Chapter[] }) {
 }
 
 function Divider({ chapter, tabTop }: { chapter: Chapter; tabTop: number }) {
+  const color = colorOf(chapter.id);
   return (
     <FullPage label={`Hoofdstuk ${chapter.number}`}>
-      <div className="nm-tab nm-serif" style={{ top: `${tabTop}mm` }}>
+      <Skyline color={color.solid} tint={color.tint} />
+      <div className="nm-tab" style={{ top: `${tabTop}mm`, background: color.solid }}>
         {chapter.number}
       </div>
-      <svg className="nm-shape" style={{ right: 0, bottom: 0 }} width="120mm" height="80mm" viewBox="0 0 120 80" aria-hidden="true">
-        <path d="M120 80V8C95 26 60 62 18 80z" fill="#f3ead8" />
-      </svg>
-      <div className="nm-center" style={{ paddingBottom: "12mm" }}>
-        <div className="nm-medallion" style={{ width: "30mm", height: "30mm" }}>
-          <Icon path={chapter.icon} size={44} stroke={1.2} />
-        </div>
-        <p style={{ margin: "9mm 0 0", fontSize: "10pt", letterSpacing: "0.2em", textTransform: "uppercase", color: "#8a9a78" }}>Hoofdstuk {chapter.number}</p>
-        <h2 className="nm-serif" style={{ fontSize: "34pt", fontWeight: 400, color: "#23402f", margin: "3mm 0 0", lineHeight: 1.1, maxWidth: "130mm" }}>
+      <span className="nm-head-font" style={{ position: "absolute", top: "10mm", right: "18mm", fontSize: "86pt", fontWeight: 800, lineHeight: 1, color: color.tint, letterSpacing: "-0.04em" }}>
+        {String(chapter.number).padStart(2, "0")}
+      </span>
+      <div className="nm-page-inner" style={{ paddingTop: "44mm" }}>
+        <span className="nm-tile" style={{ width: "20mm", height: "20mm", background: color.tint, color: color.solid }}>
+          <Icon path={chapter.icon} size={32} stroke={1.5} />
+        </span>
+        <p style={{ margin: "9mm 0 0", fontSize: "9pt", fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase", color: color.solid }}>Hoofdstuk {chapter.number}</p>
+        <h2 className="nm-head-font" style={{ fontSize: "32pt", fontWeight: 700, color: "#23291f", margin: "2mm 0 0", lineHeight: 1.08, maxWidth: "125mm", letterSpacing: "-0.03em" }}>
           {chapter.title}
         </h2>
-        <div className="nm-rule" style={{ margin: "6mm 0 5mm" }}>
-          <Icon path={HEART} size={15} />
-        </div>
-        <p className="nm-serif" style={{ fontSize: "13pt", color: "#6b7566", fontStyle: "italic", margin: 0, maxWidth: "120mm" }}>
-          {chapter.subtitle}
-        </p>
-        <p style={{ margin: "9mm 0 0", maxWidth: "115mm", fontSize: "10pt", lineHeight: 1.65, color: "#3a4235" }}>{chapter.intro}</p>
+        <p style={{ fontSize: "13pt", color: "#4b5563", margin: "4mm 0 0", maxWidth: "120mm" }}>{chapter.subtitle}</p>
+        <div className="nm-bar" style={{ margin: "7mm 0 7mm", background: color.solid }} />
+        <p style={{ margin: 0, maxWidth: "118mm", fontSize: "10.5pt", lineHeight: 1.7, color: "#374151" }}>{chapter.intro}</p>
         {chapter.tip && (
-          <div className="nm-note" style={{ marginTop: "10mm" }}>
-            <span className="nm-note-icon">
-              <Icon path={SHIELD} size={20} />
+          <div className="nm-note" style={{ marginTop: "9mm", borderLeftColor: color.solid }}>
+            <span className="nm-note-title" style={{ color: color.solid }}>
+              Tip
             </span>
-            <span style={{ fontSize: "9pt", lineHeight: 1.55, color: "#3a4235" }}>
-              <span className="nm-serif" style={{ display: "block", fontSize: "11pt", color: "#23402f" }}>
-                Goed om te weten
-              </span>
-              {chapter.tip}
-            </span>
+            <span style={{ fontSize: "9.5pt", lineHeight: 1.6, color: "#374151" }}>{chapter.tip}</span>
           </div>
         )}
       </div>
@@ -352,36 +366,33 @@ function Divider({ chapter, tabTop }: { chapter: Chapter; tabTop: number }) {
 }
 
 function Closing({ nextCheck }: { nextCheck?: string }) {
+  const points = ["Bewaar de map op een vaste, veilige plek.", "Vertel iemand die je vertrouwt waar hij ligt.", "Loop hem één keer per jaar door, en na elke grote verandering."];
   return (
-    <FullPage label="Tot slot">
-      <div className="nm-center">
-        <div className="nm-medallion" style={{ width: "20mm", height: "20mm" }}>
-          <Sprig size={40} />
-        </div>
-        <h2 className="nm-serif" style={{ fontSize: "30pt", fontWeight: 400, color: "#23402f", margin: "9mm 0 0" }}>
-          Tot slot
+    <FullPage label="Afsluiting">
+      <Skyline color="#2b6f66" tint="#e7f1ef" />
+      <div className="nm-page-inner" style={{ paddingTop: "34mm" }}>
+        <p style={eyebrow}>Als laatste</p>
+        <h2 className="nm-head-font" style={{ fontSize: "30pt", lineHeight: 1.1, margin: "3mm 0 0", color: "#23291f" }}>
+          Om te onthouden
         </h2>
-        <div className="nm-rule" style={{ margin: "5mm 0 9mm" }}>
-          <Icon path={HEART} size={15} />
+        <div className="nm-bar" style={{ margin: "7mm 0 9mm" }} />
+        <ul style={{ listStyle: "none", margin: 0, padding: 0, maxWidth: "120mm", display: "flex", flexDirection: "column", gap: "5mm" }}>
+          {points.map((p) => (
+            <li key={p} style={{ display: "flex", alignItems: "center", gap: "4mm", fontSize: "11pt", color: "#23291f" }}>
+              <span className="nm-tile" style={{ flex: "none", width: "9mm", height: "9mm", borderRadius: "2.5mm", background: "#149a5e", color: "#fff" }}>
+                <Icon path={CHECK} size={18} stroke={2.2} />
+              </span>
+              {p}
+            </li>
+          ))}
+        </ul>
+        <div className="nm-note" style={{ marginTop: "14mm" }}>
+          <span className="nm-note-title">Volgende controle</span>
+          <span style={{ fontSize: "11pt", color: "#23291f" }}>{nextCheck ? formatDate(nextCheck) : "______________________"}</span>
         </div>
-        <p className="nm-serif" style={{ fontSize: "14pt", lineHeight: 1.55, color: "#23402f", maxWidth: "115mm", margin: 0 }}>
-          Je hoeft niet alles vandaag in te vullen. Met elk blad dat je invult, geef je jezelf en de mensen om je heen meer rust.
+        <p style={{ marginTop: "10mm", fontSize: "9pt", color: "#6b7280", maxWidth: "110mm" }}>
+          Je hoeft niet alles vandaag in te vullen. Elk blad dat je invult, geeft de mensen om je heen meer houvast.
         </p>
-        <p style={{ margin: "8mm 0 0", maxWidth: "110mm", fontSize: "10.5pt", lineHeight: 1.7, color: "#3a4235" }}>
-          Bewaar deze map op een veilige plek en vertel een vertrouwd persoon waar die ligt. Bekijk hem een keer per jaar, en na elke grote
-          verandering in je leven.
-        </p>
-        <div className="nm-note" style={{ marginTop: "12mm" }}>
-          <span className="nm-note-icon">
-            <Icon path={HEART} size={20} />
-          </span>
-          <span style={{ fontSize: "9pt", lineHeight: 1.7, color: "#3a4235" }}>
-            <span className="nm-serif" style={{ display: "block", fontSize: "11pt", color: "#23402f" }}>
-              Volgende controle
-            </span>
-            {nextCheck ? formatDate(nextCheck) : "______________________"}
-          </span>
-        </div>
       </div>
     </FullPage>
   );
@@ -395,7 +406,6 @@ export default function NoodmapPrintDocument({
   mode,
   includeSecrets,
   title,
-  subtitle,
   updated,
   wholeMap = true,
 }: {
@@ -404,7 +414,6 @@ export default function NoodmapPrintDocument({
   mode: PrintMode;
   includeSecrets: boolean;
   title: string;
-  subtitle?: string;
   updated: string;
   /** Alleen bij de hele map komen omslag, voorwoord, inhoud en afsluiting mee. */
   wholeMap?: boolean;
@@ -412,10 +421,10 @@ export default function NoodmapPrintDocument({
   const nextCheck = items.find((i) => i.block === "controle")?.fields.volgende_controle;
 
   return (
-    <div className={`nm-doc ${fraunces.variable}`}>
+    <div className="nm-doc">
       {wholeMap && (
         <>
-          <Cover title={title} subtitle={subtitle} updated={updated} />
+          <Cover title={title} updated={updated} />
           <Foreword />
           <Contents chapters={chapters} />
         </>
@@ -426,7 +435,7 @@ export default function NoodmapPrintDocument({
           <section className="nm-flow" aria-label={chapter.title}>
             <div className="nm-head">
               <span className="nm-num">Hoofdstuk {chapter.number}</span>
-              <h2 className="nm-serif">{chapter.title}</h2>
+              <h2 className="nm-head-font">{chapter.title}</h2>
             </div>
             {chapter.blocks.map((block) => (
               <BlockView key={block.id} block={block} items={items} mode={mode} includeSecrets={includeSecrets} />

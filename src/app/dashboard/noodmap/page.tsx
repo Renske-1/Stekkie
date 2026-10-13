@@ -46,10 +46,10 @@ export default async function NoodmapPage() {
 
           <Card className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="max-w-xl">
-              <h2 className="text-base font-semibold text-foreground">Een noodmap is geen map vol angst</h2>
+              <h2 className="text-base font-semibold text-foreground">Een cadeau voor de mensen om je heen</h2>
               <p className="mt-1 text-sm text-muted">
-                Het is een cadeau aan je gezin: geen zoeken, gokken of twijfelen op een moment dat dat er niet bij kan. Vul het stap voor stap in,
-                het hoeft niet vandaag af.
+                Als er iets gebeurt, hoeft niemand te zoeken of te gokken. Vul de noodmap stap voor stap in; een beetje is al veel waard, en hij hoeft
+                niet vandaag af.
               </p>
             </div>
             <div className="w-full sm:w-56">
