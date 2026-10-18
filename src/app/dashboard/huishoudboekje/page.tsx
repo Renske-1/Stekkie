@@ -1,20 +1,28 @@
 import { createClient } from "@/lib/supabase/server";
-import { currentMonth, formatCurrency, monthRange } from "@/lib/format";
+import { currentMonth, formatCurrency, monthRange, todayISO } from "@/lib/format";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import { plannedInMonth, type BudgetSectionRow } from "@/lib/budget";
 import { loadExpenseOptions } from "@/lib/expenseCategories";
 import { budgetBars, type BarStatus } from "@/lib/huishoudboekje";
 import { computeReview, type ReviewTransaction } from "@/lib/review";
 import { loadSetAside } from "@/lib/setAsideData";
+import { dueEntriesForMonth } from "@/lib/dueDates";
 import PageHeader from "@/components/PageHeader";
+import PageTabs from "@/components/ui/PageTabs";
 import PeriodNav from "@/components/PeriodNav";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
-import { AddUnexpectedCostForm, type UnexpectedCost } from "../onvoorzien/CostForms";
-import { getReceiptUrls } from "../onvoorzien/actions";
+import { AddUnexpectedCostForm, type UnexpectedCost } from "./CostForms";
+import { getReceiptUrls } from "./actions";
 import BoekjeList from "./BoekjeList";
 import SetAsideCard from "./SetAsideCard";
+import DueCard from "./DueCard";
 
 export const metadata = { title: "Huishoudboekje" };
+
+const BOEKJE_TABS = [
+  { href: "/dashboard/huishoudboekje", label: "Deze maand" },
+  { href: "/dashboard/terugblik", label: "Terugblik" },
+];
 
 const BAR_COLOR: Record<BarStatus, string> = {
   ruim: "bg-accent",
@@ -36,17 +44,17 @@ export default async function HuishoudboekjePage({
 
   const supabase = await createClient();
   const [rowsResult, { data: manualAll }, { data: sectionData }, { data: itemData }, bank, options] = await Promise.all([
-    supabase.from("unexpected_costs").select("*").eq("kind", "boekje").gte("date", start).lte("date", end).order("date", { ascending: false }).order("created_at", { ascending: false }),
+    supabase.from("unexpected_costs").select("*").gte("date", start).lte("date", end).order("date", { ascending: false }).order("created_at", { ascending: false }),
     supabase.from("unexpected_costs").select("date, amount, category, item_id").gte("date", start).lte("date", end),
     supabase.from("budget_sections").select("id, label, type, role").order("sort_order").order("created_at", { ascending: true }),
-    supabase.from("budget_items").select("id, name, section_id, amount, frequency, months, is_estimate"),
+    supabase.from("budget_items").select("id, name, section_id, amount, frequency, months, is_estimate, pay_day"),
     supabase.from("bank_transactions").select("date, amount, status, section_id, item_id").gte("date", start).lte("date", end).limit(2000),
     loadExpenseOptions(supabase),
   ]);
 
   const rows = (rowsResult.data ?? []) as UnexpectedCost[];
   const sections = (sectionData ?? []) as BudgetSectionRow[];
-  const items = (itemData ?? []) as { id: string; name: string; section_id: string; amount: number; frequency: string; months: number[] | null; is_estimate: boolean }[];
+  const items = (itemData ?? []) as { id: string; name: string; section_id: string; amount: number; frequency: string; months: number[] | null; is_estimate: boolean; pay_day: number | null }[];
 
   // Wat er begroot is voor deze maand, per hoofdpost (schattingen tellen niet mee, net als in Vast budget).
   const plannedBySection: Record<string, number> = {};
@@ -77,6 +85,14 @@ export default async function HuishoudboekjePage({
   const otherSpent = review.onvoorzienManual + review.onvoorzienBank;
   const left = budgeted - bars.filter((b) => b.planned > 0).reduce((sum, b) => sum + b.spent, 0);
 
+  const dueEntries = dueEntriesForMonth(
+    items,
+    Object.fromEntries(sections.map((s) => [s.id, s.type])),
+    month,
+    todayISO(),
+    ((bank.data ?? []) as { date: string; amount: number | string; item_id: string | null }[]).map((b) => ({ date: b.date, amount: Number(b.amount), item_id: b.item_id })),
+  );
+
   const setAside = await loadSetAside(supabase, month, items, sections);
   const receiptUrls = await getReceiptUrls(rows.flatMap((r) => (r.receipt_path ? [r.receipt_path] : [])));
   const postNames: Record<string, string> = Object.fromEntries(items.map((i) => [i.id, i.name]));
@@ -87,8 +103,10 @@ export default async function HuishoudboekjePage({
         icon={NAV_ICON_PATHS.huishoudboekje}
         color="teal"
         title="Huishoudboekje"
-        subtitle="Schrijf elke aankoop meteen op, bijvoorbeeld boodschappen of kleding, en zie direct hoeveel je nog over hebt per hoofdpost."
+        subtitle="Schrijf elke uitgave meteen op, van boodschappen tot een reparatie bij de garage. Scan een bonnetje en het wordt ingevuld. Zie direct hoeveel je nog over hebt per hoofdpost."
       />
+
+      <PageTabs tabs={BOEKJE_TABS} active="/dashboard/huishoudboekje" />
 
       {rowsResult.error ? (
         <p className="rounded-xl bg-surface p-5 text-sm text-muted shadow-sm">Het huishoudboekje is nog niet ingeschakeld: de database mist nog een onderdeel.</p>
@@ -96,7 +114,7 @@ export default async function HuishoudboekjePage({
         <>
           <PeriodNav basePath="/dashboard/huishoudboekje" year={month.slice(0, 4)} month={month} />
 
-          <AddUnexpectedCostForm categories={options.categories} posts={options.posts} kind="boekje" keepOpen defaultOpen />
+          <AddUnexpectedCostForm categories={options.categories} posts={options.posts} keepOpen defaultOpen />
 
           <StatGrid columns={3}>
             <StatCard label="Uitgegeven deze maand" value={formatCurrency(spentOnBudgeted + otherSpent)} />
@@ -109,12 +127,14 @@ export default async function HuishoudboekjePage({
             />
           </StatGrid>
 
+          <DueCard entries={dueEntries} anyPayDay={items.some((i) => i.pay_day)} />
+
           {bars.length > 0 && (
             <section className="rounded-xl bg-surface p-5 shadow-sm" aria-labelledby="per-post">
               <h2 id="per-post" className="text-sm font-medium text-foreground">
                 Per hoofdpost
               </h2>
-              <p className="mt-1 text-xs text-muted">Telt aankopen uit dit boekje, Overige uitgaven en ingelezen bankregels mee.</p>
+              <p className="mt-1 text-xs text-muted">Telt uitgaven uit dit boekje en ingelezen bankregels mee.</p>
               <ul className="mt-4 flex flex-col gap-4">
                 {bars.map((b) => (
                   <li key={b.sectionId}>
@@ -146,7 +166,7 @@ export default async function HuishoudboekjePage({
                 ))}
                 {otherSpent > 0.004 && (
                   <li className="flex items-baseline justify-between gap-3 text-sm">
-                    <span className="text-foreground">Overige uitgaven (geen hoofdpost)</span>
+                    <span className="text-foreground">Zonder hoofdpost</span>
                     <span className="tabular text-muted">{formatCurrency(otherSpent)}</span>
                   </li>
                 )}
@@ -158,7 +178,7 @@ export default async function HuishoudboekjePage({
 
           <section className="flex flex-col gap-3" aria-labelledby="aankopen">
             <h2 id="aankopen" className="text-sm font-medium text-foreground">
-              Aankopen
+              Uitgaven
             </h2>
             <BoekjeList rows={rows} receiptUrls={receiptUrls} categories={options.categories} posts={options.posts} postNames={postNames} />
           </section>

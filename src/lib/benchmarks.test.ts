@@ -5,6 +5,13 @@ import {
   foodEstimate,
   hairEstimate,
   healthInsuranceEstimate,
+  insuranceEstimate,
+  internetTvEstimate,
+  mobileEstimate,
+  municipalEstimate,
+  schoolEstimate,
+  sportEstimate,
+  streamingEstimate,
   HAIR_DEFAULTS,
   judge,
   personalCareEstimate,
@@ -137,5 +144,37 @@ describe("totaal en beoordeling", () => {
     expect(judge(200, range)).toBe("realistisch");
     expect(judge(340, range)).toBe("realistisch");
     expect(judge(450, range)).toBe("ruim");
+  });
+});
+
+describe("vaste lasten van het huishouden", () => {
+  it("gemeentelijke lasten volgen de COELO-gemiddelden", () => {
+    expect(municipalEstimate("koop", 3).typical).toBeCloseTo(1095 / 12, 5);
+    expect(municipalEstimate("koop", 1).typical).toBeCloseTo(1000 / 12, 5);
+    expect(municipalEstimate("huur", 2).typical).toBeCloseTo(500 / 12, 5);
+    expect(municipalEstimate("huur", 1).typical).toBeCloseTo(391 / 12, 5);
+    expect(municipalEstimate("koop", 0).typical).toBe(0);
+  });
+
+  it("de band loopt van laag naar hoog", () => {
+    for (const r of [municipalEstimate("koop", 2), internetTvEstimate(2), streamingEstimate(2), insuranceEstimate("koop", 2), insuranceEstimate("huur", 2)]) {
+      expect(r.low).toBeLessThanOrEqual(r.typical);
+      expect(r.typical).toBeLessThanOrEqual(r.high);
+    }
+  });
+
+  it("mobiel telt volwassenen en tieners", () => {
+    expect(mobileEstimate({ ...none, adults: 2, teens: 1, kids4to8: 2 }).typical).toBe(36);
+  });
+
+  it("verzekeringen kosten meer bij een koopwoning", () => {
+    expect(insuranceEstimate("koop", 2).typical).toBeGreaterThan(insuranceEstimate("huur", 2).typical);
+  });
+
+  it("school en sport rekenen per kind", () => {
+    expect(schoolEstimate({ ...none, adults: 2 }).typical).toBe(0);
+    expect(schoolEstimate({ ...none, adults: 2, kids4to8: 1, teens: 1 }).typical).toBe(21);
+    expect(sportEstimate(2).typical).toBe(40);
+    expect(sportEstimate(-1).typical).toBe(0);
   });
 });

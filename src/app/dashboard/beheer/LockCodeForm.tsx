@@ -44,7 +44,7 @@ export default function LockCodeForm({ hasLockCode }: { hasLockCode: boolean }) 
       <p className="mb-4 text-xs text-muted">
         Optioneel: een vergrendelscherm dat verschijnt na 10 minuten niets doen — handig als het
         scherm ergens toegankelijk ligt. Je blijft gewoon ingelogd, alleen het scherm wordt geblokkeerd
-        tot je de code opnieuw invult.
+        tot je de code opnieuw invult. Een nieuwe code bestaat uit minstens 6 cijfers.
       </p>
 
       {!editing && (
@@ -79,7 +79,8 @@ export default function LockCodeForm({ hasLockCode }: { hasLockCode: boolean }) 
             type="password"
             inputMode="numeric"
             name="code"
-            minLength={4}
+            minLength={6}
+            pattern="[0-9]*"
             required
           />
           <Input
@@ -87,7 +88,8 @@ export default function LockCodeForm({ hasLockCode }: { hasLockCode: boolean }) 
             type="password"
             inputMode="numeric"
             name="confirm"
-            minLength={4}
+            minLength={6}
+            pattern="[0-9]*"
             required
           />
           <div className="flex gap-2">

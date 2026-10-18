@@ -2,6 +2,7 @@
 
 import { createClient } from "./client";
 import { friendlyError } from "@/lib/errors";
+import { checkUpload } from "@/lib/uploadRules";
 
 /**
  * Maakt een bestandsnaam veilig voor gebruik in een Supabase Storage-pad.
@@ -27,6 +28,9 @@ function sanitizeFileName(name: string) {
  * elke foto/bonnetje groter dan ~1MB zou laten mislukken.
  */
 export async function uploadFile(bucket: string, folder: string, file: File) {
+  const refused = checkUpload(file);
+  if (refused) throw new Error(refused);
+
   const supabase = createClient();
   const {
     data: { user },

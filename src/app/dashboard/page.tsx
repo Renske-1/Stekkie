@@ -12,9 +12,7 @@ import PageHeader from "@/components/PageHeader";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import WelcomeBanner from "@/components/WelcomeBanner";
 import MoveInDateForm from "./MoveInDateForm";
-import { AddUnexpectedCostForm } from "./onvoorzien/CostForms";
-import SetAsideCard from "./huishoudboekje/SetAsideCard";
-import { loadSetAside } from "@/lib/setAsideData";
+import { AddUnexpectedCostForm } from "./huishoudboekje/CostForms";
 import { expenseCategoriesFrom, expensePostsFrom } from "@/lib/expenseCategories";
 import MonthProgressCard from "./MonthProgressCard";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
@@ -68,7 +66,7 @@ export default async function OverzichtPage() {
         .limit(1000),
     ]);
 
-  const onvoorzienDezeMaand = (unexpectedCosts.data ?? []).filter((r) => r.kind !== "boekje").reduce((sum, r) => sum + Number(r.amount), 0);
+  const onvoorzienDezeMaand = (unexpectedCosts.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
 
   const overviewPhotoUrl = await getOverviewPhotoUrl(householdSettings.data?.overview_photo_path ?? null);
 
@@ -92,13 +90,6 @@ export default async function OverzichtPage() {
       color: SECTION_PALETTE[i % SECTION_PALETTE.length],
     }))
     .filter((s) => s.value > 0);
-
-  const setAside = await loadSetAside(
-    supabase,
-    currentMonth(),
-    (budgetItems.data ?? []).map((i) => ({ id: i.id as string, name: i.name as string, amount: Number(i.amount), section_id: i.section_id as string, is_estimate: i.is_estimate as boolean, months: i.months as number[] | null })),
-    sections,
-  );
 
   const totaalInkomenPerMaand = monthlyForSection((s) => s?.type === "inkomsten");
   const totaalSparenPerMaand = monthlyForSection((s) => s?.role === "sparen");
@@ -212,9 +203,7 @@ export default async function OverzichtPage() {
         />
       </StatGrid>
 
-      <SetAsideCard incomes={setAside.incomes} buckets={setAside.buckets} alreadySet={setAside.alreadySet} />
-
-      {monthReview.monthsWithData > 0 && (
+      {(monthReview.monthsWithData > 0 || onvoorzienDezeMaand > 0) && (
         <MonthProgressCard
           month={currentMonth()}
           income={monthReview.income}
@@ -223,26 +212,6 @@ export default async function OverzichtPage() {
           progress={monthProgress}
           unsortedCount={monthReview.unsortedCount}
         />
-      )}
-
-      {onvoorzienDezeMaand > 0 && (
-        <Card>
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-medium text-foreground">Overige uitgaven deze maand</h2>
-              <p className="text-xs text-muted">
-                Buiten je vaste budget —{" "}
-                <Link href="/dashboard/onvoorzien" className="underline hover:text-[var(--huis-accent)]">
-                  bekijk de uitgaven
-                </Link>
-                .
-              </p>
-            </div>
-            <span className="shrink-0 text-lg font-semibold text-[var(--huis-accent)]">
-              {formatCurrency(onvoorzienDezeMaand)}
-            </span>
-          </div>
-        </Card>
       )}
 
       <Card>
@@ -308,11 +277,11 @@ export default async function OverzichtPage() {
           hint={
             <>
               <Link href="/dashboard/kosten" className="underline hover:text-[var(--huis-accent)]">
-                Kosten
+                Bouwkosten
               </Link>{" "}
               +{" "}
               <Link href="/dashboard/aankopen" className="underline hover:text-[var(--huis-accent)]">
-                aankopen (nu)
+                inrichting (nu)
               </Link>
             </>
           }

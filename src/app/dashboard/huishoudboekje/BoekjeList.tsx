@@ -5,8 +5,8 @@ import { formatCurrency } from "@/lib/format";
 import EditDialog from "@/components/ui/EditDialog";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import type { PostOption } from "@/lib/expenseCategories";
-import { deleteUnexpectedCost } from "../onvoorzien/actions";
-import { EditUnexpectedCostForm, type UnexpectedCost } from "../onvoorzien/CostForms";
+import { deleteUnexpectedCost } from "./actions";
+import { EditUnexpectedCostForm, type UnexpectedCost } from "./CostForms";
 
 const dayFormat = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
@@ -34,7 +34,7 @@ export default function BoekjeList({
   const editingRow = rows.find((r) => r.id === editingId) ?? null;
 
   if (rows.length === 0) {
-    return <p className="rounded-xl bg-surface p-5 text-sm text-muted shadow-sm">Nog geen aankopen in deze maand. Voeg hierboven je eerste toe.</p>;
+    return <p className="rounded-xl bg-surface p-5 text-sm text-muted shadow-sm">Nog geen uitgaven in deze maand. Voeg hierboven je eerste toe.</p>;
   }
 
   const days = new Map<string, UnexpectedCost[]>();
@@ -54,7 +54,7 @@ export default function BoekjeList({
                 const url = row.receipt_path ? receiptUrls[row.receipt_path] : undefined;
                 const post = row.item_id ? postNames[row.item_id] : undefined;
                 return (
-                  <li key={row.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                  <li key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
                     <button type="button" onClick={() => setEditingId(row.id)} className="min-w-0 flex-1 text-left">
                       <span className="block truncate font-medium text-foreground">{row.description || row.category}</span>
                       <span className="block truncate text-xs text-muted">
@@ -71,9 +71,10 @@ export default function BoekjeList({
                     <ConfirmDeleteButton
                       action={deleteUnexpectedCost.bind(null, row.id)}
                       label="×"
-                      ariaLabel="Aankoop verwijderen"
+                      ariaLabel="Uitgave verwijderen"
                       confirmText="Verwijderen?"
-                      className="shrink-0 px-1 text-lg leading-none text-muted hover:text-danger"
+                      className="-mr-2 shrink-0 px-2 py-1 text-xl leading-none text-muted hover:text-danger"
+                      formClassName="basis-full justify-end"
                     />
                   </li>
                 );
@@ -83,8 +84,20 @@ export default function BoekjeList({
         ))}
       </div>
 
-      <EditDialog open={editingRow !== null} onClose={() => setEditingId(null)} title="Aankoop bewerken">
-        {editingRow && <EditUnexpectedCostForm row={editingRow} categories={categories} posts={posts} onSaved={() => setEditingId(null)} />}
+      <EditDialog open={editingRow !== null} onClose={() => setEditingId(null)} title="Uitgave bewerken">
+        {editingRow && (
+          <>
+            <EditUnexpectedCostForm row={editingRow} categories={categories} posts={posts} onSaved={() => setEditingId(null)} />
+            <div className="mt-4 border-t border-border pt-3">
+              <ConfirmDeleteButton
+                action={deleteUnexpectedCost.bind(null, editingRow.id)}
+                label="Deze uitgave verwijderen"
+                className="text-sm text-danger hover:underline"
+                formClassName="flex-wrap"
+              />
+            </div>
+          </>
+        )}
       </EditDialog>
     </>
   );

@@ -29,7 +29,7 @@ export default function EditDialog({
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className="m-auto w-full max-w-lg rounded-xl bg-surface p-5 text-foreground shadow-xl backdrop:bg-black/40"
+      className="m-auto w-full max-w-lg rounded-2xl bg-surface-solid p-5 text-foreground shadow-xl backdrop:bg-black/40"
     >
       <div className="mb-4 flex items-center justify-between">
         <h3 className="text-sm font-medium text-foreground">{title}</h3>

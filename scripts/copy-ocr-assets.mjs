@@ -10,6 +10,8 @@ mkdirSync(join(out, "lang"), { recursive: true });
 
 const files = [
   ["node_modules/tesseract.js/dist/worker.min.js", "worker.min.js"],
+  // pdf.js (bankafschriften als pdf lezen)
+  ["node_modules/pdfjs-dist/build/pdf.worker.min.mjs", "pdf.worker.min.mjs"],
   ["node_modules/tesseract.js-core/tesseract-core-lstm.wasm.js", "tesseract-core-lstm.wasm.js"],
   ["node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js", "tesseract-core-simd-lstm.wasm.js"],
   ["node_modules/tesseract.js-core/tesseract-core-relaxedsimd-lstm.wasm.js", "tesseract-core-relaxedsimd-lstm.wasm.js"],

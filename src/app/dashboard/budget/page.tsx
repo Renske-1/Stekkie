@@ -18,6 +18,7 @@ type BudgetItem = {
   amount: number;
   frequency: string;
   months?: number[] | null;
+  pay_day?: number | null;
   is_estimate: boolean;
 };
 

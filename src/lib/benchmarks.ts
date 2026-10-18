@@ -224,6 +224,78 @@ export function hairEstimate(input: HairInput): Range {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Vaste lasten van het huishouden: gemeentelijke lasten, internet en telefoon, verzekeringen
+// ---------------------------------------------------------------------------------------------
+
+export type Tenure = "koop" | "huur";
+
+/**
+ * Gemeentelijke woonlasten (OZB, afvalstoffenheffing, rioolheffing) — COELO, Atlas van de lokale lasten 2026:
+ * landelijk gemiddelde per jaar voor een eenpersoons- en een meerpersoonshuishouden, in een huur- of koopwoning.
+ * De spreiding tussen gemeenten is groot, vandaar de brede band. Waterschapsbelasting zit er niet in.
+ */
+const MUNICIPAL_PER_YEAR: Record<Tenure, { single: number; multi: number }> = {
+  huur: { single: 391, multi: 500 },
+  koop: { single: 1000, multi: 1095 },
+};
+
+export function municipalEstimate(tenure: Tenure, persons: number): Range {
+  if (persons <= 0) return { low: 0, typical: 0, high: 0 };
+  const perYear = MUNICIPAL_PER_YEAR[tenure][persons === 1 ? "single" : "multi"];
+  const typical = perYear / 12;
+  return { low: typical * 0.7, typical, high: typical * 1.4 };
+}
+
+/** Internet en tv samen: Keuze noemt gemiddeld € 60 tot € 80 per maand zonder korting. */
+export function internetTvEstimate(persons: number): Range {
+  return persons > 0 ? { low: 40, typical: 65, high: 90 } : { low: 0, typical: 0, high: 0 };
+}
+
+/** Mobiel abonnement per volwassene of tiener; Pricewise: gemiddeld € 23 voor twee simkaarten (2024). Schatting voor de rest. */
+export function mobileEstimate(h: Household): Range {
+  const phones = h.adults + h.teens;
+  return { low: phones * 5, typical: phones * 12, high: phones * 25 };
+}
+
+/** Streamingdiensten (film, series, muziek): schatting, want veel huishoudens hebben er geen of juist meerdere. */
+export function streamingEstimate(persons: number): Range {
+  return persons > 0 ? { low: 0, typical: 18, high: 40 } : { low: 0, typical: 0, high: 0 };
+}
+
+/**
+ * Overige verzekeringen (inboedel, aansprakelijkheid, bij koop ook opstal). Schatting op basis van vergelijkers:
+ * inboedel met aansprakelijkheid kost vaak € 7 tot € 15 per maand, met opstal erbij ongeveer € 15 tot € 30.
+ * Zorg-, auto-, reis- en levensverzekeringen zitten hier niet in.
+ */
+export function insuranceEstimate(tenure: Tenure, persons: number): Range {
+  if (persons <= 0) return { low: 0, typical: 0, high: 0 };
+  return tenure === "koop" ? { low: 15, typical: 25, high: 40 } : { low: 7, typical: 12, high: 20 };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Kinderen: school en sport (schattingen; opvang hangt te veel van de situatie af om te middelen)
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Ouderbijdrage en schoolreisjes per kind: op de basisschool gemiddeld zo'n € 50 per jaar, op de middelbare school
+ * zo'n € 200 per jaar (met uitschieters tot € 600), omgerekend per maand. Schatting.
+ */
+export function schoolEstimate(h: Household): Range {
+  const primary = h.kids4to8 + h.kids9to13;
+  return {
+    low: primary * 0 + h.teens * 8,
+    typical: primary * 4 + h.teens * 17,
+    high: primary * 10 + h.teens * 50,
+  };
+}
+
+/** Sport, club of muziekles per kind dat er iets aan doet: schatting. */
+export function sportEstimate(kidsWithClub: number): Range {
+  const n = Math.max(0, kidsWithClub);
+  return { low: n * 8, typical: n * 20, high: n * 35 };
+}
+
+// ---------------------------------------------------------------------------------------------
 // Totaal en beoordeling
 // ---------------------------------------------------------------------------------------------
 

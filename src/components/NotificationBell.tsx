@@ -106,7 +106,7 @@ export default function NotificationBell({ reminders }: { reminders: Reminder[] 
           <div
             ref={dropdownRef}
             style={{ top: `${position.top}px`, left: `${position.left}px`, width: `${DROPDOWN_WIDTH}px` }}
-            className="fixed z-50 rounded-lg bg-surface p-2 text-foreground shadow-xl"
+            className="fixed z-50 rounded-2xl bg-surface-solid p-2 text-foreground shadow-xl"
           >
             {visibleReminders.length === 0 ? (
               <p className="px-2 py-3 text-sm text-muted">Geen herinneringen.</p>

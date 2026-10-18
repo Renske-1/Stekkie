@@ -33,7 +33,7 @@ export default async function BeheerPaginasPage() {
       {!settings?.renovation_mode && (
         <p className="text-xs text-muted">
           De verbouwing-pagina&apos;s (Planning, Aankopen, Bouwfoto&apos;s, Inspiratie, Tijdlijn,
-          Boodschappen) staan hier niet bij zolang &quot;Verbouwing/verhuizing&quot; uit staat.
+          Bouwmarktlijst) staan hier niet bij zolang &quot;Verbouwing/verhuizing&quot; uit staat.
         </p>
       )}
       <BeheerForm groups={groups} hiddenPages={hiddenPages} />

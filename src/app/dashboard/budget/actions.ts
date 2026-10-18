@@ -10,13 +10,19 @@ import { todayISO } from "@/lib/format";
  * Hoe telt een post mee? "verdeeld": omgerekend naar een maandbedrag met de gekozen frequentie.
  * "maanden": het hele bedrag alleen in de aangevinkte maanden (de frequentie is dan niet van belang).
  */
-function parseSchedule(formData: FormData): { frequency: string; months: number[] | null } {
+function parseSchedule(formData: FormData): { frequency: string; months: number[] | null; pay_day: number | null } {
+  const rawDay = String(formData.get("pay_day") ?? "").trim();
+  const day = rawDay === "" ? null : Number(rawDay);
+  if (day !== null && (!Number.isInteger(day) || day < 1 || day > 31)) throw new Error("Kies een dag van de maand tussen 1 en 31.");
+
   if (String(formData.get("schedule") ?? "verdeeld") !== "maanden") {
-    return { frequency: String(formData.get("frequency")), months: null };
+    const frequency = String(formData.get("frequency"));
+    // Een vaste dag heeft alleen zin als je weet in welke maand: bij een maandelijkse post is dat elke maand.
+    return { frequency, months: null, pay_day: frequency === "maand" ? day : null };
   }
   const months = [...new Set(formData.getAll("months").map((m) => Number(m)))].filter((m) => Number.isInteger(m) && m >= 1 && m <= 12).sort((a, b) => a - b);
   if (months.length === 0) throw new Error("Kies minstens één maand waarin dit bedrag meetelt.");
-  return { frequency: "jaar", months };
+  return { frequency: "jaar", months, pay_day: day };
 }
 
 export async function addBudgetItem(formData: FormData) {

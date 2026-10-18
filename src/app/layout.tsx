@@ -20,19 +20,16 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf7f2" },
-    { media: "(prefers-color-scheme: dark)", color: "#1a1d16" },
-  ],
+  themeColor: "#10140d",
 };
 
 const THEME_INIT_SCRIPT = `
 try {
   var theme = localStorage.getItem("theme");
-  if (theme === "light" || theme === "dark") {
-    document.documentElement.dataset.theme = theme;
-  }
-} catch (e) {}
+  document.documentElement.dataset.theme = theme === "light" ? "light" : "dark";
+} catch (e) {
+  document.documentElement.dataset.theme = "dark";
+}
 `;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

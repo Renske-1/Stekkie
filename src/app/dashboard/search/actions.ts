@@ -41,10 +41,10 @@ export async function searchAll(query: string): Promise<SearchResult[]> {
   const results: SearchResult[] = [];
 
   for (const row of purchases.data ?? []) {
-    results.push({ category: "Aankopen", label: row.item, href: `/dashboard/aankopen?q=${encodedQ}` });
+    results.push({ category: "Inrichting", label: row.item, href: `/dashboard/aankopen?q=${encodedQ}` });
   }
   for (const row of buildCosts.data ?? []) {
-    results.push({ category: "Kosten", label: row.description ?? "", href: "/dashboard/kosten" });
+    results.push({ category: "Bouwkosten", label: row.description ?? "", href: "/dashboard/kosten" });
   }
   for (const row of gifts.data ?? []) {
     results.push({
@@ -72,11 +72,7 @@ export async function searchAll(query: string): Promise<SearchResult[]> {
     results.push({ category: "Extra inkomsten", label: row.note ?? "", href: "/dashboard/extra-inkomsten" });
   }
   for (const row of unexpectedCosts.data ?? []) {
-    results.push(
-      row.kind === "boekje"
-        ? { category: "Huishoudboekje", label: row.description ?? "", href: `/dashboard/huishoudboekje?maand=${String(row.date).slice(0, 7)}` }
-        : { category: "Overige uitgaven", label: row.description ?? "", href: "/dashboard/onvoorzien" },
-    );
+    results.push({ category: "Huishoudboekje", label: row.description ?? "", href: `/dashboard/huishoudboekje?maand=${String(row.date).slice(0, 7)}` });
   }
   for (const row of agenda.data ?? []) {
     results.push({

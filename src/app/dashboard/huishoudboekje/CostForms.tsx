@@ -32,7 +32,7 @@ type ScanState =
 export function AddUnexpectedCostForm({
   categories,
   posts,
-  kind = "overig",
+  kind = "boekje",
   keepOpen = false,
   defaultOpen = false,
 }: {
@@ -141,7 +141,7 @@ export function AddUnexpectedCostForm({
         setCategory(categories[0]);
         setOpen(false);
       }
-      showToast(kind === "boekje" ? "Aankoop opgeslagen." : "Uitgave toegevoegd.");
+      showToast("Uitgave opgeslagen.");
     } catch (err) {
       setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
@@ -150,7 +150,7 @@ export function AddUnexpectedCostForm({
   }
 
   return (
-    <AddCard open={open} onOpenChange={setOpen} label={kind === "boekje" ? "Nieuwe aankoop" : "Nieuwe uitgave"} title={kind === "boekje" ? "Nieuwe aankoop" : "Nieuwe uitgave"}>
+    <AddCard open={open} onOpenChange={setOpen} label="Nieuwe uitgave" title="Nieuwe uitgave">
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <input type="hidden" name="kind" value={kind} />
         <div className="flex flex-col gap-2 sm:col-span-3">

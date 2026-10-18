@@ -76,7 +76,7 @@ export default function CommandPalette() {
         setQuery("");
         setResults([]);
       }}
-      className="m-auto w-full max-w-lg rounded-xl bg-surface p-0 text-foreground shadow-xl backdrop:bg-black/40"
+      className="m-auto w-full max-w-lg rounded-2xl bg-surface-solid p-0 text-foreground shadow-xl backdrop:bg-black/40"
     >
       <div className="flex flex-col">
         <input
@@ -86,7 +86,7 @@ export default function CommandPalette() {
           value={query}
           onChange={(e) => handleChange(e.target.value)}
           placeholder="Zoeken... (bv. een aankoop, kostenpost of klus)"
-          className="border-b border-border bg-surface px-4 py-3 text-sm outline-none"
+          className="border-b border-border bg-transparent px-4 py-3 text-sm outline-none"
         />
         <div className="max-h-80 overflow-y-auto p-2">
           {query.trim().length < 2 ? (

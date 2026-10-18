@@ -27,7 +27,7 @@ export default function MonthProgressCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-medium text-foreground">{title} tot nu toe</h2>
-          <p className="text-xs text-muted">Wat er echt binnenkwam en uitging, volgens je ingelezen afschriften.</p>
+          <p className="text-xs text-muted">Wat er echt binnenkwam en uitging, volgens je afschriften en je Huishoudboekje.</p>
         </div>
         <Link href={`/dashboard/terugblik?maand=${month}`} className="text-xs text-[var(--huis-accent)] hover:underline">
           Bekijk de terugblik

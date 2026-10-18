@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FREQUENTIE_LABEL } from "@/lib/budget";
 import Select from "@/components/ui/Select";
+import Input from "@/components/ui/Input";
 
 const MONTHS = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 
@@ -19,10 +20,13 @@ const PRESETS: { label: string; months: number[] }[] = [
 export default function ScheduleFields({
   defaultFrequency = "maand",
   defaultMonths = null,
+  defaultPayDay = null,
 }: {
   defaultFrequency?: string;
   defaultMonths?: number[] | null;
+  defaultPayDay?: number | null;
 }) {
+  const [frequency, setFrequency] = useState(defaultFrequency);
   const [mode, setMode] = useState<"verdeeld" | "maanden">(defaultMonths && defaultMonths.length > 0 ? "maanden" : "verdeeld");
   const [months, setMonths] = useState<Set<number>>(new Set(defaultMonths ?? []));
 
@@ -42,7 +46,7 @@ export default function ScheduleFields({
       </Select>
 
       {mode === "verdeeld" ? (
-        <Select label="Frequentie" name="frequency" defaultValue={defaultFrequency} required>
+        <Select label="Frequentie" name="frequency" value={frequency} onChange={(e) => setFrequency(e.target.value)} required>
           {Object.entries(FREQUENTIE_LABEL).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -84,6 +88,24 @@ export default function ScheduleFields({
             })}
           </div>
         </fieldset>
+      )}
+
+      {(mode === "maanden" || frequency === "maand") && (
+        <div className="sm:col-span-2">
+          <Input
+            label="Vaste dag van de maand (optioneel)"
+            type="number"
+            name="pay_day"
+            min="1"
+            max="31"
+            step="1"
+            defaultValue={defaultPayDay ?? ""}
+            placeholder="Bijvoorbeeld 25"
+          />
+          <p className="mt-1 text-xs text-muted">
+            Wordt dit op een vaste dag afgeschreven of betaald? Stekkie vinkt het dan in het Huishoudboekje vanzelf aan als betaald zodra die dag is geweest, en bevestigt het zodra het op je afschrift staat.
+          </p>
+        </div>
       )}
     </>
   );

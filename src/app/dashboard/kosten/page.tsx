@@ -8,7 +8,7 @@ import { AddCostForm } from "./CostForms";
 import KostenList from "./KostenList";
 import BouwdepotCard from "./BouwdepotCard";
 
-export const metadata = { title: "Kosten" };
+export const metadata = { title: "Bouwkosten" };
 
 export default async function KostenPage() {
   const supabase = await createClient();
@@ -35,7 +35,7 @@ export default async function KostenPage() {
       <PageHeader
         icon={NAV_ICON_PATHS.kosten}
         color="gold"
-        title="Kosten"
+        title="Bouwkosten"
         subtitle="Alle kosten rond de bouw en verbouwing van het huis, onderverdeeld in verwacht en gemaakt."
       />
 

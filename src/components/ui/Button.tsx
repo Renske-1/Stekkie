@@ -15,7 +15,7 @@ export default function Button({
 }: { variant?: Variant } & ComponentProps<"button">) {
   return (
     <button
-      className={`rounded-xl px-4 py-2 text-sm font-medium transition disabled:opacity-60 ${VARIANT_CLASSES[variant]} ${className}`}
+      className={`rounded-full px-5 py-2 text-sm font-medium transition disabled:opacity-60 ${VARIANT_CLASSES[variant]} ${className}`}
       {...rest}
     />
   );

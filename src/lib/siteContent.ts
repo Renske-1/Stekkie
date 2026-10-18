@@ -14,8 +14,8 @@ export const DEFAULT_HERO_TITLE = "Grip op je huis en huishouden";
 export const DEFAULT_HERO_SUBTITLE =
   "Van vast budget tot klussen en documenten — alles rond je huis en huishouden overzichtelijk op één plek. Gratis, en alleen zichtbaar voor jou.";
 export const DEFAULT_FEATURE_GROUPS: FeatureGroup[] = [
-  { title: "Financieel", color: "accent", items: ["Vast budget", "Extra inkomsten", "Kosten", "Schenkingen", "Sparen"] },
-  { title: "Huis", color: "teal", items: ["Planning", "Aankopen", "Bouwfoto's", "Documenten", "Inspiratie"] },
+  { title: "Financieel", color: "accent", items: ["Vast budget", "Extra inkomsten", "Bouwkosten", "Schenkingen", "Sparen"] },
+  { title: "Huis", color: "teal", items: ["Planning", "Inrichting", "Bouwfoto's", "Documenten", "Inspiratie"] },
 ];
 
 /** Publiek leesbare landingspagina-inhoud — werkt ook voor uitgelogde bezoekers. */

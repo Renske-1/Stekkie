@@ -1489,3 +1489,16 @@ alter table budget_items add column if not exists months smallint[];
 -- overige uitgaven, met een soort. 'overig' = eenmalig buiten het budget (de pagina Overige uitgaven), 'boekje' =
 -- een gewone aankoop uit het huishoudboekje. Beide tellen mee in de maandoverzichten.
 alter table unexpected_costs add column if not exists kind text not null default 'overig' check (kind in ('overig', 'boekje'));
+
+-- 62. Een vaste dag voor vaste lasten en inkomsten (huur op de 1e, zorgverzekering op de 25e, ...). Stekkie vinkt
+-- zo'n post in het Huishoudboekje vanzelf aan als betaald zodra die dag is geweest, en bevestigt het zodra er een
+-- ingelezen bankregel bij de post staat. Alleen voor maandelijkse posten en posten met vaste maanden.
+alter table budget_items add column if not exists pay_day smallint check (pay_day between 1 and 31);
+
+-- 63. "Wat is normaal?" onthoudt je huishouden (wie er wonen, het type woning, enz.), zodat jullie het één keer
+-- invullen en het voor allebei klopt.
+alter table household_settings add column if not exists rekenhulp jsonb;
+
+-- 64. Uploads: ook de opslag zelf weigert bestanden groter dan 25 MB, onafhankelijk van de app.
+update storage.buckets set file_size_limit = 26214400
+where id in ('bouwfotos', 'documenten', 'inspiratie', 'overzicht');

@@ -5,6 +5,7 @@ import { isSeasonal, monthlyAmount } from "@/lib/budget";
 import { budgetVerdict, computeReview, summarizeBudget, VERDICT_LABEL, type BudgetVerdict, type ReviewTransaction } from "@/lib/review";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
+import PageTabs from "@/components/ui/PageTabs";
 import BarChart from "@/components/charts/BarChart";
 import PeriodNav from "@/components/PeriodNav";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
@@ -109,6 +110,14 @@ export default async function TerugblikPage({
         subtitle="Wat er echt binnenkwam en uitging, naast wat je had gepland in Vast budget: en of je het goed begroot hebt."
       />
 
+      <PageTabs
+        tabs={[
+          { href: "/dashboard/huishoudboekje", label: "Deze maand" },
+          { href: "/dashboard/terugblik", label: "Terugblik" },
+        ]}
+        active="/dashboard/terugblik"
+      />
+
       <PeriodNav basePath="/dashboard/terugblik" year={year} month={requestedMonth} allowYear />
 
       {failed ? (
@@ -206,7 +215,7 @@ export default async function TerugblikPage({
             <h2 className="text-sm font-medium text-foreground">Uitgaven: gepland en werkelijk</h2>
             <p className="mt-1 text-xs text-muted">
               Gepland is je Vast budget per maand, vermenigvuldigd met het aantal maanden waarvoor je iets hebt ingelezen
-              of ingevoerd ({review.monthsWithData}). Schattingen tellen niet mee. Overige uitgaven tellen mee bij de hoofdpost met
+              of ingevoerd ({review.monthsWithData}). Schattingen tellen niet mee. Uitgaven uit het Huishoudboekje tellen mee bij de hoofdpost met
               dezelfde naam als hun categorie.
             </p>
             <div className="mt-3 overflow-x-auto">
@@ -228,7 +237,7 @@ export default async function TerugblikPage({
                       <tr key={c.sectionId} className="border-t border-border">
                         <td className="py-2 pr-3 text-foreground">
                           {c.label}
-                          {c.manual > 0 && <span className="block text-xs text-muted">waarvan {formatCurrency(c.manual)} uit Overige uitgaven</span>}
+                          {c.manual > 0 && <span className="block text-xs text-muted">waarvan {formatCurrency(c.manual)} uit je Huishoudboekje</span>}
                         </td>
                         <td className="px-3 py-2 text-right text-muted">{formatCurrency(c.planned)}</td>
                         <td className="px-3 py-2 text-right text-foreground">{formatCurrency(c.actual)}</td>
@@ -265,7 +274,7 @@ export default async function TerugblikPage({
             </div>
             {review.onvoorzienManual > 0 && review.onvoorzienBank > 0 && (
               <p className="mt-2 text-xs text-muted">
-                Staat dezelfde kost zowel op je afschrift (ingedeeld of als onvoorzien) als bij Overige uitgaven, dan telt hij dubbel. Kies dan één van de twee.
+                Staat dezelfde kost zowel op je afschrift (ingedeeld of als onvoorzien) als in je Huishoudboekje, dan telt hij dubbel. Kies dan één van de twee.
               </p>
             )}
           </div>
@@ -274,7 +283,7 @@ export default async function TerugblikPage({
             <div className="rounded-xl bg-surface p-5 shadow-sm">
               <h2 className="text-sm font-medium text-foreground">Per post</h2>
               <p className="mt-1 text-xs text-muted">
-                Kies bij een uitgave de post uit Vast budget (bij Bankafschrift of Overige uitgaven), dan zie je hier per post of je goed begroot hebt.
+                Kies bij een uitgave de post uit Vast budget (bij Bankafschrift of Huishoudboekje), dan zie je hier per post of je goed begroot hebt.
               </p>
               <div className="mt-3 flex flex-col gap-2">
                 {expenseCats

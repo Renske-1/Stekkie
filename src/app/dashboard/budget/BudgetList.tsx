@@ -29,6 +29,7 @@ type BudgetItem = {
   amount: number;
   frequency: string;
   months?: number[] | null;
+  pay_day?: number | null;
   is_estimate: boolean;
 };
 
@@ -315,6 +316,7 @@ export default function BudgetList({
                       </td>
                       <td className="px-5 py-2.5 text-muted">
                         {formatCurrency(Number(item.amount))} {isSeasonal(item) ? `in ${monthsLabel(item.months!)}` : `/ ${FREQUENTIE_LABEL[item.frequency]}`}
+                        {item.pay_day ? ` · op de ${item.pay_day}e` : ""}
                       </td>
                       <td className="px-5 py-2.5 text-right text-foreground">
                         {isSeasonal(item)
@@ -355,7 +357,7 @@ export default function BudgetList({
             </Select>
             <Input label="Naam" name="name" defaultValue={editingItem.name} required />
             <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" defaultValue={editingItem.amount} required />
-            <ScheduleFields key={editingItem.id} defaultFrequency={editingItem.frequency} defaultMonths={editingItem.months ?? null} />
+            <ScheduleFields key={editingItem.id} defaultFrequency={editingItem.frequency} defaultMonths={editingItem.months ?? null} defaultPayDay={editingItem.pay_day ?? null} />
             <label className="flex items-center gap-2 text-sm text-muted sm:col-span-2">
               <input
                 type="checkbox"

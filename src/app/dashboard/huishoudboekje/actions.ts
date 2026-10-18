@@ -30,7 +30,6 @@ export async function addUnexpectedCost(formData: FormData) {
   });
   if (error) throw new Error(friendlyError(error));
 
-  revalidatePath("/dashboard/onvoorzien");
   revalidatePath("/dashboard/huishoudboekje");
   revalidatePath("/dashboard");
 }
@@ -45,7 +44,6 @@ export async function updateUnexpectedCost(id: string, formData: FormData) {
   const { error } = await supabase.from("unexpected_costs").update(update).eq("id", id);
   if (error) throw new Error(friendlyError(error));
 
-  revalidatePath("/dashboard/onvoorzien");
   revalidatePath("/dashboard/huishoudboekje");
   revalidatePath("/dashboard");
 }
@@ -57,7 +55,6 @@ export async function deleteUnexpectedCost(id: string) {
   if (error) throw new Error(friendlyError(error));
   if (row?.receipt_path) await supabase.storage.from("documenten").remove([row.receipt_path]);
 
-  revalidatePath("/dashboard/onvoorzien");
   revalidatePath("/dashboard/huishoudboekje");
   revalidatePath("/dashboard");
 }

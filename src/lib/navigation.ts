@@ -33,7 +33,15 @@ export const NAV_ICON_PATHS: Record<string, string> = {
 
 export type NavColor = "accent" | "success" | "teal" | "blue" | "gold" | "plum";
 
-export type NavLink = { key: string; href: string; label: string; icon: string; color: NavColor };
+export type NavLink = {
+  key: string;
+  href: string;
+  label: string;
+  icon: string;
+  color: NavColor;
+  /** Andere pagina's die bij deze hoofdpagina horen (tabbladen): het menu-item blijft daar gemarkeerd. */
+  alsoActiveOn?: string[];
+};
 
 /** Statische classnamen per kleur — Tailwind kan geen dynamisch samengestelde classnamen compileren. */
 export const NAV_COLOR_CLASSES: Record<NavColor, { badge: string; active: string }> = {
@@ -74,6 +82,7 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
         label: "Huishoudboekje",
         icon: NAV_ICON_PATHS.huishoudboekje,
         color: "teal",
+        alsoActiveOn: ["/dashboard/terugblik"],
       },
       {
         key: "extra-inkomsten",
@@ -82,17 +91,9 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
         icon: NAV_ICON_PATHS.extraInkomsten,
         color: "success",
       },
-      { key: "kosten", href: "/dashboard/kosten", label: "Kosten", icon: NAV_ICON_PATHS.kosten, color: "gold" },
+      { key: "kosten", href: "/dashboard/kosten", label: "Bouwkosten", icon: NAV_ICON_PATHS.kosten, color: "gold" },
       { key: "bank", href: "/dashboard/bank", label: "Bankafschrift", icon: NAV_ICON_PATHS.bank, color: "blue" },
-      { key: "terugblik", href: "/dashboard/terugblik", label: "Terugblik", icon: NAV_ICON_PATHS.terugblik, color: "accent" },
       { key: "rekenhulp", href: "/dashboard/rekenhulp", label: "Wat is normaal?", icon: NAV_ICON_PATHS.rekenhulp, color: "teal" },
-      {
-        key: "onvoorzien",
-        href: "/dashboard/onvoorzien",
-        label: "Overige uitgaven",
-        icon: NAV_ICON_PATHS.onvoorzien,
-        color: "plum",
-      },
       { key: "schenkingen", href: "/dashboard/schenkingen", label: "Schenkingen", icon: NAV_ICON_PATHS.schenkingen, color: "teal" },
       { key: "sparen", href: "/dashboard/sparen", label: "Sparen", icon: NAV_ICON_PATHS.sparen, color: "success" },
     ],
@@ -101,10 +102,9 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
     label: "Bouw & verhuizen",
     links: [
       { key: "planning", href: "/dashboard/planning", label: "Planning", icon: NAV_ICON_PATHS.planning, color: "accent" },
-      { key: "aankopen", href: "/dashboard/aankopen", label: "Aankopen", icon: NAV_ICON_PATHS.aankopen, color: "gold" },
+      { key: "aankopen", href: "/dashboard/aankopen", label: "Inrichting", icon: NAV_ICON_PATHS.aankopen, color: "gold" },
       { key: "inspiratie", href: "/dashboard/inspiratie", label: "Inspiratie", icon: NAV_ICON_PATHS.inspiratie, color: "plum" },
       { key: "fotos", href: "/dashboard/fotos", label: "Bouwfoto's", icon: NAV_ICON_PATHS.fotos, color: "plum" },
-      { key: "tijdlijn", href: "/dashboard/tijdlijn", label: "Tijdlijn", icon: NAV_ICON_PATHS.tijdlijn, color: "blue" },
     ],
   },
   {
@@ -113,12 +113,11 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
       { key: "agenda", href: "/dashboard/agenda", label: "Agenda", icon: NAV_ICON_PATHS.agenda, color: "accent" },
       { key: "onderhoud", href: "/dashboard/onderhoud", label: "Onderhoud", icon: NAV_ICON_PATHS.onderhoud, color: "gold" },
       { key: "vakmensen", href: "/dashboard/vakmensen", label: "Vakmensen", icon: NAV_ICON_PATHS.vakmensen, color: "plum" },
-      { key: "boodschappen", href: "/dashboard/boodschappen", label: "Boodschappen", icon: NAV_ICON_PATHS.boodschappen, color: "teal" },
+      { key: "boodschappen", href: "/dashboard/boodschappen", label: "Bouwmarktlijst", icon: NAV_ICON_PATHS.boodschappen, color: "teal" },
       { key: "vuilnis", href: "/dashboard/vuilnis", label: "Vuilnis", icon: NAV_ICON_PATHS.vuilnis, color: "success" },
       { key: "documenten", href: "/dashboard/documenten", label: "Documenten", icon: NAV_ICON_PATHS.documenten, color: "blue" },
       { key: "noodmap", href: "/dashboard/noodmap", label: "Noodmap", icon: NAV_ICON_PATHS.noodmap, color: "plum" },
       { key: "kinderen", href: "/dashboard/kinderen", label: "Kinderen", icon: NAV_ICON_PATHS.kinderen, color: "gold" },
-      { key: "tips", href: "/dashboard/tips", label: "Tips", icon: NAV_ICON_PATHS.tips, color: "teal" },
     ],
   },
 ];
@@ -157,7 +156,6 @@ export const RENOVATION_ONLY_KEYS: ReadonlySet<string> = new Set([
   "aankopen",
   "inspiratie",
   "fotos",
-  "tijdlijn",
   "boodschappen",
 ]);
 

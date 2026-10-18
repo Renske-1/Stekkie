@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { hashLockCode } from "@/lib/lockCode";
+import { checkLockCode, hashLockCode, MIN_NEW_CODE_LENGTH } from "@/lib/lockCode";
 import { friendlyError } from "@/lib/errors";
 
 export async function setLockCode(formData: FormData) {
@@ -15,12 +15,13 @@ export async function setLockCode(formData: FormData) {
   const code = String(formData.get("code") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
 
-  if (code.length < 4) throw new Error("De code moet minimaal 4 tekens lang zijn.");
+  if (code.length < MIN_NEW_CODE_LENGTH) throw new Error(`De code moet minimaal ${MIN_NEW_CODE_LENGTH} cijfers lang zijn.`);
+  if (!/^[0-9]+$/.test(code)) throw new Error("De code mag alleen uit cijfers bestaan.");
   if (code !== confirm) throw new Error("De codes komen niet overeen.");
 
   const { error } = await supabase.from("house_settings").upsert({
     user_id: user.id,
-    lock_code_hash: hashLockCode(code, user.id),
+    lock_code_hash: hashLockCode(code),
     lock_failed_attempts: 0,
     lock_locked_until: null,
     updated_at: new Date().toISOString(),
@@ -80,10 +81,16 @@ export async function verifyLockCode(code: string): Promise<VerifyLockCodeResult
     return { ok: false, lockedForSeconds: Math.ceil((lockedUntil - Date.now()) / 1000) };
   }
 
-  if (data.lock_code_hash === hashLockCode(code, user.id)) {
+  const check = checkLockCode(code, user.id, data.lock_code_hash);
+  if (check.ok) {
     await supabase
       .from("house_settings")
-      .update({ lock_failed_attempts: 0, lock_locked_until: null })
+      .update({
+        lock_failed_attempts: 0,
+        lock_locked_until: null,
+        // Een code uit de oude tijd krijgt nu de sterkere hash.
+        ...(check.upgrade ? { lock_code_hash: hashLockCode(code) } : {}),
+      })
       .eq("user_id", user.id);
     return { ok: true };
   }

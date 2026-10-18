@@ -23,7 +23,7 @@ function NavIcon({ path, color, active }: { path: string; color: NavColor; activ
   const classes = NAV_COLOR_CLASSES[color];
   return (
     <span
-      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${
+      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${
         active ? classes.active : classes.badge
       }`}
     >
@@ -123,7 +123,7 @@ export default function Sidebar({
       )}
 
       <aside
-        className={`print:hidden fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 -translate-x-full flex-col justify-between overflow-y-auto bg-gradient-to-b from-[var(--color-sidebar-bg)] to-[#161a13] text-white transition-transform duration-200 md:static md:z-auto md:w-60 md:translate-x-0 ${
+        className={`print:hidden fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 -translate-x-full flex-col justify-between overflow-y-auto bg-gradient-to-b from-[#12160f] to-[#0b0e08] border-r border-white/5 text-white transition-transform duration-200 md:static md:z-auto md:w-60 md:translate-x-0 ${
           open ? "translate-x-0" : ""
         }`}
       >
@@ -160,7 +160,7 @@ export default function Sidebar({
                 setOpen(false);
                 window.dispatchEvent(new Event("mijnhuisje:open-search"));
               }}
-              className="flex w-full items-center justify-between rounded-lg bg-white/10 px-3 py-2 text-sm text-gray-300 hover:bg-white/20"
+              className="flex w-full items-center justify-between rounded-full border border-white/10 bg-white/[0.06] px-4 py-2 text-sm text-gray-300 hover:bg-white/[0.12]"
             >
               <span className="flex items-center gap-2">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -176,9 +176,9 @@ export default function Sidebar({
             <Link
               href={TOP_LINK.href}
               onClick={() => setOpen(false)}
-              className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm font-medium transition ${
+              className={`flex items-center gap-3 rounded-full px-2 py-1.5 text-sm font-medium transition ${
                 pathname === TOP_LINK.href
-                  ? "bg-white/12 text-white shadow-[inset_3px_0_0_var(--color-accent)]"
+                  ? "bg-white/[0.09] text-white ring-1 ring-inset ring-white/10"
                   : "text-gray-200 hover:bg-white/10"
               }`}
             >
@@ -186,7 +186,7 @@ export default function Sidebar({
               {TOP_LINK.label}
             </Link>
             {visibleGroups.map((group) => {
-              const hasActiveLink = group.links.some((link) => link.href === pathname);
+              const hasActiveLink = group.links.some((link) => link.href === pathname || link.alsoActiveOn?.includes(pathname));
               const isCollapsed = collapsedGroups.has(group.id) && !hasActiveLink;
               return (
                 <div key={group.id}>
@@ -211,14 +211,14 @@ export default function Sidebar({
                   {!isCollapsed && (
                     <div className="flex flex-col gap-1">
                       {group.links.map((link) => {
-                        const active = pathname === link.href;
+                        const active = pathname === link.href || Boolean(link.alsoActiveOn?.includes(pathname));
                         return (
                           <Link
                             key={link.href}
                             href={link.href}
                             onClick={() => setOpen(false)}
-                            className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition ${
-                              active ? "bg-white/12 text-white shadow-[inset_3px_0_0_var(--color-accent)]" : "text-gray-200 hover:bg-white/10"
+                            className={`flex items-center gap-3 rounded-full px-2 py-1.5 text-sm transition ${
+                              active ? "bg-white/[0.09] text-white ring-1 ring-inset ring-white/10" : "text-gray-200 hover:bg-white/10"
                             }`}
                           >
                             <NavIcon path={link.icon} color={link.color} active={active} />
@@ -238,7 +238,7 @@ export default function Sidebar({
           <Link
             href={MELDINGEN_LINK.href}
             onClick={() => setOpen(false)}
-            className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition ${
+            className={`flex items-center gap-3 rounded-full px-2 py-1.5 text-sm transition ${
               pathname === MELDINGEN_LINK.href ? "bg-white/10 text-white" : "text-gray-200 hover:bg-white/10"
             }`}
           >
@@ -253,7 +253,7 @@ export default function Sidebar({
           <Link
             href={EXPORT_LINK.href}
             onClick={() => setOpen(false)}
-            className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition ${
+            className={`flex items-center gap-3 rounded-full px-2 py-1.5 text-sm transition ${
               pathname === EXPORT_LINK.href ? "bg-white/10 text-white" : "text-gray-200 hover:bg-white/10"
             }`}
           >
@@ -263,7 +263,7 @@ export default function Sidebar({
           <Link
             href={BEHEER_LINK.href}
             onClick={() => setOpen(false)}
-            className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition ${
+            className={`flex items-center gap-3 rounded-full px-2 py-1.5 text-sm transition ${
               pathname === BEHEER_LINK.href ? "bg-white/10 text-white" : "text-gray-200 hover:bg-white/10"
             }`}
           >

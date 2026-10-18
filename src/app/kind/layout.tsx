@@ -24,7 +24,7 @@ export default async function KindLayout({ children }: { children: React.ReactNo
 
   return (
     <ToastProvider>
-      <div className="min-h-screen bg-[var(--background)]" style={{ ["--kid-color" as string]: COLOR_VAR[color] }}>
+      <div className="min-h-screen bg-background" style={{ ["--kid-color" as string]: COLOR_VAR[color] }}>
         <header className={`${colors.soft} px-4 pb-3 pt-4 sm:px-8`}>
           <div className="mx-auto flex max-w-3xl items-center gap-3">
             <span className={`flex h-12 w-12 items-center justify-center rounded-2xl text-2xl shadow-sm ${colors.bg}`} aria-hidden="true">

@@ -4,7 +4,7 @@ import PageHeader from "@/components/PageHeader";
 import AddShoppingItemForm from "./AddShoppingItemForm";
 import ShoppingList from "./ShoppingList";
 
-export const metadata = { title: "Boodschappen" };
+export const metadata = { title: "Bouwmarktlijst" };
 
 export default async function BoodschappenPage() {
   const supabase = await createClient();
@@ -17,7 +17,7 @@ export default async function BoodschappenPage() {
       <PageHeader
         icon={NAV_ICON_PATHS.boodschappen}
         color="teal"
-        title="Boodschappen"
+        title="Bouwmarktlijst"
         subtitle="Wat je nog moet kopen voor de bouwmarkt of een klus — vink af zodra je het hebt."
       />
 

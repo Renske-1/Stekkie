@@ -14,7 +14,8 @@ describe("computeEffectiveNavGroups", () => {
     const keys = keysOf(computeEffectiveNavGroups(undefined, false));
     for (const key of RENOVATION_ONLY_KEYS) expect(keys).not.toContain(key);
     expect(keys).toContain("budget");
-    expect(keys).toContain("onvoorzien");
+    expect(keys).toContain("huishoudboekje");
+    expect(keys).not.toContain("onvoorzien");
   });
 
   it("laat een eigen volgorde en naam zien", () => {

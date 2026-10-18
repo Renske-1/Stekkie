@@ -4,15 +4,26 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // Gedeeld door kindaccounts en vertrouwde personen: inloggen met een gebruikersnaam, zonder dat die persoon een
 // e-mailadres nodig heeft. Achter de schermen heeft zo'n account een adres dat nooit gebruikt wordt.
 
-const WORDS = [
+export const PASSWORD_WORDS = [
   "zon", "maan", "ster", "wolk", "regen", "bloem", "appel", "peer", "kikker", "vlinder", "beer", "vis",
   "boot", "trein", "taart", "koek", "draak", "uil", "paard", "konijn", "tulp", "berg", "strand", "gras",
+  "bos", "meer", "brug", "toren", "kasteel", "tent", "fiets", "bus", "auto", "vlieger", "ballon", "kaars",
+  "lamp", "klok", "boek", "pen", "tas", "schoen", "sok", "muts", "jas", "hoed", "ring", "sleutel",
+  "deur", "raam", "trap", "tuin", "hek", "schuur", "molen", "dijk", "sloot", "eiland", "duin", "heuvel",
+  "kat", "hond", "muis", "vos", "haas", "egel", "mus", "merel", "zwaan", "eend", "kip", "koe",
+  "schaap", "geit", "pony", "zebra", "tijger", "panda", "pinguin", "walvis", "dolfijn", "krab", "bij", "mier",
+  "citroen", "banaan", "druif", "kers", "peren", "pruim", "meloen", "wortel", "tomaat", "soep", "brood", "kaas",
+  "pizza", "pannenkoek", "ijsje", "snoep", "melk", "thee", "honing", "noot", "mais", "rijst", "taartje", "worst",
+  "wind", "sneeuw", "mist", "storm", "bliksem", "regenboog", "ijs", "vuur", "zand", "steen", "veer", "schaduw",
 ];
 
-/** Twee woorden en een getal: makkelijk te onthouden en over te typen. */
+/**
+ * Vier woorden en een getal van drie cijfers: makkelijk over te typen, en met ruim 10^11 mogelijkheden niet te
+ * raden. Voor een kind of vertrouwd persoon, die geen wachtwoordmanager gebruikt.
+ */
 export function generateLoginPassword() {
-  const pick = () => WORDS[randomInt(WORDS.length)];
-  return `${pick()}-${pick()}-${randomInt(100, 1000)}`;
+  const pick = () => PASSWORD_WORDS[randomInt(PASSWORD_WORDS.length)];
+  return `${pick()}-${pick()}-${pick()}-${pick()}-${randomInt(100, 1000)}`;
 }
 
 /** De adressen die we proberen voor een vertrouwd persoon, in volgorde. */
