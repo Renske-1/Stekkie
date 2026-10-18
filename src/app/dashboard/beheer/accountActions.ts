@@ -121,6 +121,25 @@ export async function updateAccountEmail(userId: string, formData: FormData) {
   revalidatePath("/dashboard/beheer/accounts");
 }
 
+/** Haalt de tweestapsverificatie van een ander account weg, bijvoorbeeld als iemand de telefoon kwijt is. Daarna kan die persoon met het wachtwoord inloggen en het opnieuw instellen. */
+export async function resetAccountMfa(userId: string) {
+  if (!(await isAdmin())) throw new Error("Geen toegang.");
+  await assertOtherAccount(userId);
+
+  const admin = createServiceClient();
+  const { data, error } = await admin.auth.admin.mfa.listFactors({ userId });
+  if (error) throw new Error("Ophalen mislukt.");
+  const factors = data?.factors ?? [];
+  if (factors.length === 0) throw new Error("Dit account gebruikt geen tweestapsverificatie.");
+
+  for (const factor of factors) {
+    const { error: deleteError } = await admin.auth.admin.mfa.deleteFactor({ id: factor.id, userId });
+    if (deleteError) throw new Error("Resetten mislukt. Probeer het nog eens.");
+  }
+
+  revalidatePath("/dashboard/beheer/accounts");
+}
+
 /** Blokkeert of deblokkeert een account zonder iets te verwijderen: inloggen lukt dan niet meer. */
 export async function setAccountBlocked(userId: string, blocked: boolean) {
   if (!(await isAdmin())) throw new Error("Geen toegang.");

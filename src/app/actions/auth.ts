@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { hasVerifiedFactor } from "@/lib/mfa";
 
 export type AuthFormState = { error: string } | undefined;
 export type ResetRequestState = { message: string } | undefined;
@@ -37,6 +38,9 @@ export async function login(_prevState: AuthFormState, formData: FormData) {
   if (error || !data.user) {
     return { error: "Inloggen mislukt. Controleer je gegevens." };
   }
+
+  // Is tweestapsverificatie ingesteld, dan moet eerst nog de code uit de app worden ingevuld.
+  if (hasVerifiedFactor(data.user.factors)) redirect("/login/verificatie");
 
   const [{ data: kidProfile }, { data: viewerProfile }] = await Promise.all([
     supabase.from("kid_profiles").select("kid_id").eq("kid_id", data.user.id).maybeSingle(),

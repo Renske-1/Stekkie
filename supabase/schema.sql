@@ -1502,3 +1502,41 @@ alter table household_settings add column if not exists rekenhulp jsonb;
 -- 64. Uploads: ook de opslag zelf weigert bestanden groter dan 25 MB, onafhankelijk van de app.
 update storage.buckets set file_size_limit = 26214400
 where id in ('bouwfotos', 'documenten', 'inspiratie', 'overzicht');
+
+-- 65. Tweestapsverificatie ook in de database afdwingen. De app stuurt iemand zonder code naar het codescherm, maar
+-- met alleen een gestolen wachtwoord zou je nog rechtstreeks de Supabase-API kunnen aanroepen. Daarom krijgt elke
+-- tabel (en de bestandsopslag) een beperkende regel: wie tweestapsverificatie heeft ingesteld, ziet pas gegevens
+-- nadat de code is ingevuld (niveau aal2). Wie het niet heeft ingesteld (zoals kinderen en vertrouwde personen),
+-- merkt er niets van. De landingspagina (site_content) blijft voor iedereen leesbaar.
+create or replace function public.mfa_satisfied()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2'
+    or not exists (
+      select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified'
+    );
+$$;
+
+do $$
+declare
+  t text;
+begin
+  for t in select tablename from pg_tables where schemaname = 'public' and rowsecurity and tablename <> 'site_content'
+  loop
+    execute format('drop policy if exists "tweestaps vereist" on public.%I', t);
+    execute format(
+      'create policy "tweestaps vereist" on public.%I as restrictive for all to authenticated using ((select public.mfa_satisfied())) with check ((select public.mfa_satisfied()))',
+      t
+    );
+  end loop;
+end $$;
+
+drop policy if exists "tweestaps vereist" on storage.objects;
+create policy "tweestaps vereist" on storage.objects
+  as restrictive for all to authenticated
+  using (bucket_id = 'site-content' or (select public.mfa_satisfied()))
+  with check (bucket_id = 'site-content' or (select public.mfa_satisfied()));

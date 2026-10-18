@@ -12,6 +12,7 @@ import {
   createAccount,
   deleteAccount,
   linkPartner,
+  resetAccountMfa,
   resetAccountPassword,
   setAccountBlocked,
   unlinkPartner,
@@ -61,6 +62,19 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
       setCredentials(await resetAccountPassword(account.id));
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Wijzigen mislukt.", "error");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleResetMfa(account: AccountSummary) {
+    if (!window.confirm(`Tweestapsverificatie van ${account.email} resetten? Inloggen kan dan weer alleen met het wachtwoord, tot die persoon het opnieuw instelt.`)) return;
+    setBusyId(account.id);
+    try {
+      await resetAccountMfa(account.id);
+      showToast("Tweestapsverificatie is gereset.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Resetten mislukt.", "error");
     } finally {
       setBusyId(null);
     }
@@ -260,6 +274,9 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
                 <div className="flex flex-wrap gap-x-4 gap-y-1">
                   <button type="button" disabled={busyId === account.id} onClick={() => handleReset(account)} className={linkButton}>
                     Nieuw wachtwoord
+                  </button>
+                  <button type="button" disabled={busyId === account.id} onClick={() => handleResetMfa(account)} className={linkButton}>
+                    Tweestaps resetten
                   </button>
                   <button type="button" disabled={busyId === account.id} onClick={() => openDialog({ kind: "email", account })} className={linkButton}>
                     E-mailadres wijzigen

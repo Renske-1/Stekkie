@@ -31,6 +31,13 @@ const ITEMS: BeheerItem[] = [
     description: "Het wachtwoord waarmee je inlogt.",
   },
   {
+    href: "/dashboard/beheer/tweestaps",
+    icon: NAV_ICON_PATHS.noodmap,
+    color: "success",
+    title: "Tweestapsverificatie",
+    description: "Naast je wachtwoord een code uit een app op je telefoon bij het inloggen.",
+  },
+  {
     href: "/dashboard/beheer/toegangscode",
     icon: BEHEER_ICON_PATHS.toegangscode,
     color: "gold",

@@ -8,7 +8,7 @@ as $$
 declare
   t text;
 begin
-  perform set_config('request.jwt.claims', json_build_object('sub', uid::text, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', uid::text, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   execute 'set local role authenticated';
   foreach t in array array[
     'budget_sections', 'budget_items', 'build_costs', 'unexpected_costs', 'extra_income', 'gifts',
