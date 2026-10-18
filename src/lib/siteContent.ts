@@ -12,7 +12,7 @@ export type SiteContent = {
 
 export const DEFAULT_HERO_TITLE = "Grip op je huis en huishouden";
 export const DEFAULT_HERO_SUBTITLE =
-  "Van vast budget tot klussen en documenten — alles rond je huis en huishouden overzichtelijk op één plek. Gratis, en alleen zichtbaar voor jou.";
+  "Van vast budget tot onderhoud en documenten: alles rond je huis en huishouden overzichtelijk op één plek. Alleen zichtbaar voor jou en je huishouden.";
 export const DEFAULT_FEATURE_GROUPS: FeatureGroup[] = [
   { title: "Financieel", color: "accent", items: ["Vast budget", "Extra inkomsten", "Bouwkosten", "Schenkingen", "Sparen"] },
   { title: "Huis", color: "teal", items: ["Planning", "Inrichting", "Bouwfoto's", "Documenten", "Inspiratie"] },

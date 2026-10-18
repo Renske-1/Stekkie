@@ -1,12 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { logout } from "@/app/actions/auth";
 import ThemeToggle from "@/components/ThemeToggle";
 import NotificationBell from "@/components/NotificationBell";
+import Logo from "@/components/Logo";
 import type { Reminder } from "@/lib/notifications";
 import {
   NAV_COLOR_CLASSES,
@@ -97,7 +97,7 @@ export default function Sidebar({
     <>
       <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between bg-[var(--color-sidebar-bg)] px-4 py-3 text-white md:hidden print:hidden">
         <Link href={TOP_LINK.href}>
-          <Image src="/logo.png" alt="Stekkie" width={140} height={45} className="h-8 w-auto rounded-md" />
+          <Logo className="h-8 w-auto" tone="onDark" />
         </Link>
         <div className="flex items-center gap-1">
           <NotificationBell reminders={reminders} />
@@ -130,7 +130,7 @@ export default function Sidebar({
         <div>
           <div className="flex items-center justify-between px-5 py-6">
             <Link href={TOP_LINK.href} onClick={() => setOpen(false)}>
-              <Image src="/logo.png" alt="Stekkie" width={140} height={45} className="h-8 w-auto rounded-md" />
+              <Logo className="h-8 w-auto" tone="onDark" />
             </Link>
             <div className="flex items-center gap-1">
               <NotificationBell reminders={reminders} />

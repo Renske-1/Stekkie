@@ -61,6 +61,57 @@ export async function importTransactions(rows: ImportRow[]) {
   return { inserted, duplicates: records.length - inserted };
 }
 
+/**
+ * Maakt van een terugkerende betaling een post in Vast budget (maandelijks, met de vaste dag) en koppelt de regels
+ * ervan eraan. Ook wordt er een regel onthouden, zodat nieuwe regels van dezelfde tegenpartij vanzelf meekomen.
+ */
+export async function addRecurringToBudget(formData: FormData) {
+  const name = String(formData.get("name") ?? "").trim();
+  const amount = Number(formData.get("amount"));
+  const payDay = Number(formData.get("pay_day"));
+  const sectionId = String(formData.get("section_id") ?? "");
+  const direction = String(formData.get("direction") ?? "");
+  const txIds = String(formData.get("tx_ids") ?? "").split(",").filter(Boolean);
+
+  if (!name || name.length > 120) throw new Error("Geef de post een naam.");
+  if (!(amount > 0) || amount > 1_000_000) throw new Error("Het bedrag klopt niet.");
+  if (!Number.isInteger(payDay) || payDay < 1 || payDay > 31) throw new Error("De dag van de maand klopt niet.");
+  if (!/^[0-9a-f-]{36}$/.test(sectionId)) throw new Error("Kies een hoofdpost.");
+  if (direction !== "uitgave" && direction !== "inkomst") throw new Error("Onbekende soort.");
+  if (txIds.length === 0 || txIds.length > 500 || txIds.some((id) => !/^[0-9a-f-]{36}$/.test(id))) throw new Error("Onbekende regels.");
+
+  const supabase = await createClient();
+  const { data: section } = await supabase.from("budget_sections").select("id, type").eq("id", sectionId).maybeSingle();
+  if (!section) throw new Error("Hoofdpost niet gevonden.");
+  if (section.type !== (direction === "inkomst" ? "inkomsten" : "uitgaven")) {
+    throw new Error(direction === "inkomst" ? "Kies een hoofdpost bij Inkomsten." : "Kies een hoofdpost bij Uitgaven.");
+  }
+
+  const { data: item, error } = await supabase
+    .from("budget_items")
+    .insert({ section_id: sectionId, name, amount, frequency: "maand", months: null, pay_day: payDay, is_estimate: false })
+    .select("id")
+    .single();
+  if (error || !item) throw new Error(friendlyError(error ?? { message: "Opslaan mislukt." }));
+
+  const target = { status: "vast" as const, section_id: sectionId, item_id: item.id as string };
+  for (let i = 0; i < txIds.length; i += 200) {
+    const { error: linkError } = await supabase.from("bank_transactions").update(target).in("id", txIds.slice(i, i + 200));
+    if (linkError) throw new Error(friendlyError(linkError));
+  }
+
+  const { data: first } = await supabase.from("bank_transactions").select("counterparty, description").eq("id", txIds[0]).maybeSingle();
+  const pattern = first ? rulePattern(first.counterparty ?? "", first.description ?? "") : null;
+  if (pattern) {
+    await supabase.from("bank_rules").upsert({ pattern, status: "vast", section_id: sectionId, item_id: item.id as string }, { onConflict: "user_id,pattern" });
+  }
+
+  revalidatePath("/dashboard/bank");
+  revalidatePath("/dashboard/budget");
+  revalidatePath("/dashboard/huishoudboekje");
+  revalidatePath("/dashboard");
+}
+
 type Target = { status: "nieuw" | "vast" | "onvoorzien" | "genegeerd"; section_id: string | null; item_id: string | null };
 
 function parseTarget(value: string): Target {

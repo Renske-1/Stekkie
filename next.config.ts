@@ -39,7 +39,14 @@ const nextConfig: NextConfig = {
   // De versie waarmee deze pagina is gebouwd; UpdateNotice vergelijkt die met de versie die nu draait.
   env: { NEXT_PUBLIC_DEPLOYMENT_ID: process.env.VERCEL_DEPLOYMENT_ID ?? "dev" },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      // De app zelf is privé: nooit in zoekresultaten, ook niet als iemand een link plaatst.
+      {
+        source: "/(dashboard|kind|noodmap|afdrukken|login|api|auth|reset-wachtwoord|forgot-wachtwoord)/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+    ];
   },
   images: {
     remotePatterns: supabaseHost

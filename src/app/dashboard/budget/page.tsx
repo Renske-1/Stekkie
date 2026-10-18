@@ -8,6 +8,8 @@ import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import BudgetList from "./BudgetList";
 import CostSplitCard from "./CostSplitCard";
 import SharedLedger from "./SharedLedger";
+import YearlyCostsCard from "./YearlyCostsCard";
+import { yearlyCosts } from "@/lib/yearlyCosts";
 
 export const metadata = { title: "Vast budget" };
 
@@ -65,6 +67,12 @@ export default async function BudgetPage() {
   const totaalUitgaven = monthlyFor((item, s) => s?.type === "uitgaven" && s.role !== "sparen" && !item.is_estimate);
   const saldo = totaalInkomen - totaalSparen - totaalUitgaven;
 
+  const yearly = yearlyCosts(
+    items,
+    Object.fromEntries(sections.map((s) => [s.id, { type: s.type, role: s.role }])),
+    month,
+  );
+
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
@@ -105,6 +113,17 @@ export default async function BudgetPage() {
           <SharedLedger split={split} expenses={sharedExpenses} myPerson={myPerson} />
         </div>
       </CollapsibleSection>
+
+      {yearly.entries.length > 0 && (
+        <CollapsibleSection
+          id="jaarlijkse-kosten"
+          title="Jaarlijkse kosten spreiden"
+          subtitle="Kosten die niet elke maand komen, en wat je per maand opzij moet zetten."
+          defaultCollapsed
+        >
+          <YearlyCostsCard entries={yearly.entries} reservePerMonth={yearly.reservePerMonth} />
+        </CollapsibleSection>
+      )}
 
       <BudgetList sections={sections} items={items} month={month} />
     </div>

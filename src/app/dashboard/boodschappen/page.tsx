@@ -8,7 +8,7 @@ export const metadata = { title: "Bouwmarktlijst" };
 
 export default async function BoodschappenPage() {
   const supabase = await createClient();
-  const { data } = await supabase.from("shopping_items").select("*").order("created_at", { ascending: true });
+  const { data } = await supabase.from("shopping_items").select("*").eq("list", "bouwmarkt").order("created_at", { ascending: true });
 
   const items = data ?? [];
 

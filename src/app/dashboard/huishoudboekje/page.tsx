@@ -1,10 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { currentMonth, formatCurrency, monthRange, todayISO } from "@/lib/format";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
-import { plannedInMonth, type BudgetSectionRow } from "@/lib/budget";
+import { type BudgetSectionRow } from "@/lib/budget";
 import { loadExpenseOptions } from "@/lib/expenseCategories";
-import { budgetBars, type BarStatus } from "@/lib/huishoudboekje";
-import { computeReview, type ReviewTransaction } from "@/lib/review";
+import { monthBudget, type BarStatus } from "@/lib/huishoudboekje";
+import { type ReviewTransaction } from "@/lib/review";
 import { loadSetAside } from "@/lib/setAsideData";
 import { dueEntriesForMonth } from "@/lib/dueDates";
 import PageHeader from "@/components/PageHeader";
@@ -40,7 +40,6 @@ export default async function HuishoudboekjePage({
   const requested = typeof params.maand === "string" ? params.maand : "";
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(requested) ? requested : currentMonth();
   const { start, end } = monthRange(month);
-  const monthNumber = Number(month.slice(5));
 
   const supabase = await createClient();
   const [rowsResult, { data: manualAll }, { data: sectionData }, { data: itemData }, bank, options] = await Promise.all([
@@ -56,30 +55,14 @@ export default async function HuishoudboekjePage({
   const sections = (sectionData ?? []) as BudgetSectionRow[];
   const items = (itemData ?? []) as { id: string; name: string; section_id: string; amount: number; frequency: string; months: number[] | null; is_estimate: boolean; pay_day: number | null }[];
 
-  // Wat er begroot is voor deze maand, per hoofdpost (schattingen tellen niet mee, net als in Vast budget).
-  const plannedBySection: Record<string, number> = {};
-  for (const item of items) {
-    if (item.is_estimate) continue;
-    plannedBySection[item.section_id] = (plannedBySection[item.section_id] ?? 0) + plannedInMonth(item, monthNumber);
-  }
-
-  // Wat er besteed is: aankopen uit dit boekje, overige uitgaven en ingelezen bankregels, bij elkaar.
-  const review = computeReview({
-    period: month,
+  // Wat er begroot is en besteed, per hoofdpost: aankopen uit dit boekje, overige uitgaven en ingelezen bankregels.
+  const { bars, review } = monthBudget({
+    month,
+    sections,
+    items,
     transactions: (bank.data ?? []) as ReviewTransaction[],
-    sections: sections.map((s) => ({ id: s.id, label: s.label, type: s.type })),
-    plannedMonthlyBySection: {},
-    manualUnexpected: (manualAll ?? []).map((r) => ({
-      date: r.date as string,
-      amount: Number(r.amount),
-      category: r.category as string,
-      item_id: (r.item_id as string | null) ?? null,
-    })),
+    manual: (manualAll ?? []).map((r) => ({ date: r.date as string, amount: Number(r.amount), category: r.category as string, item_id: (r.item_id as string | null) ?? null })),
   });
-  const spentBySection: Record<string, number> = {};
-  for (const c of review.categories) spentBySection[c.sectionId] = c.actual;
-
-  const bars = budgetBars(sections, plannedBySection, spentBySection);
   const budgeted = bars.reduce((sum, b) => sum + b.planned, 0);
   const spentOnBudgeted = bars.reduce((sum, b) => sum + b.spent, 0);
   const otherSpent = review.onvoorzienManual + review.onvoorzienBank;

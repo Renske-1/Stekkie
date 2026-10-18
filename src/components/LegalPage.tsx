@@ -1,12 +1,12 @@
 import Link from "next/link";
-import Image from "next/image";
+import Logo from "@/components/Logo";
 
 export default function LegalPage({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
       <header className="flex items-center justify-between px-6 py-5 sm:px-10">
         <Link href="/">
-          <Image src="/logo.png" alt="Stekkie" width={140} height={45} className="h-9 w-auto rounded-lg" />
+          <Logo className="h-9 w-auto" />
         </Link>
         <Link href="/" className="text-sm text-muted hover:text-[var(--huis-accent)]">
           ← Terug naar home

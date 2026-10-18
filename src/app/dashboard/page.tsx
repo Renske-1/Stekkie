@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { currentMonth, daysBetween, formatCurrency, formatDate, monthRange, monthYearShort, todayISO } from "@/lib/format";
+import { addDays, currentMonth, daysBetween, formatCurrency, formatDate, monthRange, monthYearShort, shiftMonth, todayISO } from "@/lib/format";
 import { plannedInMonth, SECTION_PALETTE, type BudgetSectionRow } from "@/lib/budget";
 import { knownSavingsBalanceSeries } from "@/lib/savings";
 import { computeReview, planProgress, type ReviewTransaction } from "@/lib/review";
@@ -10,7 +10,12 @@ import LineChart from "@/components/charts/LineChart";
 import { getOverviewPhotoUrl } from "./actions";
 import PageHeader from "@/components/PageHeader";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
-import WelcomeBanner from "@/components/WelcomeBanner";
+import GettingStartedCard from "@/components/GettingStartedCard";
+import SoonCard, { type SoonItem } from "@/components/SoonCard";
+import { allStepsDone, gettingStartedSteps } from "@/lib/gettingStarted";
+import { dueEntriesForMonth } from "@/lib/dueDates";
+import { occurrencesBetween, shortTime, type AgendaEvent } from "@/lib/agenda";
+import { hasVerifiedFactor } from "@/lib/mfa";
 import MoveInDateForm from "./MoveInDateForm";
 import { AddUnexpectedCostForm } from "./huishoudboekje/CostForms";
 import { expenseCategoriesFrom, expensePostsFrom } from "@/lib/expenseCategories";
@@ -47,26 +52,61 @@ export default async function OverzichtPage() {
     budgetSections,
     unexpectedCosts,
     bankThisMonth,
+    bankCount,
+    calendarEvents,
+    feedCount,
+    authUser,
   ] =
     await Promise.all([
       supabase.from("build_costs").select("amount"),
       supabase.from("purchases").select("amount_now"),
       supabase.from("gifts").select("amount, status"),
       supabase.from("savings_goals").select("month, end_balance").order("month", { ascending: true }),
-      supabase.from("house_settings").select("welcome_dismissed, renovation_mode").maybeSingle(),
+      supabase.from("house_settings").select("welcome_dismissed, renovation_mode, lock_code_hash").maybeSingle(),
       supabase.from("household_settings").select("move_in_date, overview_photo_path").maybeSingle(),
-      supabase.from("budget_items").select("id, name, section_id, amount, frequency, months, is_estimate"),
+      supabase.from("budget_items").select("id, name, section_id, amount, frequency, months, is_estimate, pay_day"),
       supabase.from("budget_sections").select("*").order("sort_order").order("created_at", { ascending: true }),
       supabase.from("unexpected_costs").select("date, amount, category, kind").gte("date", monthStart).lte("date", monthEnd),
       supabase
         .from("bank_transactions")
-        .select("date, amount, status, section_id")
+        .select("date, amount, status, section_id, item_id")
         .gte("date", monthStart)
         .lte("date", monthEnd)
         .limit(1000),
+      supabase.from("bank_transactions").select("id", { count: "exact", head: true }),
+      supabase.from("calendar_events").select("*").limit(1000),
+      supabase.from("calendar_feeds").select("id", { count: "exact", head: true }),
+      supabase.auth.getUser(),
     ]);
 
   const onvoorzienDezeMaand = (unexpectedCosts.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
+
+  // De eerste stappen en wat er de komende dagen aan de beurt is.
+  const todayStr = todayISO();
+  const startedSteps = gettingStartedSteps({
+    budgetItems: (budgetItems.data ?? []).length,
+    bankTransactions: bankCount.count ?? 0,
+    agendaItems: (calendarEvents.data ?? []).length + (feedCount.count ?? 0),
+    twoFactor: hasVerifiedFactor(authUser.data.user?.factors),
+    lockCode: !!houseSettings.data?.lock_code_hash,
+  });
+  const showGettingStarted = !houseSettings.data?.welcome_dismissed && !allStepsDone(startedSteps);
+
+  const soonEnd = addDays(todayStr, 10);
+  const sectionTypes = Object.fromEntries(((budgetSections.data ?? []) as BudgetSectionRow[]).map((s) => [s.id, s.type]));
+  const dueItems = (budgetItems.data ?? []) as { id: string; name: string; section_id: string; amount: number; frequency: string; months: number[] | null; is_estimate: boolean; pay_day: number | null }[];
+  const bankLines = ((bankThisMonth.data ?? []) as { date: string; amount: number | string; item_id: string | null }[]).map((b) => ({ date: b.date, amount: Number(b.amount), item_id: b.item_id }));
+  const soonItems: SoonItem[] = [
+    ...dueEntriesForMonth(dueItems, sectionTypes, currentMonth(), todayStr, bankLines),
+    ...dueEntriesForMonth(dueItems, sectionTypes, shiftMonth(currentMonth(), 1), todayStr),
+  ]
+    .filter((e) => e.status === "komt" && e.date >= todayStr && e.date <= soonEnd)
+    .map((e) => ({ key: `vast-${e.id}-${e.date}`, date: e.date, title: e.name, amount: e.amount, income: e.kind === "inkomst", href: "/dashboard/huishoudboekje", kind: "vast" as const }));
+  for (const o of occurrencesBetween((calendarEvents.data ?? []) as AgendaEvent[], todayStr, addDays(todayStr, 7)).slice(0, 5)) {
+    const time = !o.event.all_day && o.event.start_time ? ` ${shortTime(o.event.start_time)}` : "";
+    soonItems.push({ key: `agenda-${o.event.id}-${o.date}`, date: o.date, title: `${o.event.title}${time}`, href: `/dashboard/agenda?maand=${o.date.slice(0, 7)}`, kind: "agenda" });
+  }
+  soonItems.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
 
   const overviewPhotoUrl = await getOverviewPhotoUrl(householdSettings.data?.overview_photo_path ?? null);
 
@@ -182,7 +222,7 @@ export default async function OverzichtPage() {
         />
       )}
 
-      {!houseSettings.data?.welcome_dismissed && <WelcomeBanner />}
+      {showGettingStarted && <GettingStartedCard steps={startedSteps} />}
 
       <AddUnexpectedCostForm
         categories={expenseCategoriesFrom(sections)}
@@ -191,6 +231,8 @@ export default async function OverzichtPage() {
           (budgetItems.data ?? []).map((i) => ({ id: i.id as string, name: i.name as string, section_id: i.section_id as string })),
         )}
       />
+
+      <SoonCard items={soonItems} today={todayStr} />
 
       <StatGrid columns={4}>
         <StatCard label="Inkomen / maand" value={formatCurrency(totaalInkomenPerMaand)} tone="positive" />

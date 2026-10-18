@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import ThemeToggle from "@/components/ThemeToggle";
 import ProductPreview from "@/components/landing/ProductPreview";
+import Logo from "@/components/Logo";
 
 /** Gezamenlijke lijst voor inloggen, wachtwoord vergeten en nieuw wachtwoord: merkpaneel links, formulier rechts. */
 export default function AuthShell({ children }: { children: React.ReactNode }) {
@@ -20,7 +20,7 @@ export default function AuthShell({ children }: { children: React.ReactNode }) {
         />
 
         <Link href="/" className="relative w-fit">
-          <Image src="/logo.png" alt="Stekkie" width={140} height={45} priority className="h-10 w-auto rounded-lg" />
+          <Logo className="h-10 w-auto" tone="onDark" priority />
         </Link>
 
         <div className="relative">
@@ -38,7 +38,7 @@ export default function AuthShell({ children }: { children: React.ReactNode }) {
         <ThemeToggle className="absolute right-4 top-4 text-muted hover:bg-black/5" />
         <div className="fade-up w-full max-w-sm">
           <Link href="/" className="mb-8 block w-fit lg:hidden">
-            <Image src="/logo.png" alt="Stekkie" width={140} height={45} className="h-10 w-auto rounded-lg" />
+            <Logo className="h-10 w-auto" />
           </Link>
           {children}
         </div>

@@ -1540,3 +1540,50 @@ create policy "tweestaps vereist" on storage.objects
   as restrictive for all to authenticated
   using (bucket_id = 'site-content' or (select public.mfa_satisfied()))
   with check (bucket_id = 'site-content' or (select public.mfa_satisfied()));
+
+-- 66. Contracten (met einddatum en opzegtermijn, voor herinneringen), een boodschappenlijst naast de bouwmarktlijst,
+-- en taken in huis. Alles gedeeld binnen het huishouden, met de tweestaps-regel van 65 erbij.
+create table if not exists contracts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default household_owner() references auth.users (id) on delete cascade,
+  name text not null,
+  provider text,
+  category text not null default 'overig',
+  monthly_cost numeric(10, 2) check (monthly_cost is null or monthly_cost >= 0),
+  end_date date,
+  notice_days integer not null default 30 check (notice_days between 0 and 365),
+  auto_renews boolean not null default true,
+  notes text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists household_tasks (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default household_owner() references auth.users (id) on delete cascade,
+  title text not null,
+  assignee text not null default 'samen' check (assignee in ('samen', 'person1', 'person2')),
+  due_date date,
+  done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+alter table shopping_items add column if not exists list text not null default 'bouwmarkt' check (list in ('bouwmarkt', 'boodschappen'));
+
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['contracts', 'household_tasks'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists "huishouden" on public.%I', t);
+    execute format(
+      'create policy "huishouden" on public.%I for all using (user_id = (select household_owner())) with check (user_id = (select household_owner()))',
+      t
+    );
+    execute format('drop policy if exists "tweestaps vereist" on public.%I', t);
+    execute format(
+      'create policy "tweestaps vereist" on public.%I as restrictive for all to authenticated using ((select public.mfa_satisfied())) with check ((select public.mfa_satisfied()))',
+      t
+    );
+  end loop;
+end $$;

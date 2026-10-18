@@ -6,7 +6,7 @@ import Button from "@/components/ui/Button";
 import AddCard from "@/components/ui/AddCard";
 import { addShoppingItem } from "./actions";
 
-export default function AddShoppingItemForm() {
+export default function AddShoppingItemForm({ list = "bouwmarkt" }: { list?: "bouwmarkt" | "boodschappen" }) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,12 +28,13 @@ export default function AddShoppingItemForm() {
   }
 
   return (
-    <AddCard open={open} onOpenChange={setOpen} label="Nieuwe boodschap" title="Nieuwe boodschap">
+    <AddCard open={open} onOpenChange={setOpen} label={list === "boodschappen" ? "Op het lijstje zetten" : "Nieuwe boodschap"} title={list === "boodschappen" ? "Op het lijstje zetten" : "Nieuwe boodschap"}>
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
+        <input type="hidden" name="list" value={list} />
         <div className="sm:col-span-2">
-          <Input label="Wat moet je hebben?" name="name" placeholder="Schroeven 4x40mm" required />
+          <Input label="Wat moet je hebben?" name="name" placeholder={list === "boodschappen" ? "Melk" : "Schroeven 4x40mm"} required />
         </div>
-        <Input label="Notitie (optioneel)" name="note" placeholder="2 dozen, voor de schutting" />
+        <Input label="Notitie (optioneel)" name="note" placeholder={list === "boodschappen" ? "2 pakken, halfvol" : "2 dozen, voor de schutting"} />
         {error && <p className="text-xs text-danger sm:col-span-3">{error}</p>}
         <Button type="submit" disabled={saving} className="sm:col-span-3 sm:w-fit">
           {saving ? "Bezig…" : "Toevoegen"}

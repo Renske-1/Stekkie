@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { logout } from "@/app/actions/auth";
 import { verifyLockCode } from "@/app/dashboard/lockActions";
 import CodeKeypad from "@/components/ui/CodeKeypad";
+import Logo from "@/components/Logo";
 
 const IDLE_LIMIT_MS = 10 * 60 * 1000;
 const WARNING_BEFORE_MS = 30 * 1000;
@@ -140,7 +140,7 @@ export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
       />
 
       <div className="relative mx-auto flex min-h-full w-full max-w-sm flex-col items-center justify-center px-6 py-10">
-        <Image src="/logo.png" alt="Stekkie" width={140} height={45} className="h-9 w-auto rounded-lg" />
+        <Logo className="h-9 w-auto" tone="onDark" />
 
         <span className="mt-8 flex h-14 w-14 items-center justify-center rounded-full border border-white/15 bg-white/[0.07] shadow-lg shadow-black/20">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

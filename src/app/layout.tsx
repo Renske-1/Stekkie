@@ -14,9 +14,15 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://onsstekkie.vercel.app";
+const DESCRIPTION = "Grip op je huis en huishouden: budget, kosten, sparen, onderhoud en documenten op één plek.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: "Stekkie", template: "%s — Stekkie" },
-  description: "Grip op je huis en huishouden: budget, kosten, sparen, onderhoud en documenten op één plek.",
+  description: DESCRIPTION,
+  openGraph: { title: "Stekkie", description: DESCRIPTION, siteName: "Stekkie", locale: "nl_NL", type: "website" },
+  twitter: { card: "summary_large_image", title: "Stekkie", description: DESCRIPTION },
 };
 
 export const viewport: Viewport = {

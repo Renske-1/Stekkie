@@ -1,9 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import ThemeToggle from "@/components/ThemeToggle";
 import ToastProvider from "@/components/ToastProvider";
 import { logout } from "@/app/actions/auth";
 import { requireViewer } from "@/lib/viewerSession";
+import Logo from "@/components/Logo";
 
 export const metadata = { title: { default: "Noodmap", template: "%s | Noodmap" } };
 
@@ -16,7 +16,7 @@ export default async function NoodmapLayout({ children }: { children: React.Reac
         <header className="border-b border-border/60 bg-background/80 backdrop-blur-md print:hidden">
           <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-3 sm:px-8">
             <Link href="/noodmap" className="shrink-0">
-              <Image src="/logo.png" alt="Stekkie" width={140} height={45} className="h-8 w-auto rounded-md" />
+              <Logo className="h-8 w-auto" />
             </Link>
             <p className="min-w-0 flex-1 truncate text-sm text-muted">
               Noodmap · ingelogd als <span className="font-medium text-foreground">{viewer.name}</span> (alleen lezen)

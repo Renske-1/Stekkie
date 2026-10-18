@@ -1,4 +1,5 @@
 import { createServiceClient } from "./supabase/service";
+import { checkBackup, type BackupReport } from "./backupCheck";
 
 export const BACKUP_BUCKET = "backups";
 export const KEEP_BACKUPS = 12;
@@ -44,6 +45,8 @@ const BACKUP_TABLES: TableDef[] = [
   { name: "household_settings", orderBy: "owner_id" },
   { name: "household_members", orderBy: "member_id" },
   { name: "site_content", orderBy: "id" },
+  { name: "contracts", orderBy: "id" },
+  { name: "household_tasks", orderBy: "id" },
 ];
 
 type Admin = ReturnType<typeof createServiceClient>;
@@ -131,6 +134,35 @@ export async function createBackup() {
 
   const rows = Object.values(tables).reduce((sum, list) => sum + list.length, 0);
   return { name, bytes: body.length, rows, errors };
+}
+
+/**
+ * Haalt een back-up op en controleert of hij leesbaar en compleet is, naast wat er nu in de database staat.
+ * Zet niets terug; het laat alleen zien dat een herstel mogelijk zou zijn.
+ */
+export async function verifyBackup(name: string): Promise<BackupReport> {
+  if (!/^backup-[\d-]+\.json$/.test(name)) throw new Error("Ongeldige back-up.");
+  const admin = createServiceClient();
+
+  const { data: file, error } = await admin.storage.from(BACKUP_BUCKET).download(name);
+  if (error || !file) throw new Error("De back-up kon niet worden opgehaald.");
+
+  let content: unknown = null;
+  try {
+    content = JSON.parse(await file.text());
+  } catch {
+    content = null;
+  }
+
+  const liveCounts: Record<string, number | null> = {};
+  await Promise.all(
+    BACKUP_TABLES.map(async (table) => {
+      const { count, error: countError } = await admin.from(table.name).select("*", { count: "exact", head: true });
+      liveCounts[table.name] = countError ? null : (count ?? 0);
+    }),
+  );
+
+  return checkBackup(content, BACKUP_TABLES.map((t) => t.name), liveCounts, new Date());
 }
 
 export async function getBackupDownloadUrl(name: string) {

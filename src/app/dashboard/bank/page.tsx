@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { currentMonth, formatCurrency, monthRange } from "@/lib/format";
+import { addDays, currentMonth, formatCurrency, monthRange, todayISO } from "@/lib/format";
+import { detectRecurring, type RecurringTx } from "@/lib/recurring";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
 import PeriodNav from "@/components/PeriodNav";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import BankImport from "./BankImport";
+import RecurringCard from "./RecurringCard";
 import TransactionList, { type ItemOption, type SectionOption, type Transaction } from "./TransactionList";
 
 export const metadata = { title: "Bankafschrift" };
@@ -30,16 +32,23 @@ export default async function BankPage({
     .limit(1000);
   query = onlyNew ? query.eq("status", "nieuw") : query.gte("date", start).lte("date", end);
 
-  const [{ data, error }, { data: sectionData }, { count: newCount }, { data: itemData }] = await Promise.all([
+  const [{ data, error }, { data: sectionData }, { count: newCount }, { data: itemData }, { data: recentData }] = await Promise.all([
     query,
     supabase.from("budget_sections").select("id, label, type").order("sort_order").order("created_at", { ascending: true }),
     supabase.from("bank_transactions").select("id", { count: "exact", head: true }).eq("status", "nieuw"),
     supabase.from("budget_items").select("id, name, section_id").order("name"),
+    supabase
+      .from("bank_transactions")
+      .select("id, date, amount, counterparty, description, status, section_id, item_id")
+      .gte("date", addDays(todayISO(), -400))
+      .order("date", { ascending: false })
+      .limit(3000),
   ]);
 
   const transactions = (data ?? []) as Transaction[];
   const sections = (sectionData ?? []) as SectionOption[];
   const items = (itemData ?? []) as ItemOption[];
+  const recurring = detectRecurring((recentData ?? []) as RecurringTx[], items.map((i) => i.name));
   const counted = transactions.filter((t) => t.status !== "genegeerd");
   const income = counted.filter((t) => t.amount > 0).reduce((sum, t) => sum + Number(t.amount), 0);
   const spent = counted.filter((t) => t.amount < 0).reduce((sum, t) => sum - Number(t.amount), 0);
@@ -60,6 +69,8 @@ export default async function BankPage({
       ) : (
         <>
           <BankImport />
+
+          <RecurringCard suggestions={recurring} sections={sections} />
 
           {onlyNew ? (
             <div className="flex flex-wrap items-center justify-between gap-3">

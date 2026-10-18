@@ -54,7 +54,7 @@ function ShoppingRow({ item, onEdit }: { item: ShoppingItem; onEdit: () => void 
   );
 }
 
-export default function ShoppingList({ items }: { items: ShoppingItem[] }) {
+export default function ShoppingList({ items, list = "bouwmarkt" }: { items: ShoppingItem[]; list?: "bouwmarkt" | "boodschappen" }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -97,7 +97,7 @@ export default function ShoppingList({ items }: { items: ShoppingItem[] }) {
       </div>
 
       {done.length > 0 && (
-        <CollapsibleSection id="boodschappen-gekocht" title={`Al gekocht (${done.length})`} defaultCollapsed>
+        <CollapsibleSection id={`${list}-gekocht`} title={`Al gekocht (${done.length})`} defaultCollapsed>
           <div className="rounded-xl bg-surface p-5 shadow-sm">
             <div className="flex flex-col divide-y divide-border">
               {done.map((item) => (

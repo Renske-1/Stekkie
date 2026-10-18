@@ -5,6 +5,10 @@ import { addDays, currentWeekStart, daysBetween, monthRange, monthTitle, shiftMo
 import { nextMaintenanceDue } from "./maintenance";
 import { occurrencesBetween, shortTime, type AgendaEvent } from "./agenda";
 import { fetchVuilnisOphaaldata } from "./vuilnis";
+import { contractReminders, type Contract } from "./contracts";
+import { budgetAlerts, statementAlert } from "./budgetAlerts";
+import { monthBudget } from "./huishoudboekje";
+import type { ReviewTransaction } from "./review";
 
 export type Reminder = {
   id: string;
@@ -28,8 +32,9 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
   const previousRange = monthRange(previousMonth);
   // Alleen in de eerste week van de maand kijken we of er een maandoverzicht van de vorige maand klaarstaat.
   const checkMonthReview = Number(today.slice(8, 10)) <= 7;
+  const thisMonthRange = monthRange(today.slice(0, 7));
 
-  const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings, calendarEvents, bankLastMonth, spentLastMonth, noodmapCheck] = await Promise.all([
+  const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings, calendarEvents, bankLastMonth, spentLastMonth, noodmapCheck, contracts, sectionRows, itemRows, bankThisMonth, manualThisMonth, lastBank] = await Promise.all([
     supabase
       .from("planning_tasks")
       .select("id, name, start_date")
@@ -50,6 +55,13 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
       ? supabase.from("unexpected_costs").select("id").eq("user_id", ownerId).gte("date", previousRange.start).lte("date", previousRange.end).limit(1)
       : Promise.resolve({ data: [] as { id: string }[] }),
     supabase.from("noodmap_items").select("fields").eq("user_id", ownerId).eq("block", "controle").limit(1).maybeSingle(),
+    // Nog niet aangemaakt (voor de database-aanpassing)? Dan simpelweg geen contractherinneringen.
+    supabase.from("contracts").select("*").eq("user_id", ownerId),
+    supabase.from("budget_sections").select("id, label, type, role").eq("user_id", ownerId),
+    supabase.from("budget_items").select("section_id, amount, frequency, months, is_estimate").eq("user_id", ownerId),
+    supabase.from("bank_transactions").select("date, amount, status, section_id, item_id").eq("user_id", ownerId).gte("date", thisMonthRange.start).lte("date", thisMonthRange.end).limit(2000),
+    supabase.from("unexpected_costs").select("date, amount, category, item_id").eq("user_id", ownerId).gte("date", thisMonthRange.start).lte("date", thisMonthRange.end),
+    supabase.from("bank_transactions").select("date").eq("user_id", ownerId).order("date", { ascending: false }).limit(1).maybeSingle(),
   ]);
 
   const reminders: Reminder[] = [];
@@ -88,6 +100,25 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
       href: `/dashboard/terugblik?maand=${previousMonth}`,
     });
   }
+
+  // Contracten waarvan de opzegtermijn bijna afloopt.
+  reminders.push(...contractReminders((contracts.data ?? []) as Contract[], today));
+
+  // Een hoofdpost die bijna op is of over het budget gaat (pas vanaf de 5e, want in het begin van de maand zegt dat weinig).
+  if (Number(today.slice(8, 10)) >= 5 && (sectionRows.data ?? []).length > 0) {
+    const { bars } = monthBudget({
+      month: today.slice(0, 7),
+      sections: (sectionRows.data ?? []) as { id: string; label: string; type: string; role: string | null }[],
+      items: (itemRows.data ?? []) as { section_id: string; amount: number; frequency: string; months: number[] | null; is_estimate: boolean }[],
+      transactions: (bankThisMonth.data ?? []) as ReviewTransaction[],
+      manual: (manualThisMonth.data ?? []).map((r) => ({ date: r.date as string, amount: Number(r.amount), category: r.category as string, item_id: (r.item_id as string | null) ?? null })),
+    });
+    reminders.push(...budgetAlerts(bars, today.slice(0, 7)));
+  }
+
+  // Een herinnering om het bankafschrift in te lezen.
+  const statement = statementAlert((lastBank.data?.date as string | undefined) ?? null, today);
+  if (statement) reminders.push(statement);
 
   // De jaarlijkse controle van de noodmap: vanaf twee weken voor de ingevulde datum.
   const nextCheck = (noodmapCheck.data?.fields as Record<string, string> | undefined)?.volgende_controle;

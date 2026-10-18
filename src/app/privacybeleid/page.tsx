@@ -41,6 +41,21 @@ export default function PrivacybeleidPage() {
             bij; er wordt geen echt geld verwerkt.
           </li>
           <li>
+            <strong>Bankafschriften</strong>: als je een afschrift inleest (csv of pdf), wordt het bestand op je eigen
+            apparaat gelezen en niet bewaard of verstuurd. Alleen de regels die je importeert (datum, bedrag, naam van de
+            tegenpartij en omschrijving) komen in je eigen, afgeschermde gegevens. Er is geen koppeling met je bank.
+          </li>
+          <li>
+            <strong>Contracten, taken, lijstjes en agenda</strong>: wat je daar zelf invult. Koppel je een andere agenda
+            (iCloud, Google, Outlook of een rooster-link), dan bewaren we de geheime link ervan en haalt Stekkie de
+            afspraken op om ze te tonen. Die link wordt nooit in de pagina getoond.
+          </li>
+          <li>
+            <strong>Tweestapsverificatie</strong>: zet je dit aan, dan bewaart onze authenticatiedienst (Supabase) de
+            sleutel waarmee je app de codes maakt, gekoppeld aan je account. Je telefoon en authenticator-app zelf
+            vallen buiten Stekkie.
+          </li>
+          <li>
             <strong>Gescande bonnetjes</strong>: de tekst op een bonnetje wordt gelezen op je eigen
             telefoon of computer; de foto gaat daarvoor nergens naartoe. Alleen als je het bonnetje
             opslaat, komt de foto als bewijs in je eigen, afgeschermde opslag.
@@ -98,7 +113,9 @@ export default function PrivacybeleidPage() {
       <section>
         <h2>Hoe lang bewaren we je gegevens</h2>
         <p>
-          Zolang je een account hebt. Wil je je account en alle bijbehorende gegevens laten
+          Zolang je een account hebt. Daarnaast maakt Stekkie elke week een back-up van de gegevens (de laatste 12
+          blijven bewaard, in dezelfde afgeschermde omgeving). Na het verwijderen van een account kunnen jouw gegevens dus
+          nog tot ongeveer 12 weken in een oudere back-up staan, waarna die vanzelf verdwijnt. Wil je je account en alle bijbehorende gegevens laten
           verwijderen, neem dan contact op met de beheerder via{" "}
           <a href="mailto:renskeroovers7@gmail.com">renskeroovers7@gmail.com</a>. De beheerder
           verwijdert dan je account definitief, samen met alle gegevens, foto&apos;s, documenten en
@@ -118,9 +135,11 @@ export default function PrivacybeleidPage() {
       <section>
         <h2>Beveiliging</h2>
         <p>
-          Wachtwoorden worden versleuteld opgeslagen en zijn voor niemand — ook niet voor ons —
-          leesbaar. Je kunt daarnaast optioneel een extra toegangscode instellen voor een
-          vergrendelscherm en voor het openen van documenten.
+          Wachtwoorden en de toegangscode worden niet leesbaar opgeslagen, ook niet voor ons. Je kunt tweestapsverificatie
+          aanzetten, zodat naast je wachtwoord een code uit een app op je telefoon nodig is; dat is sterk aan te raden.
+          Bestanden staan in een afgeschermde opslag en worden alleen via tijdelijke links getoond. De gevoelige
+          Noodmap-gegevens (BSN, IBAN, medisch) staan bovendien versleuteld in de database. Je kunt daarnaast een
+          toegangscode instellen voor een vergrendelscherm en voor het openen van documenten.
         </p>
       </section>
 
@@ -128,8 +147,9 @@ export default function PrivacybeleidPage() {
         <h2>Jouw rechten</h2>
         <p>
           Je hebt altijd recht op inzage, correctie en verwijdering van je gegevens. De meeste
-          gegevens kun je zelf direct in de app aanpassen of verwijderen; voor het verwijderen van
-          je hele account neem je contact op met de beheerder.
+          gegevens kun je zelf direct in de app aanpassen of verwijderen, en via Exporteren kun je ze downloaden. Voor het
+          verwijderen van je hele account neem je contact op met de beheerder. Ben je het niet eens met hoe er met je
+          gegevens wordt omgegaan, dan kun je een klacht indienen bij de Autoriteit Persoonsgegevens.
         </p>
       </section>
 

@@ -1,4 +1,5 @@
-import { isSeasonal } from "./budget";
+import { isSeasonal, plannedInMonth } from "./budget";
+import { computeReview, type ReviewTransaction } from "./review";
 
 export type BarStatus = "ruim" | "bijna" | "over" | "geen-budget";
 
@@ -32,6 +33,40 @@ export function budgetBars(sections: SectionLike[], plannedBySection: Record<str
     bars.push({ sectionId: section.id, label: section.label, planned, spent, left: planned - spent, ratio, status });
   }
   return bars;
+}
+
+export type MonthBudgetInput = {
+  /** "YYYY-MM" */
+  month: string;
+  sections: { id: string; label: string; type: string; role?: string | null }[];
+  items: { section_id: string; amount: number | string; frequency: string; months?: number[] | null; is_estimate?: boolean }[];
+  transactions: ReviewTransaction[];
+  manual: { date: string; amount: number; category: string; item_id?: string | null }[];
+};
+
+/**
+ * Wat er deze maand per hoofdpost begroot is en besteed (aankopen uit het boekje, overige uitgaven en ingelezen
+ * bankregels samen). Schattingen tellen niet mee in het budget, net als in Vast budget.
+ */
+export function monthBudget({ month, sections, items, transactions, manual }: MonthBudgetInput) {
+  const monthNumber = Number(month.slice(5));
+  const plannedBySection: Record<string, number> = {};
+  for (const item of items) {
+    if (item.is_estimate) continue;
+    plannedBySection[item.section_id] = (plannedBySection[item.section_id] ?? 0) + plannedInMonth(item, monthNumber);
+  }
+
+  const review = computeReview({
+    period: month,
+    transactions,
+    sections: sections.map((s) => ({ id: s.id, label: s.label, type: s.type as "uitgaven" | "inkomsten" })),
+    plannedMonthlyBySection: {},
+    manualUnexpected: manual.map((r) => ({ date: r.date, amount: Number(r.amount), category: r.category, item_id: r.item_id ?? null })),
+  });
+  const spentBySection: Record<string, number> = {};
+  for (const c of review.categories) spentBySection[c.sectionId] = c.actual;
+
+  return { bars: budgetBars(sections, plannedBySection, spentBySection), review, plannedBySection };
 }
 
 export type SeasonalIncome = { id: string; name: string; amount: number };

@@ -6,6 +6,7 @@ import { getSiteContent } from "@/lib/siteContent";
 import { NAV_ICON_PATHS, NAV_COLOR_CLASSES, type NavColor } from "@/lib/navigation";
 import ThemeToggle from "@/components/ThemeToggle";
 import ProductPreview from "@/components/landing/ProductPreview";
+import Logo from "@/components/Logo";
 
 const HIGHLIGHTS: { icon: string; color: NavColor; title: string; text: string }[] = [
   {
@@ -97,7 +98,7 @@ export default async function Home() {
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5 sm:px-10">
-          <Image src="/logo.png" alt="Stekkie" width={140} height={45} priority className="h-9 w-auto rounded-lg" />
+          <Logo className="h-9 w-auto" priority />
           <nav className="flex items-center gap-3 text-sm">
             <ThemeToggle className="text-muted hover:bg-black/5" />
             <Link
@@ -140,7 +141,7 @@ export default async function Home() {
                 >
                   Inloggen
                 </Link>
-                <p className="text-sm text-muted">Stekkie is alleen toegankelijk op uitnodiging.</p>
+                <p className="text-sm text-muted">Stekkie is alleen toegankelijk op uitnodiging. Ken je iemand die Stekkie gebruikt? Vraag om een uitnodiging.</p>
               </div>
             </div>
 
