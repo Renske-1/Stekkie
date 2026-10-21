@@ -1587,3 +1587,7 @@ begin
     );
   end loop;
 end $$;
+
+-- 67. De dag waarop de maand van het huishouden begint (standaard de 1e). Wie zijn inkomen rond de 20e krijgt, kan de
+-- maand laten lopen van de 20e tot en met de 19e van de volgende maand. Gedeeld binnen het huishouden.
+alter table household_settings add column if not exists month_start_day smallint not null default 1 check (month_start_day between 1 and 28);

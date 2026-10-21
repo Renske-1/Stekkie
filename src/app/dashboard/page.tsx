@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { addDays, currentMonth, daysBetween, formatCurrency, formatDate, monthRange, monthYearShort, shiftMonth, todayISO } from "@/lib/format";
+import { addDays, daysBetween, formatCurrency, formatDate, monthYearShort, shiftMonth, todayISO } from "@/lib/format";
+import { currentPeriod, dayInPeriod, daysInPeriod, periodRange, periodText } from "@/lib/period";
+import { getMonthStartDay } from "@/lib/monthStart";
 import { plannedInMonth, SECTION_PALETTE, type BudgetSectionRow } from "@/lib/budget";
 import { knownSavingsBalanceSeries } from "@/lib/savings";
 import { computeReview, planProgress, type ReviewTransaction } from "@/lib/review";
@@ -40,7 +42,9 @@ function todayLabel() {
 export default async function OverzichtPage() {
   const supabase = await createClient();
 
-  const { start: monthStart, end: monthEnd } = monthRange(currentMonth());
+  const startDay = await getMonthStartDay(supabase);
+  const thisPeriod = currentPeriod(todayISO(), startDay);
+  const { start: monthStart, end: monthEnd } = periodRange(thisPeriod, startDay);
   const [
     buildCosts,
     purchases,
@@ -97,8 +101,8 @@ export default async function OverzichtPage() {
   const dueItems = (budgetItems.data ?? []) as { id: string; name: string; section_id: string; amount: number; frequency: string; months: number[] | null; is_estimate: boolean; pay_day: number | null }[];
   const bankLines = ((bankThisMonth.data ?? []) as { date: string; amount: number | string; item_id: string | null }[]).map((b) => ({ date: b.date, amount: Number(b.amount), item_id: b.item_id }));
   const soonItems: SoonItem[] = [
-    ...dueEntriesForMonth(dueItems, sectionTypes, currentMonth(), todayStr, bankLines),
-    ...dueEntriesForMonth(dueItems, sectionTypes, shiftMonth(currentMonth(), 1), todayStr),
+    ...dueEntriesForMonth(dueItems, sectionTypes, thisPeriod, todayStr, bankLines, startDay),
+    ...dueEntriesForMonth(dueItems, sectionTypes, shiftMonth(thisPeriod, 1), todayStr, [], startDay),
   ]
     .filter((e) => e.status === "komt" && e.date >= todayStr && e.date <= soonEnd)
     .map((e) => ({ key: `vast-${e.id}-${e.date}`, date: e.date, title: e.name, amount: e.amount, income: e.kind === "inkomst", href: "/dashboard/huishoudboekje", kind: "vast" as const }));
@@ -116,7 +120,7 @@ export default async function OverzichtPage() {
   // Schattingen tellen bewust niet mee — zelfde regel als Vast budget, zodat de twee
   // pagina's geen tegenstrijdige cijfers tonen.
   // Posten die alleen in bepaalde maanden tellen (bijv. kinderbijslag) tellen alleen mee in de lopende maand als die erbij hoort.
-  const monthNumber = Number(currentMonth().slice(5));
+  const monthNumber = Number(thisPeriod.slice(5));
   const monthlyForSection = (predicate: (section: BudgetSectionRow | undefined) => boolean) =>
     (budgetItems.data ?? [])
       .filter((item) => !item.is_estimate && predicate(sectionById.get(item.section_id)))
@@ -143,7 +147,8 @@ export default async function OverzichtPage() {
       (plannedMonthlyBySection[item.section_id] ?? 0) + plannedInMonth(item, monthNumber);
   }
   const monthReview = computeReview({
-    period: currentMonth(),
+    period: thisPeriod,
+    startDay,
     transactions: (bankThisMonth.data ?? []) as ReviewTransaction[],
     sections: sections.map((s) => ({ id: s.id, label: s.label, type: s.type })),
     plannedMonthlyBySection,
@@ -157,8 +162,8 @@ export default async function OverzichtPage() {
   const monthProgress = planProgress(
     spentThisMonth,
     totaalUitgavenPerMaand,
-    Number(todayDate.slice(8, 10)),
-    Number(monthEnd.slice(8, 10)),
+    dayInPeriod(todayDate, startDay),
+    daysInPeriod(thisPeriod, startDay),
   );
 
   const totaalWonenPerMaand = monthlyForSection((s) => s?.role === "wonen");
@@ -247,7 +252,8 @@ export default async function OverzichtPage() {
 
       {(monthReview.monthsWithData > 0 || onvoorzienDezeMaand > 0) && (
         <MonthProgressCard
-          month={currentMonth()}
+          month={thisPeriod}
+          range={periodText(thisPeriod, startDay)}
           income={monthReview.income}
           spent={spentThisMonth}
           planned={totaalUitgavenPerMaand}

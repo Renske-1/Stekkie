@@ -24,6 +24,13 @@ const ITEMS: BeheerItem[] = [
     description: "Een eigen foto bovenaan je Overzicht-pagina.",
   },
   {
+    href: "/dashboard/beheer/maandstart",
+    icon: NAV_ICON_PATHS.agenda,
+    color: "blue",
+    title: "Begin van je maand",
+    description: "Laat je maand beginnen op de dag dat je inkomen binnenkomt, bijvoorbeeld de 20e.",
+  },
+  {
     href: "/dashboard/beheer/wachtwoord",
     icon: BEHEER_ICON_PATHS.wachtwoord,
     color: "blue",

@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
-import { currentMonth, formatCurrency, monthRange, todayISO } from "@/lib/format";
+import { formatCurrency, todayISO } from "@/lib/format";
+import { currentPeriod, periodRange } from "@/lib/period";
+import { getMonthStartDay } from "@/lib/monthStart";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import { type BudgetSectionRow } from "@/lib/budget";
 import { loadExpenseOptions } from "@/lib/expenseCategories";
@@ -38,10 +40,11 @@ export default async function HuishoudboekjePage({
 }) {
   const params = await searchParams;
   const requested = typeof params.maand === "string" ? params.maand : "";
-  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(requested) ? requested : currentMonth();
-  const { start, end } = monthRange(month);
-
   const supabase = await createClient();
+  const startDay = await getMonthStartDay(supabase);
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(requested) ? requested : currentPeriod(todayISO(), startDay);
+  const { start, end } = periodRange(month, startDay);
+
   const [rowsResult, { data: manualAll }, { data: sectionData }, { data: itemData }, bank, options] = await Promise.all([
     supabase.from("unexpected_costs").select("*").gte("date", start).lte("date", end).order("date", { ascending: false }).order("created_at", { ascending: false }),
     supabase.from("unexpected_costs").select("date, amount, category, item_id").gte("date", start).lte("date", end),
@@ -58,6 +61,7 @@ export default async function HuishoudboekjePage({
   // Wat er begroot is en besteed, per hoofdpost: aankopen uit dit boekje, overige uitgaven en ingelezen bankregels.
   const { bars, review } = monthBudget({
     month,
+    startDay,
     sections,
     items,
     transactions: (bank.data ?? []) as ReviewTransaction[],
@@ -74,9 +78,10 @@ export default async function HuishoudboekjePage({
     month,
     todayISO(),
     ((bank.data ?? []) as { date: string; amount: number | string; item_id: string | null }[]).map((b) => ({ date: b.date, amount: Number(b.amount), item_id: b.item_id })),
+    startDay,
   );
 
-  const setAside = await loadSetAside(supabase, month, items, sections);
+  const setAside = await loadSetAside(supabase, month, items, sections, startDay);
   const receiptUrls = await getReceiptUrls(rows.flatMap((r) => (r.receipt_path ? [r.receipt_path] : [])));
   const postNames: Record<string, string> = Object.fromEntries(items.map((i) => [i.id, i.name]));
 
@@ -95,7 +100,7 @@ export default async function HuishoudboekjePage({
         <p className="rounded-xl bg-surface p-5 text-sm text-muted shadow-sm">Het huishoudboekje is nog niet ingeschakeld: de database mist nog een onderdeel.</p>
       ) : (
         <>
-          <PeriodNav basePath="/dashboard/huishoudboekje" year={month.slice(0, 4)} month={month} />
+          <PeriodNav basePath="/dashboard/huishoudboekje" year={month.slice(0, 4)} month={month} startDay={startDay} />
 
           <AddUnexpectedCostForm categories={options.categories} posts={options.posts} keepOpen defaultOpen />
 

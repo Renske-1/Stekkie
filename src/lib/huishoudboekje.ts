@@ -36,8 +36,10 @@ export function budgetBars(sections: SectionLike[], plannedBySection: Record<str
 }
 
 export type MonthBudgetInput = {
-  /** "YYYY-MM" */
+  /** "YYYY-MM": de maand waarin de periode begint. */
   month: string;
+  /** De dag waarop de maand begint (standaard 1). */
+  startDay?: number;
   sections: { id: string; label: string; type: string; role?: string | null }[];
   items: { section_id: string; amount: number | string; frequency: string; months?: number[] | null; is_estimate?: boolean }[];
   transactions: ReviewTransaction[];
@@ -48,7 +50,7 @@ export type MonthBudgetInput = {
  * Wat er deze maand per hoofdpost begroot is en besteed (aankopen uit het boekje, overige uitgaven en ingelezen
  * bankregels samen). Schattingen tellen niet mee in het budget, net als in Vast budget.
  */
-export function monthBudget({ month, sections, items, transactions, manual }: MonthBudgetInput) {
+export function monthBudget({ month, startDay = 1, sections, items, transactions, manual }: MonthBudgetInput) {
   const monthNumber = Number(month.slice(5));
   const plannedBySection: Record<string, number> = {};
   for (const item of items) {
@@ -58,6 +60,7 @@ export function monthBudget({ month, sections, items, transactions, manual }: Mo
 
   const review = computeReview({
     period: month,
+    startDay,
     transactions,
     sections: sections.map((s) => ({ id: s.id, label: s.label, type: s.type as "uitgaven" | "inkomsten" })),
     plannedMonthlyBySection: {},

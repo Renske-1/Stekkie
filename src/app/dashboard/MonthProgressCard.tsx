@@ -10,6 +10,7 @@ export default function MonthProgressCard({
   planned,
   progress,
   unsortedCount,
+  range = null,
 }: {
   month: string;
   income: number;
@@ -17,6 +18,8 @@ export default function MonthProgressCard({
   planned: number;
   progress: PlanProgress;
   unsortedCount: number;
+  /** "20 okt t/m 19 nov" bij een eigen startdag van de maand. */
+  range?: string | null;
 }) {
   const title = monthTitle(month);
   const over = progress.remaining < 0;
@@ -26,7 +29,9 @@ export default function MonthProgressCard({
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-medium text-foreground">{title} tot nu toe</h2>
+          <h2 className="text-sm font-medium text-foreground">
+            {title} tot nu toe{range ? <span className="ml-2 text-xs font-normal text-muted">({range})</span> : null}
+          </h2>
           <p className="text-xs text-muted">Wat er echt binnenkwam en uitging, volgens je afschriften en je Huishoudboekje.</p>
         </div>
         <Link href={`/dashboard/terugblik?maand=${month}`} className="text-xs text-[var(--huis-accent)] hover:underline">

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { addDays, currentMonth, formatCurrency, monthRange, todayISO } from "@/lib/format";
+import { addDays, formatCurrency, todayISO } from "@/lib/format";
+import { currentPeriod, periodRange } from "@/lib/period";
+import { getMonthStartDay } from "@/lib/monthStart";
 import { detectRecurring, type RecurringTx } from "@/lib/recurring";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
@@ -19,11 +21,12 @@ export default async function BankPage({
 }) {
   const params = await searchParams;
   const requested = typeof params.maand === "string" ? params.maand : "";
-  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(requested) ? requested : currentMonth();
   const onlyNew = params.filter === "nieuw";
 
   const supabase = await createClient();
-  const { start, end } = monthRange(month);
+  const startDay = await getMonthStartDay(supabase);
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(requested) ? requested : currentPeriod(todayISO(), startDay);
+  const { start, end } = periodRange(month, startDay);
 
   let query = supabase
     .from("bank_transactions")
@@ -81,7 +84,7 @@ export default async function BankPage({
             </div>
           ) : (
             <>
-              <PeriodNav basePath="/dashboard/bank" year={month.slice(0, 4)} month={month} />
+              <PeriodNav basePath="/dashboard/bank" year={month.slice(0, 4)} month={month} startDay={startDay} />
               <div className="flex justify-end">
                 <Link href="/dashboard/bank?filter=nieuw" className="text-sm text-[var(--huis-accent)] hover:underline">
                   Nog niet ingedeeld ({newCount ?? 0})

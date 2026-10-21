@@ -1,4 +1,6 @@
 import { isSeasonal } from "./budget";
+import { shiftMonth } from "./format";
+import { periodRange } from "./period";
 
 export type DueItemInput = {
   id: string;
@@ -36,6 +38,14 @@ export type DueEntry = {
 };
 
 /** De afschrijfdag in een maand "YYYY-MM": een dag die niet bestaat (31 februari) schuift naar de laatste dag van de maand. */
+/**
+ * De afschrijfdatum in een periode (label = de maand waarin ze begint). Valt de dag vóór de startdag, dan hoort hij bij
+ * het begin van de volgende kalendermaand: met startdag 20 is de 5e van "oktober" dus 5 november.
+ */
+export function dueDateInPeriod(label: string, payDay: number, startDay = 1) {
+  return dueDateInMonth(payDay >= startDay ? label : shiftMonth(label, 1), payDay);
+}
+
 export function dueDateInMonth(month: string, payDay: number) {
   const [year, m] = month.split("-").map(Number);
   const last = new Date(Date.UTC(year, m, 0)).getUTCDate();
@@ -64,16 +74,18 @@ export function dueEntriesForMonth(
   month: string,
   today: string,
   bankLines: DueBankLine[] = [],
+  startDay = 1,
 ): DueEntry[] {
   const monthNumber = Number(month.slice(5));
+  const range = periodRange(month, startDay);
   const entries: DueEntry[] = [];
 
   for (const item of items) {
     if (item.is_estimate || !isDueInMonth(item, monthNumber)) continue;
     const kind = sectionTypes[item.section_id] === "inkomsten" ? "inkomst" : "uitgave";
-    const date = dueDateInMonth(month, item.pay_day!);
+    const date = dueDateInPeriod(month, item.pay_day!, startDay);
     const seen = bankLines
-      .filter((l) => l.item_id === item.id && l.date.startsWith(month) && (kind === "inkomst" ? l.amount > 0 : l.amount < 0))
+      .filter((l) => l.item_id === item.id && l.date >= range.start && l.date <= range.end && (kind === "inkomst" ? l.amount > 0 : l.amount < 0))
       .sort((a, b) => a.date.localeCompare(b.date))[0];
 
     const status: DueStatus = seen ? "gezien" : today >= date ? "verstreken" : "komt";

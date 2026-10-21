@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { currentMonth, monthTitle, shiftMonth } from "@/lib/format";
+import { monthTitle, shiftMonth, todayISO } from "@/lib/format";
+import { currentPeriod, periodText } from "@/lib/period";
 
 const MONTH_NAMES = ["Jan", "Feb", "Mrt", "Apr", "Mei", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dec"];
 
@@ -15,16 +16,20 @@ export default function PeriodNav({
   year,
   month,
   allowYear = false,
+  startDay = 1,
 }: {
   basePath: string;
   year: string;
   month: string | null;
   allowYear?: boolean;
+  /** De dag waarop de maand begint; bij een eigen startdag staat onder de titel van welke datum tot welke datum het loopt. */
+  startDay?: number;
 }) {
   const title = month ? monthTitle(month) : year;
   const previous = month ? `maand=${shiftMonth(month, -1)}` : `jaar=${Number(year) - 1}`;
   const next = month ? `maand=${shiftMonth(month, 1)}` : `jaar=${Number(year) + 1}`;
-  const thisMonth = currentMonth();
+  const thisMonth = currentPeriod(todayISO(), startDay);
+  const range = month ? periodText(month, startDay) : null;
   const monthOfYear = thisMonth.startsWith(year) ? thisMonth : `${year}-01`;
 
   return (
@@ -34,7 +39,10 @@ export default function PeriodNav({
           <Link href={`${basePath}?${previous}`} aria-label={month ? "Vorige maand" : "Vorig jaar"} className={arrow}>
             ←
           </Link>
-          <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+            {range && <p className="text-xs text-muted">{range}</p>}
+          </div>
           <Link href={`${basePath}?${next}`} aria-label={month ? "Volgende maand" : "Volgend jaar"} className={arrow}>
             →
           </Link>

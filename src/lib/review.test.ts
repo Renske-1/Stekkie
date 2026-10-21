@@ -244,3 +244,28 @@ describe("posten die alleen in bepaalde maanden tellen", () => {
     expect(review.categories.find((c) => c.sectionId === "salaris")!.items).toEqual([{ itemId: "kb", name: "Kinderbijslag", planned: 250, actual: 0 }]);
   });
 });
+
+describe("een maand die op de 20e begint", () => {
+  const sections = [{ id: "s1", label: "Boodschappen", type: "uitgaven" as const }];
+  const tx = (date: string, amount: number) => ({ date, amount, status: "vast" as const, section_id: "s1" });
+
+  it("deelt uitgaven in naar de periode waarin ze vallen", () => {
+    const transactions = [tx("2026-10-19", -10), tx("2026-10-20", -20), tx("2026-11-19", -30), tx("2026-11-20", -40)];
+    const oct = computeReview({ period: "2026-10", startDay: 20, transactions, sections, plannedMonthlyBySection: {}, manualUnexpected: [] });
+    const nov = computeReview({ period: "2026-11", startDay: 20, transactions, sections, plannedMonthlyBySection: {}, manualUnexpected: [] });
+    expect(oct.spent).toBe(50);
+    expect(nov.spent).toBe(40);
+  });
+
+  it("geeft zonder startdag gewoon kalendermaanden", () => {
+    const transactions = [tx("2026-10-19", -10), tx("2026-10-20", -20), tx("2026-11-19", -30)];
+    const oct = computeReview({ period: "2026-10", transactions, sections, plannedMonthlyBySection: {}, manualUnexpected: [] });
+    expect(oct.spent).toBe(30);
+  });
+
+  it("telt een jaar naar de perioden die erin beginnen", () => {
+    const transactions = [tx("2026-01-10", -5), tx("2026-01-25", -7), tx("2026-12-25", -9), tx("2027-01-10", -11)];
+    const year = computeReview({ period: "2026", startDay: 20, transactions, sections, plannedMonthlyBySection: {}, manualUnexpected: [] });
+    expect(year.spent).toBe(7 + 9 + 11);
+  });
+});

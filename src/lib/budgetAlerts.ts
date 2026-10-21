@@ -1,5 +1,6 @@
 import type { BudgetBar } from "./huishoudboekje";
 import { formatCurrency } from "./format";
+import { currentPeriod, dayInPeriod, periodLabelFor } from "./period";
 
 export type Alert = { id: string; message: string; href: string };
 
@@ -31,9 +32,9 @@ export function budgetAlerts(bars: BudgetBar[], month: string): Alert[] {
  * Een herinnering om het afschrift in te lezen: er is eerder wel eens iets ingelezen, maar deze maand nog niet, en de
  * maand is al een week oud.
  */
-export function statementAlert(lastTransactionDate: string | null, today: string): Alert | null {
+export function statementAlert(lastTransactionDate: string | null, today: string, startDay = 1): Alert | null {
   if (!lastTransactionDate) return null;
-  const month = today.slice(0, 7);
-  if (Number(today.slice(8, 10)) < 8 || lastTransactionDate.slice(0, 7) >= month) return null;
+  const month = currentPeriod(today, startDay);
+  if (dayInPeriod(today, startDay) < 8 || periodLabelFor(lastTransactionDate, startDay) >= month) return null;
   return { id: `afschrift-${month}`, message: "Je hebt deze maand nog geen bankafschrift ingelezen", href: "/dashboard/bank" };
 }

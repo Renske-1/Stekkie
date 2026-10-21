@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
-import { currentMonth, formatCurrency } from "@/lib/format";
+import { formatCurrency, todayISO } from "@/lib/format";
+import { currentPeriod } from "@/lib/period";
+import { getMonthStartDay } from "@/lib/monthStart";
 import { isSeasonal, monthsLabel, plannedInMonth, type BudgetSectionRow } from "@/lib/budget";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
@@ -54,7 +56,7 @@ export default async function BudgetPage() {
     method: (splitData?.method ?? "inkomen") as "inkomen" | "gelijk",
   };
 
-  const month = Number(currentMonth().slice(5));
+  const month = Number(currentPeriod(todayISO(), await getMonthStartDay(supabase)).slice(5));
   const seasonalIncome = items.filter((i) => isSeasonal(i) && !i.is_estimate && sectionById.get(i.section_id)?.type === "inkomsten");
 
   const monthlyFor = (predicate: (item: BudgetItem, section: BudgetSectionRow | undefined) => boolean) =>

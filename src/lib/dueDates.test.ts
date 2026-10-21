@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueDateInMonth, dueEntriesForMonth, isDueInMonth, type DueItemInput } from "./dueDates";
+import { dueDateInMonth, dueDateInPeriod, dueEntriesForMonth, isDueInMonth, type DueItemInput } from "./dueDates";
 
 const item = (over: Partial<DueItemInput> & { id: string }): DueItemInput => ({
   name: over.id,
@@ -88,5 +88,37 @@ describe("dueEntriesForMonth", () => {
   it("neemt een voorbije maand helemaal als afgeschreven en een toekomstige als nog te komen", () => {
     expect(dueEntriesForMonth(items, types, "2026-09", "2026-10-14").every((e) => e.status === "verstreken")).toBe(true);
     expect(dueEntriesForMonth(items, types, "2026-11", "2026-10-14").every((e) => e.status === "komt")).toBe(true);
+  });
+});
+
+describe("een maand die op de 20e begint", () => {
+  it("zet dagen vóór de startdag in de volgende kalendermaand", () => {
+    expect(dueDateInPeriod("2026-10", 24, 20)).toBe("2026-10-24");
+    expect(dueDateInPeriod("2026-10", 20, 20)).toBe("2026-10-20");
+    expect(dueDateInPeriod("2026-10", 5, 20)).toBe("2026-11-05");
+    expect(dueDateInPeriod("2026-12", 5, 20)).toBe("2027-01-05");
+    expect(dueDateInPeriod("2026-10", 5, 1)).toBe("2026-10-05");
+  });
+
+  const items = [
+    item({ id: "salaris", section_id: "in", amount: 3000, pay_day: 24 }),
+    item({ id: "huur", amount: 1000, pay_day: 1 }),
+    item({ id: "zorg", amount: 150, pay_day: 28 }),
+  ];
+
+  it("zet alles in de volgorde van de periode", () => {
+    const entries = dueEntriesForMonth(items, types, "2026-10", "2026-10-26", [], 20);
+    expect(entries.map((e) => [e.id, e.date, e.status])).toEqual([
+      ["salaris", "2026-10-24", "verstreken"],
+      ["zorg", "2026-10-28", "komt"],
+      ["huur", "2026-11-01", "komt"],
+    ]);
+  });
+
+  it("let bij een bankregel op de hele periode, niet op de kalendermaand", () => {
+    const entries = dueEntriesForMonth(items, types, "2026-10", "2026-11-02", [{ date: "2026-11-01", amount: -1000, item_id: "huur" }], 20);
+    expect(entries.find((e) => e.id === "huur")).toMatchObject({ status: "gezien", seenOn: "2026-11-01" });
+    const outside = dueEntriesForMonth(items, types, "2026-10", "2026-11-02", [{ date: "2026-11-20", amount: -1000, item_id: "huur" }], 20);
+    expect(outside.find((e) => e.id === "huur")?.status).toBe("verstreken");
   });
 });

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { monthRange } from "./format";
+import { periodRange } from "./period";
 import { SET_ASIDE_PREFIX, seasonalIncomeThisMonth, type SeasonalIncome } from "./huishoudboekje";
 
 export type SetAsideData = {
@@ -15,12 +15,13 @@ export async function loadSetAside(
   month: string,
   items: { id: string; name: string; amount: number | string; section_id: string; is_estimate?: boolean; months?: number[] | null }[],
   sections: { id: string; type: string }[],
+  startDay = 1,
 ): Promise<SetAsideData> {
   const incomeIds = new Set(sections.filter((s) => s.type === "inkomsten").map((s) => s.id));
   const incomes = seasonalIncomeThisMonth(items, incomeIds, Number(month.slice(5)));
   if (incomes.length === 0) return { incomes, buckets: [], alreadySet: {} };
 
-  const { start, end } = monthRange(month);
+  const { start, end } = periodRange(month, startDay);
   const [{ data: buckets }, { data: entries }] = await Promise.all([
     supabase.from("savings_buckets").select("id, name").order("created_at", { ascending: true }),
     supabase.from("savings_bucket_entries").select("amount, note").gte("date", start).lte("date", end).like("note", `${SET_ASIDE_PREFIX}%`),

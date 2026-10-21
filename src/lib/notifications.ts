@@ -1,7 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "./supabase/server";
 import { getHouseholdOwnerId } from "./household";
-import { addDays, currentWeekStart, daysBetween, monthRange, monthTitle, shiftMonth, todayISO } from "./format";
+import { addDays, currentWeekStart, daysBetween, shiftMonth, todayISO } from "./format";
+import { currentPeriod, dayInPeriod, periodRange, periodTitle } from "./period";
+import { getMonthStartDay } from "./monthStart";
 import { nextMaintenanceDue } from "./maintenance";
 import { occurrencesBetween, shortTime, type AgendaEvent } from "./agenda";
 import { fetchVuilnisOphaaldata } from "./vuilnis";
@@ -28,11 +30,14 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
   const today = todayISO();
   const in7Days = addDays(today, 7);
   const weekStart = currentWeekStart();
-  const previousMonth = shiftMonth(today.slice(0, 7), -1);
-  const previousRange = monthRange(previousMonth);
+  // Een maand kan op een andere dag beginnen dan de 1e (Beheer > Maandstart); alles hieronder volgt die periode.
+  const startDay = await getMonthStartDay(supabase, ownerId);
+  const thisPeriod = currentPeriod(today, startDay);
+  const previousMonth = shiftMonth(thisPeriod, -1);
+  const previousRange = periodRange(previousMonth, startDay);
   // Alleen in de eerste week van de maand kijken we of er een maandoverzicht van de vorige maand klaarstaat.
-  const checkMonthReview = Number(today.slice(8, 10)) <= 7;
-  const thisMonthRange = monthRange(today.slice(0, 7));
+  const checkMonthReview = dayInPeriod(today, startDay) <= 7;
+  const thisMonthRange = periodRange(thisPeriod, startDay);
 
   const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings, calendarEvents, bankLastMonth, spentLastMonth, noodmapCheck, contracts, sectionRows, itemRows, bankThisMonth, manualThisMonth, lastBank] = await Promise.all([
     supabase
@@ -96,7 +101,7 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
   if ((bankLastMonth.data ?? []).length > 0 || (spentLastMonth.data ?? []).length > 0) {
     reminders.push({
       id: `maandoverzicht-${previousMonth}`,
-      message: `Maandoverzicht ${monthTitle(previousMonth).toLowerCase()} staat klaar: zo goed had je het begroot`,
+      message: `Maandoverzicht ${periodTitle(previousMonth, startDay).toLowerCase()} staat klaar: zo goed had je het begroot`,
       href: `/dashboard/terugblik?maand=${previousMonth}`,
     });
   }
@@ -105,19 +110,20 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
   reminders.push(...contractReminders((contracts.data ?? []) as Contract[], today));
 
   // Een hoofdpost die bijna op is of over het budget gaat (pas vanaf de 5e, want in het begin van de maand zegt dat weinig).
-  if (Number(today.slice(8, 10)) >= 5 && (sectionRows.data ?? []).length > 0) {
+  if (dayInPeriod(today, startDay) >= 5 && (sectionRows.data ?? []).length > 0) {
     const { bars } = monthBudget({
-      month: today.slice(0, 7),
+      month: thisPeriod,
+      startDay,
       sections: (sectionRows.data ?? []) as { id: string; label: string; type: string; role: string | null }[],
       items: (itemRows.data ?? []) as { section_id: string; amount: number; frequency: string; months: number[] | null; is_estimate: boolean }[],
       transactions: (bankThisMonth.data ?? []) as ReviewTransaction[],
       manual: (manualThisMonth.data ?? []).map((r) => ({ date: r.date as string, amount: Number(r.amount), category: r.category as string, item_id: (r.item_id as string | null) ?? null })),
     });
-    reminders.push(...budgetAlerts(bars, today.slice(0, 7)));
+    reminders.push(...budgetAlerts(bars, thisPeriod));
   }
 
   // Een herinnering om het bankafschrift in te lezen.
-  const statement = statementAlert((lastBank.data?.date as string | undefined) ?? null, today);
+  const statement = statementAlert((lastBank.data?.date as string | undefined) ?? null, today, startDay);
   if (statement) reminders.push(statement);
 
   // De jaarlijkse controle van de noodmap: vanaf twee weken voor de ingevulde datum.

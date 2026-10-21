@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { currentMonth, formatCurrency, monthTitle } from "@/lib/format";
+import { formatCurrency, monthTitle, todayISO } from "@/lib/format";
+import { currentPeriod, periodRange } from "@/lib/period";
+import { getMonthStartDay } from "@/lib/monthStart";
 import { isSeasonal, monthlyAmount } from "@/lib/budget";
 import { budgetVerdict, computeReview, summarizeBudget, VERDICT_LABEL, type BudgetVerdict, type ReviewTransaction } from "@/lib/review";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
@@ -22,14 +24,14 @@ const VERDICT_STYLE: Record<BudgetVerdict, string> = {
 const MONTH_NAMES = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 const PAGE = 1000;
 
-async function fetchAllTransactions(supabase: Awaited<ReturnType<typeof createClient>>, year: string) {
+async function fetchAllTransactions(supabase: Awaited<ReturnType<typeof createClient>>, from_: string, to: string) {
   const rows: ReviewTransaction[] = [];
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
       .from("bank_transactions")
       .select("date, amount, status, section_id, item_id")
-      .gte("date", `${year}-01-01`)
-      .lte("date", `${year}-12-31`)
+      .gte("date", from_)
+      .lte("date", to)
       .order("date")
       .order("id")
       .range(from, from + PAGE - 1);
@@ -46,19 +48,23 @@ export default async function TerugblikPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const thisMonth = currentMonth();
+  const supabase = await createClient();
+  const startDay = await getMonthStartDay(supabase);
+  const thisMonth = currentPeriod(todayISO(), startDay);
   const requestedYear = typeof params.jaar === "string" && /^\d{4}$/.test(params.jaar) ? params.jaar : thisMonth.slice(0, 4);
   const requestedMonth =
     typeof params.maand === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.maand) ? params.maand : null;
   const year = requestedMonth ? requestedMonth.slice(0, 4) : requestedYear;
   const period = requestedMonth ?? year;
+  // Een jaar loopt van de eerste periode die erin begint tot en met de laatste (bij een eigen startdag schuift dat mee).
+  const yearStart = periodRange(`${year}-01`, startDay).start;
+  const yearEnd = periodRange(`${year}-12`, startDay).end;
 
-  const supabase = await createClient();
   const [{ rows, failed }, { data: sectionData }, { data: itemData }, { data: unexpectedData }] = await Promise.all([
-    fetchAllTransactions(supabase, year),
+    fetchAllTransactions(supabase, yearStart, yearEnd),
     supabase.from("budget_sections").select("id, label, type").order("sort_order").order("created_at", { ascending: true }),
     supabase.from("budget_items").select("id, name, section_id, amount, frequency, months, is_estimate").order("name"),
-    supabase.from("unexpected_costs").select("date, amount, category, item_id").gte("date", `${year}-01-01`).lte("date", `${year}-12-31`),
+    supabase.from("unexpected_costs").select("date, amount, category, item_id").gte("date", yearStart).lte("date", yearEnd),
   ]);
 
   const plannedMonthlyBySection: Record<string, number> = {};
@@ -79,6 +85,7 @@ export default async function TerugblikPage({
 
   const review = computeReview({
     period,
+    startDay,
     transactions: rows,
     sections: (sectionData ?? []) as { id: string; label: string; type: "inkomsten" | "uitgaven" }[],
     plannedMonthlyBySection,
@@ -118,7 +125,7 @@ export default async function TerugblikPage({
         active="/dashboard/terugblik"
       />
 
-      <PeriodNav basePath="/dashboard/terugblik" year={year} month={requestedMonth} allowYear />
+      <PeriodNav basePath="/dashboard/terugblik" year={year} month={requestedMonth} allowYear startDay={startDay} />
 
       {failed ? (
         <p className="rounded-xl bg-surface p-5 text-sm text-muted shadow-sm">

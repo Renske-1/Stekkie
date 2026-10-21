@@ -1,3 +1,5 @@
+import { periodLabelFor } from "./period";
+
 export type ReviewTransaction = {
   date: string; // YYYY-MM-DD
   amount: number; // positief = binnengekomen, negatief = uitgegeven
@@ -9,6 +11,8 @@ export type ReviewTransaction = {
 export type ReviewSection = { id: string; label: string; type: "inkomsten" | "uitgaven" };
 
 export type ReviewInput = {
+  /** De dag waarop een maand begint (standaard 1). Bij 20 loopt "oktober" van 20 oktober tot en met 19 november. */
+  startDay?: number;
   /** "2026" voor het hele jaar, "2026-10" voor één maand. */
   period: string;
   transactions: ReviewTransaction[];
@@ -59,7 +63,6 @@ export type Review = {
   unsortedCount: number;
 };
 
-const inPeriod = (date: string, period: string) => date.startsWith(period);
 const normalize = (text: string) => text.trim().toLowerCase();
 
 function monthsOf(period: string) {
@@ -72,26 +75,30 @@ function monthsOf(period: string) {
  * Genegeerde regels tellen nergens mee. Een terugbetaling (positief bedrag bij een uitgavenpost) verlaagt de uitgave.
  */
 export function computeReview(input: ReviewInput): Review {
+  const startDay = input.startDay ?? 1;
+  const labelOf = (date: string) => periodLabelFor(date, startDay);
+  const inPeriod = (date: string, period: string) => labelOf(date).startsWith(period);
+  const inMonth = (date: string, month: string) => labelOf(date) === month;
   const counted = input.transactions.filter((t) => t.status !== "genegeerd" && inPeriod(t.date, input.period));
   const manual = input.manualUnexpected.filter((e) => inPeriod(e.date, input.period));
 
   const months: ReviewMonth[] = monthsOf(input.period).map((month) => {
-    const rows = counted.filter((t) => t.date.startsWith(month));
+    const rows = counted.filter((t) => inMonth(t.date, month));
     return {
       month,
       income: rows.filter((t) => t.amount > 0).reduce((sum, t) => sum + t.amount, 0),
       spent:
         rows.filter((t) => t.amount < 0).reduce((sum, t) => sum - t.amount, 0) +
-        manual.filter((e) => e.date.startsWith(month)).reduce((sum, e) => sum + e.amount, 0),
+        manual.filter((e) => inMonth(e.date, month)).reduce((sum, e) => sum + e.amount, 0),
     };
   });
 
   const monthsWithData = months.filter(
-    (m) => counted.some((t) => t.date.startsWith(m.month)) || manual.some((e) => e.date.startsWith(m.month)),
+    (m) => counted.some((t) => inMonth(t.date, m.month)) || manual.some((e) => inMonth(e.date, m.month)),
   ).length;
 
   // Posten die alleen in bepaalde maanden tellen: het bedrag voor elke maand met gegevens die erbij hoort.
-  const dataMonthNumbers = months.filter((m) => counted.some((t) => t.date.startsWith(m.month)) || manual.some((e) => e.date.startsWith(m.month))).map((m) => Number(m.month.slice(5)));
+  const dataMonthNumbers = months.filter((m) => counted.some((t) => inMonth(t.date, m.month)) || manual.some((e) => inMonth(e.date, m.month))).map((m) => Number(m.month.slice(5)));
   const seasonalById = new Map((input.seasonalItems ?? []).map((i) => [i.id, i]));
   const seasonalPlanned = (item: { amount: number; months: number[] }) => item.amount * dataMonthNumbers.filter((n) => item.months.includes(n)).length;
 
