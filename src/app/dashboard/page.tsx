@@ -90,7 +90,7 @@ export default async function OverzichtPage() {
     twoFactor: hasVerifiedFactor(authUser.data.user?.factors),
     lockCode: !!houseSettings.data?.lock_code_hash,
   });
-  const showGettingStarted = !houseSettings.data?.welcome_dismissed && !allStepsDone(startedSteps);
+  const showGettingStarted = !allStepsDone(startedSteps);
 
   const soonEnd = addDays(todayStr, 10);
   const sectionTypes = Object.fromEntries(((budgetSections.data ?? []) as BudgetSectionRow[]).map((s) => [s.id, s.type]));

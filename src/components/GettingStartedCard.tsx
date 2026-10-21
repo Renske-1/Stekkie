@@ -1,21 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { dismissWelcome } from "@/app/dashboard/actions";
 import type { GettingStartedStep } from "@/lib/gettingStarted";
 
-/** "Aan de slag": de eerste stappen met een vinkje bij wat al klaar is. Verdwijnt vanzelf als alles klaar is, of met het kruisje. */
+const DISMISS_KEY = "stekkie-aan-de-slag-weg";
+
+/**
+ * "Aan de slag": de eerste stappen met een vinkje bij wat al klaar is. Verdwijnt vanzelf als alles klaar is. Met het
+ * kruisje verberg je hem op dit apparaat (de oude welkomstmelding telt niet meer mee).
+ */
 export default function GettingStartedCard({ steps }: { steps: GettingStartedStep[] }) {
   const [hidden, setHidden] = useState(false);
   const done = steps.filter((s) => s.done).length;
 
-  async function handleDismiss() {
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (localStorage.getItem(DISMISS_KEY) === "1") setHidden(true);
+    } catch {
+      // Genegeerd: bijv. privénavigatie zonder toegang tot localStorage.
+    }
+  }, []);
+
+  function handleDismiss() {
     setHidden(true);
     try {
-      await dismissWelcome();
+      localStorage.setItem(DISMISS_KEY, "1");
     } catch {
-      setHidden(false);
+      // Genegeerd.
     }
   }
 

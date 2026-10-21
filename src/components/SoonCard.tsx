@@ -7,7 +7,24 @@ export type SoonItem = { key: string; date: string; title: string; amount?: numb
 
 /** Wat er de komende dagen aan de beurt is: vaste lasten die worden afgeschreven en afspraken uit de agenda. */
 export default function SoonCard({ items, today }: { items: SoonItem[]; today: string }) {
-  if (items.length === 0) return null;
+  if (items.length === 0) {
+    return (
+      <Card>
+        <h2 className="text-sm font-medium text-foreground">Binnenkort</h2>
+        <p className="mt-1 text-xs text-muted">
+          De komende dagen staat er niets op de planning. Geef je vaste lasten een vaste dag in{" "}
+          <Link href="/dashboard/budget" className="text-[var(--huis-accent)] hover:underline">
+            Vast budget
+          </Link>{" "}
+          en zet afspraken in de{" "}
+          <Link href="/dashboard/agenda" className="text-[var(--huis-accent)] hover:underline">
+            agenda
+          </Link>
+          , dan zie je ze hier.
+        </p>
+      </Card>
+    );
+  }
 
   return (
     <Card>
