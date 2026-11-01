@@ -4,6 +4,8 @@ import { addDays, daysBetween, formatCurrency, formatDate, monthYearShort, shift
 import { currentPeriod, dayInPeriod, daysInPeriod, periodRange, periodText } from "@/lib/period";
 import { dailyAllowance } from "@/lib/allowance";
 import { getMonthStartDay } from "@/lib/monthStart";
+import { loadClosing } from "@/lib/closingData";
+import ClosingCard from "./ClosingCard";
 import { plannedInMonth, SECTION_PALETTE, type BudgetSectionRow } from "@/lib/budget";
 import { knownSavingsBalanceSeries } from "@/lib/savings";
 import { computeReview, planProgress, type ReviewTransaction } from "@/lib/review";
@@ -45,6 +47,7 @@ export default async function OverzichtPage() {
 
   const startDay = await getMonthStartDay(supabase);
   const thisPeriod = currentPeriod(todayISO(), startDay);
+  const closing = await loadClosing(supabase, thisPeriod, startDay, todayISO());
   const { start: monthStart, end: monthEnd } = periodRange(thisPeriod, startDay);
   const [
     buildCosts,
@@ -237,6 +240,8 @@ export default async function OverzichtPage() {
           (budgetItems.data ?? []).map((i) => ({ id: i.id as string, name: i.name as string, section_id: i.section_id as string })),
         )}
       />
+
+      {closing && <ClosingCard closing={closing} />}
 
       <SoonCard items={soonItems} today={todayStr} />
 

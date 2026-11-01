@@ -5,6 +5,7 @@ import { addDays, currentWeekStart, daysBetween, shiftMonth, todayISO } from "./
 import { currentPeriod, dayInPeriod, periodRange, periodTitle } from "./period";
 import { getMonthStartDay } from "./monthStart";
 import { yearlyMomentReminders } from "./yearlyMoments";
+import { filterMuted } from "./reminderPrefs";
 import { nextMaintenanceDue } from "./maintenance";
 import { occurrencesBetween, shortTime, type AgendaEvent } from "./agenda";
 import { fetchVuilnisOphaaldata } from "./vuilnis";
@@ -40,7 +41,7 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
   const checkMonthReview = dayInPeriod(today, startDay) <= 7;
   const thisMonthRange = periodRange(thisPeriod, startDay);
 
-  const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings, calendarEvents, bankLastMonth, spentLastMonth, noodmapCheck, contracts, sectionRows, itemRows, bankThisMonth, manualThisMonth, lastBank] = await Promise.all([
+  const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings, calendarEvents, bankLastMonth, spentLastMonth, noodmapCheck, contracts, sectionRows, itemRows, bankThisMonth, manualThisMonth, lastBank, mutedRow] = await Promise.all([
     supabase
       .from("planning_tasks")
       .select("id, name, start_date")
@@ -68,6 +69,8 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
     supabase.from("bank_transactions").select("date, amount, status, section_id, item_id").eq("user_id", ownerId).gte("date", thisMonthRange.start).lte("date", thisMonthRange.end).limit(2000),
     supabase.from("unexpected_costs").select("date, amount, category, item_id").eq("user_id", ownerId).gte("date", thisMonthRange.start).lte("date", thisMonthRange.end),
     supabase.from("bank_transactions").select("date").eq("user_id", ownerId).order("date", { ascending: false }).limit(1).maybeSingle(),
+    // Welke soorten meldingen uit staan (Beheer > Welke meldingen); is de kolom er nog niet, dan staat alles aan.
+    supabase.from("household_settings").select("muted_reminders").eq("owner_id", ownerId).maybeSingle(),
   ]);
 
   const reminders: Reminder[] = [];
@@ -186,7 +189,7 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
     }
   }
 
-  return reminders;
+  return filterMuted(reminders, (mutedRow.data?.muted_reminders as string[] | null | undefined) ?? []);
 }
 
 /** Reminder-id's die deze gebruiker als "gezien" heeft gemarkeerd op de Meldingen-pagina. */

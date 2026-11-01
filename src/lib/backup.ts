@@ -47,6 +47,7 @@ const BACKUP_TABLES: TableDef[] = [
   { name: "site_content", orderBy: "id" },
   { name: "contracts", orderBy: "id" },
   { name: "household_tasks", orderBy: "id" },
+  { name: "meal_plan", orderBy: "id" },
 ];
 
 type Admin = ReturnType<typeof createServiceClient>;

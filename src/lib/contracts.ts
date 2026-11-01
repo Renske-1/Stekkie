@@ -6,6 +6,7 @@ export const CONTRACT_CATEGORIES: Record<string, string> = {
   telefoon: "Telefoon",
   verzekering: "Verzekering",
   abonnement: "Abonnement",
+  garantie: "Garantie",
   lening: "Hypotheek of lening",
   overig: "Overig",
 };
@@ -20,6 +21,7 @@ export type Contract = {
   notice_days: number;
   auto_renews: boolean;
   notes: string | null;
+  receipt_path?: string | null;
 };
 
 /**
@@ -84,7 +86,10 @@ export function contractReminders(contracts: Contract[], today: string): { id: s
       status.daysToDeadline === 0 ? "vandaag" : `uiterlijk ${dayLabel(status.deadline!)} (nog ${status.daysToDeadline} ${status.daysToDeadline === 1 ? "dag" : "dagen"})`;
     reminders.push({
       id: `contract-${c.id}-${c.end_date}-${phase}`,
-      message: `Contract: ${c.name} kun je ${when} opzeggen of vergelijken`,
+      message:
+        c.category === "garantie"
+          ? `Garantie: ${c.name} loopt ${status.daysToDeadline === 0 ? "vandaag" : `op ${dayLabel(status.deadline!)} (nog ${status.daysToDeadline} ${status.daysToDeadline === 1 ? "dag" : "dagen"})`} af. Mankeert er iets, meld het dan nu`
+          : `Contract: ${c.name} kun je ${when} opzeggen of vergelijken`,
       href: "/dashboard/contracten",
     });
   }

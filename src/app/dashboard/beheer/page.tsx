@@ -52,6 +52,13 @@ const ITEMS: BeheerItem[] = [
     description: "Vergrendelscherm na inactiviteit en extra check bij Documenten.",
   },
   {
+    href: "/dashboard/beheer/meldingsoorten",
+    icon: NAV_ICON_PATHS.meldingen,
+    color: "gold",
+    title: "Welke meldingen",
+    description: "Kies welke herinneringen je wilt krijgen en welke niet.",
+  },
+  {
     href: "/dashboard/beheer/pushmeldingen",
     icon: NAV_ICON_PATHS.meldingen,
     color: "teal",

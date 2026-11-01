@@ -82,3 +82,11 @@ describe("totalMonthlyCost", () => {
     expect(totalMonthlyCost([{ monthly_cost: 12.5 }, { monthly_cost: null }, { monthly_cost: 30 }])).toBe(42.5);
   });
 });
+
+describe("garanties", () => {
+  it("herinnert met een eigen tekst", () => {
+    const [r] = contractReminders([contract({ id: "w", name: "Wasmachine", category: "garantie", end_date: "2026-11-10", notice_days: 0, auto_renews: false })], TODAY);
+    expect(r.message).toMatch(/^Garantie: Wasmachine loopt op 10 november .*af/);
+    expect(r.message).not.toMatch(/opzeggen/);
+  });
+});

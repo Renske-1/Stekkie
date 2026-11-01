@@ -1591,3 +1591,37 @@ end $$;
 -- 67. De dag waarop de maand van het huishouden begint (standaard de 1e). Wie zijn inkomen rond de 20e krijgt, kan de
 -- maand laten lopen van de 20e tot en met de 19e van de volgende maand. Gedeeld binnen het huishouden.
 alter table household_settings add column if not exists month_start_day smallint not null default 1 check (month_start_day between 1 and 28);
+
+-- 68. Een bonnetje of garantiebewijs bij een contract of garantie, welke meldingen je wilt krijgen, en een
+-- maaltijdplanner (een maaltijd per dag, met de ingrediënten die je op de boodschappenlijst kunt zetten).
+alter table contracts add column if not exists receipt_path text;
+alter table household_settings add column if not exists muted_reminders text[] not null default '{}';
+
+create table if not exists meal_plan (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default household_owner() references auth.users (id) on delete cascade,
+  date date not null,
+  meal text not null,
+  ingredients text,
+  created_at timestamptz not null default now(),
+  unique (user_id, date)
+);
+
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['meal_plan'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists "huishouden" on public.%I', t);
+    execute format(
+      'create policy "huishouden" on public.%I for all using (user_id = (select household_owner())) with check (user_id = (select household_owner()))',
+      t
+    );
+    execute format('drop policy if exists "tweestaps vereist" on public.%I', t);
+    execute format(
+      'create policy "tweestaps vereist" on public.%I as restrictive for all to authenticated using ((select public.mfa_satisfied())) with check ((select public.mfa_satisfied()))',
+      t
+    );
+  end loop;
+end $$;

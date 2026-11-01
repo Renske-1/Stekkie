@@ -36,23 +36,35 @@ function fieldsFrom(formData: FormData) {
   };
 }
 
+/** Het bewijs (bonnetje of garantiebewijs) is al rechtstreeks geüpload; hier komt alleen het pad binnen. */
+function receiptFrom(formData: FormData) {
+  const path = String(formData.get("receipt_path") ?? "");
+  return /^[0-9a-f-]{36}\/contracten\/[\w.-]+$/.test(path) ? path : null;
+}
+
 export async function addContract(formData: FormData) {
   const supabase = await createClient();
-  const { error } = await supabase.from("contracts").insert(fieldsFrom(formData));
+  const { error } = await supabase.from("contracts").insert({ ...fieldsFrom(formData), receipt_path: receiptFrom(formData) });
   if (error) throw new Error(friendlyError(error));
   revalidatePath("/dashboard/contracten");
 }
 
 export async function updateContract(id: string, formData: FormData) {
   const supabase = await createClient();
-  const { error } = await supabase.from("contracts").update(fieldsFrom(formData)).eq("id", id);
+  const receipt = receiptFrom(formData);
+  const { error } = await supabase
+    .from("contracts")
+    .update({ ...fieldsFrom(formData), ...(receipt ? { receipt_path: receipt } : {}) })
+    .eq("id", id);
   if (error) throw new Error(friendlyError(error));
   revalidatePath("/dashboard/contracten");
 }
 
 export async function deleteContract(id: string) {
   const supabase = await createClient();
+  const { data: row } = await supabase.from("contracts").select("receipt_path").eq("id", id).maybeSingle();
   const { error } = await supabase.from("contracts").delete().eq("id", id);
   if (error) throw new Error(friendlyError(error));
+  if (row?.receipt_path) await supabase.storage.from("documenten").remove([row.receipt_path]);
   revalidatePath("/dashboard/contracten");
 }

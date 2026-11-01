@@ -9,6 +9,7 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { uploadFile } from "@/lib/supabase/upload";
 import { CONTRACT_CATEGORIES, contractStatus, totalMonthlyCost, type Contract, type ContractLevel } from "@/lib/contracts";
 import { addContract, deleteContract, updateContract } from "./actions";
 
@@ -25,6 +26,9 @@ const BADGE: Record<ContractLevel, string> = {
 
 function statusText(c: Contract, today: string) {
   const s = contractStatus(c, today);
+  if (c.category === "garantie" && c.end_date) {
+    return s.level === "verstreken" ? `Garantie verlopen op ${formatDate(c.end_date)}` : `Garantie tot ${formatDate(c.end_date)} (nog ${s.daysToEnd} ${s.daysToEnd === 1 ? "dag" : "dagen"})`;
+  }
   switch (s.level) {
     case "geen-datum":
       return "Nog geen einddatum";
@@ -40,7 +44,7 @@ function statusText(c: Contract, today: string) {
 function Fields({ contract }: { contract?: Contract }) {
   return (
     <>
-      <Input label="Naam" name="name" defaultValue={contract?.name ?? ""} placeholder="Energiecontract" required />
+      <Input label="Naam" name="name" defaultValue={contract?.name ?? ""} placeholder="Energiecontract, of bijvoorbeeld wasmachine" required />
       <Input label="Bij wie (optioneel)" name="provider" defaultValue={contract?.provider ?? ""} placeholder="Eneco" />
       <Select label="Soort" name="category" defaultValue={contract?.category ?? "overig"}>
         {Object.entries(CONTRACT_CATEGORIES).map(([value, label]) => (
@@ -50,7 +54,7 @@ function Fields({ contract }: { contract?: Contract }) {
         ))}
       </Select>
       <Input label="Per maand (€, optioneel)" type="number" name="monthly_cost" step="0.01" min="0" defaultValue={contract?.monthly_cost ?? ""} />
-      <Input label="Einddatum of verlengdatum" type="date" name="end_date" defaultValue={contract?.end_date ?? ""} />
+      <Input label="Einddatum, verlengdatum of einde van de garantie" type="date" name="end_date" defaultValue={contract?.end_date ?? ""} />
       <Select label="Opzegtermijn" name="notice_days" defaultValue={String(contract?.notice_days ?? 30)}>
         {NOTICE_OPTIONS.map((d) => (
           <option key={d} value={d}>
@@ -62,6 +66,10 @@ function Fields({ contract }: { contract?: Contract }) {
         <input type="checkbox" name="auto_renews" defaultChecked={contract?.auto_renews ?? true} className="h-4 w-4" />
         Wordt vanzelf verlengd als je niet opzegt
       </label>
+      <div className="flex flex-col gap-1 sm:col-span-2">
+        <label className="text-xs text-muted">Bonnetje of garantiebewijs (optioneel){contract?.receipt_path ? ", een nieuw bestand vervangt het huidige" : ""}</label>
+        <input type="file" name="receipt" accept="image/*,.pdf" className="text-sm" />
+      </div>
       <div className="sm:col-span-2">
         <Input label="Notitie (optioneel)" name="notes" defaultValue={contract?.notes ?? ""} placeholder="Klantnummer, contactgegevens" />
       </div>
@@ -69,7 +77,15 @@ function Fields({ contract }: { contract?: Contract }) {
   );
 }
 
-export default function ContractList({ contracts, today }: { contracts: Contract[]; today: string }) {
+/** Het bewijs gaat rechtstreeks naar de opslag (geen limiet van de server); de actie krijgt alleen het pad. */
+async function withReceipt(formData: FormData) {
+  const receipt = formData.get("receipt");
+  if (receipt instanceof File && receipt.size > 0) formData.set("receipt_path", await uploadFile("documenten", "contracten", receipt));
+  formData.delete("receipt");
+  return formData;
+}
+
+export default function ContractList({ contracts, today, receiptUrls = {} }: { contracts: Contract[]; today: string; receiptUrls?: Record<string, string> }) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +98,7 @@ export default function ContractList({ contracts, today }: { contracts: Contract
     setSaving(true);
     try {
       const form = e.currentTarget;
-      await addContract(new FormData(form));
+      await addContract(await withReceipt(new FormData(form)));
       form.reset();
       setOpen(false);
     } catch (err) {
@@ -98,7 +114,7 @@ export default function ContractList({ contracts, today }: { contracts: Contract
     setError(null);
     setSaving(true);
     try {
-      await updateContract(editing.id, new FormData(e.currentTarget));
+      await updateContract(editing.id, await withReceipt(new FormData(e.currentTarget)));
       setEditingId(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Opslaan mislukt.");
@@ -145,6 +161,11 @@ export default function ContractList({ contracts, today }: { contracts: Contract
                   </span>
                 </button>
                 <span className={`rounded-full px-3 py-1 text-xs font-medium ${BADGE[level]}`}>{statusText(c, today)}</span>
+                {c.receipt_path && receiptUrls[c.receipt_path] && (
+                  <a href={receiptUrls[c.receipt_path]} target="_blank" rel="noopener noreferrer" className="text-xs text-[var(--huis-accent)] hover:underline">
+                    Bewijs
+                  </a>
+                )}
                 <ConfirmDeleteButton action={deleteContract.bind(null, c.id)} />
               </li>
             );

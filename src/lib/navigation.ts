@@ -28,6 +28,7 @@ export const NAV_ICON_PATHS: Record<string, string> = {
   kinderen: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-5 6-5s6 1.7 6 5M17 11a2.5 2.5 0 1 0 0-5M17.5 15c2.2.3 3.5 1.8 3.5 5",
   huishoudboekje: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6",
   contracten: "M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6",
+  maaltijden: "M6 3v7a2 2 0 0 0 2 2v9M8 3v6M10 3v7a2 2 0 0 1-2 2M17 3c-2 1-3 4-3 7h3v11",
   boodschappenlijst: "M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2",
   taken: "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2",
   noodmap: "M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6zM12 9v4M12 16h.01",
@@ -116,6 +117,7 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
     links: [
       { key: "agenda", href: "/dashboard/agenda", label: "Agenda", icon: NAV_ICON_PATHS.agenda, color: "accent" },
       { key: "boodschappenlijst", href: "/dashboard/boodschappenlijst", label: "Boodschappenlijst", icon: NAV_ICON_PATHS.boodschappenlijst, color: "teal" },
+      { key: "maaltijden", href: "/dashboard/maaltijden", label: "Maaltijden", icon: NAV_ICON_PATHS.maaltijden, color: "plum" },
       { key: "taken", href: "/dashboard/taken", label: "Taken", icon: NAV_ICON_PATHS.taken, color: "gold" },
       { key: "onderhoud", href: "/dashboard/onderhoud", label: "Onderhoud", icon: NAV_ICON_PATHS.onderhoud, color: "gold" },
       { key: "vakmensen", href: "/dashboard/vakmensen", label: "Vakmensen", icon: NAV_ICON_PATHS.vakmensen, color: "plum" },
