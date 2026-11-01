@@ -5,7 +5,7 @@ import { getInspirationImageUrl } from "./actions";
 import AddInspirationForm from "./AddInspirationForm";
 import InspiratieList from "./InspiratieList";
 
-export const metadata = { title: "Inspiratie" };
+export const metadata = { title: "Ideeën" };
 
 export default async function InspiratiePage() {
   const supabase = await createClient();
@@ -26,8 +26,8 @@ export default async function InspiratiePage() {
       <PageHeader
         icon={NAV_ICON_PATHS.inspiratie}
         color="plum"
-        title="Inspiratie"
-        subtitle="Verzamel TikTok- en Instagram-links met leuke ideeën voor het huis."
+        title="Ideeën"
+        subtitle="Verzamel ideeën voor het huis: TikTok- en Instagram-links, foto's en notities."
       />
 
       <AddInspirationForm />

@@ -90,7 +90,7 @@ export default function InspiratieList({ rows }: { rows: Inspiration[] }) {
                 <a href={safeHttpUrl(r.url) ?? undefined} target="_blank" rel="noreferrer" className="block h-40 w-full bg-black/5">
                   {r.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={r.imageUrl} alt={r.note ?? "Inspiratie"} className="h-40 w-full object-cover" />
+                    <img src={r.imageUrl} alt={r.note ?? "Idee"} className="h-40 w-full object-cover" />
                   ) : (
                     <div className="flex h-40 w-full flex-col items-center justify-center gap-2 text-muted">
                       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -129,7 +129,7 @@ export default function InspiratieList({ rows }: { rows: Inspiration[] }) {
         </div>
       ))}
 
-      <EditDialog open={editingRow !== null} onClose={() => setEditingId(null)} title="Inspiratie bewerken">
+      <EditDialog open={editingRow !== null} onClose={() => setEditingId(null)} title="Idee bewerken">
         {editingRow && (
           <form onSubmit={(e) => handleEditSubmit(editingRow.id, e)} className="flex flex-col gap-4">
             <Input label="Link (TikTok / Instagram)" type="text" inputMode="url" name="url" defaultValue={editingRow.url} required />

@@ -133,7 +133,7 @@ const SECTION_DEFS: Record<string, SectionDef> = {
     ],
   },
   inspiratie: {
-    label: "Inspiratie",
+    label: "Ideeën",
     table: "inspirations",
     select: "platform, url, category, note, created_at",
     orderBy: "created_at",

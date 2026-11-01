@@ -126,7 +126,7 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
       { key: "boodschappen", href: "/dashboard/boodschappen", label: "Bouwmarktlijst", icon: NAV_ICON_PATHS.boodschappen, color: "teal" },
       { key: "planning", href: "/dashboard/planning", label: "Bouwplanning", icon: NAV_ICON_PATHS.planning, color: "accent" },
       { key: "aankopen", href: "/dashboard/aankopen", label: "Inrichting", icon: NAV_ICON_PATHS.aankopen, color: "gold" },
-      { key: "inspiratie", href: "/dashboard/inspiratie", label: "Inspiratie", icon: NAV_ICON_PATHS.inspiratie, color: "plum" },
+      { key: "inspiratie", href: "/dashboard/inspiratie", label: "Ideeën", icon: NAV_ICON_PATHS.inspiratie, color: "plum" },
       { key: "fotos", href: "/dashboard/fotos", label: "Bouwfoto's", icon: NAV_ICON_PATHS.fotos, color: "plum" },
     ],
   },

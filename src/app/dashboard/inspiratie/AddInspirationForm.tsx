@@ -57,7 +57,7 @@ export default function AddInspirationForm() {
   }
 
   return (
-    <AddCard open={open} onOpenChange={setOpen} label="Nieuwe inspiratie" title="Nieuwe inspiratie">
+    <AddCard open={open} onOpenChange={setOpen} label="Nieuw idee" title="Nieuw idee">
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-4 sm:items-end">
         <div className="sm:col-span-2">
           <Input

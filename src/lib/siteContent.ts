@@ -15,7 +15,7 @@ export const DEFAULT_HERO_SUBTITLE =
   "Van vast budget tot onderhoud en documenten: alles rond je huis en huishouden overzichtelijk op één plek. Alleen zichtbaar voor jou en je huishouden.";
 export const DEFAULT_FEATURE_GROUPS: FeatureGroup[] = [
   { title: "Financieel", color: "accent", items: ["Vast budget", "Extra inkomsten", "Bouwkosten", "Schenkingen", "Sparen"] },
-  { title: "Huis", color: "teal", items: ["Planning", "Inrichting", "Bouwfoto's", "Documenten", "Inspiratie"] },
+  { title: "Huis", color: "teal", items: ["Planning", "Inrichting", "Bouwfoto's", "Documenten", "Ideeën"] },
 ];
 
 /** Publiek leesbare landingspagina-inhoud — werkt ook voor uitgelogde bezoekers. */

@@ -63,7 +63,7 @@ export async function searchAll(query: string): Promise<SearchResult[]> {
     results.push({ category: "Planning", label: row.name, href: "/dashboard/planning" });
   }
   for (const row of inspirations.data ?? []) {
-    results.push({ category: "Inspiratie", label: row.note ?? "", href: "/dashboard/inspiratie" });
+    results.push({ category: "Ideeën", label: row.note ?? "", href: "/dashboard/inspiratie" });
   }
   for (const row of budgetItems.data ?? []) {
     results.push({ category: "Vast budget", label: row.name, href: "/dashboard/budget" });

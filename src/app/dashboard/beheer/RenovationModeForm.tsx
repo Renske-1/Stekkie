@@ -30,7 +30,7 @@ export default function RenovationModeForm({ renovationMode }: { renovationMode:
           <h2 className="text-sm font-medium text-foreground">Verbouwing of verhuizing</h2>
           <p className="mt-1 text-xs text-muted">
             Zet aan als je aan het (ver)bouwen of verhuizen bent — dan verschijnen Planning,
-            Inrichting, Bouwfoto&apos;s, Inspiratie en de Bouwmarktlijst in het menu. Uit,
+            Inrichting, Bouwfoto&apos;s, Ideeën en de Bouwmarktlijst in het menu. Uit,
             dan blijft alleen het huishoudelijke deel zichtbaar. Niets van je gegevens gaat
             hierbij verloren.
           </p>
