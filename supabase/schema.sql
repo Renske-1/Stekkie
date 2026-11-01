@@ -1625,3 +1625,6 @@ begin
     );
   end loop;
 end $$;
+
+-- 69. Onthouden of iemand al heeft gekozen welke onderdelen van Stekkie hij wil gebruiken (Beheer > Wat wil je gebruiken?).
+alter table house_settings add column if not exists modules_chosen boolean not null default false;

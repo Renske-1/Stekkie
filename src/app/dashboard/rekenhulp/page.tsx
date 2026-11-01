@@ -3,6 +3,8 @@ import { NAV_ICON_PATHS } from "@/lib/navigation";
 import { matchBudgetItems, type BudgetMatch } from "@/lib/rekenhulpMatch";
 import { sanitizeProfile } from "@/lib/rekenhulpProfile";
 import PageHeader from "@/components/PageHeader";
+import PageTabs from "@/components/ui/PageTabs";
+import { BUDGET_TABS } from "@/lib/tabs";
 import Rekenhulp from "./Rekenhulp";
 
 export const metadata = { title: "Wat is normaal?" };
@@ -31,6 +33,7 @@ export default async function RekenhulpPage() {
         title="Wat is normaal?"
         subtitle="Vul één keer je huishouden in en zie wat een realistisch bedrag is voor boodschappen, energie, vaste lasten, kinderen en meer, naast wat jij in Vast budget hebt staan."
       />
+      <PageTabs tabs={BUDGET_TABS} active="/dashboard/rekenhulp" />
       <Rekenhulp initialProfile={sanitizeProfile(settings?.rekenhulp)} matches={matches} />
     </div>
   );

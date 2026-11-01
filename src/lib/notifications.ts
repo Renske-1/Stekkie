@@ -81,8 +81,8 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
       id: `planning-${t.id}-${t.start_date}`,
       message:
         dagen <= 0
-          ? `Planning: ${t.name} start vandaag`
-          : `Planning: ${t.name} start over ${dagen} ${dagen === 1 ? "dag" : "dagen"}`,
+          ? `Bouwplanning: ${t.name} start vandaag`
+          : `Bouwplanning: ${t.name} start over ${dagen} ${dagen === 1 ? "dag" : "dagen"}`,
       href: "/dashboard/planning",
       kind: "planning",
       entityId: t.id as string,

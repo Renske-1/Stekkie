@@ -5,6 +5,8 @@ import { getMonthStartDay } from "@/lib/monthStart";
 import { isSeasonal, monthsLabel, plannedInMonth, type BudgetSectionRow } from "@/lib/budget";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
+import PageTabs from "@/components/ui/PageTabs";
+import { BUDGET_TABS } from "@/lib/tabs";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import BudgetList from "./BudgetList";
@@ -83,6 +85,8 @@ export default async function BudgetPage() {
         title="Vast budget"
         subtitle="Je vaste, maandelijkse inkomsten en uitgaven — het basisplan, automatisch omgerekend naar een maandbedrag."
       />
+
+      <PageTabs tabs={BUDGET_TABS} active="/dashboard/budget" />
 
       <StatGrid columns={4}>
         <StatCard

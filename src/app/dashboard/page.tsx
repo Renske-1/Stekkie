@@ -70,7 +70,7 @@ export default async function OverzichtPage() {
       supabase.from("purchases").select("amount_now"),
       supabase.from("gifts").select("amount, status"),
       supabase.from("savings_goals").select("month, end_balance").order("month", { ascending: true }),
-      supabase.from("house_settings").select("welcome_dismissed, renovation_mode, lock_code_hash").maybeSingle(),
+      supabase.from("house_settings").select("welcome_dismissed, renovation_mode, lock_code_hash, modules_chosen").maybeSingle(),
       supabase.from("household_settings").select("move_in_date, overview_photo_path").maybeSingle(),
       supabase.from("budget_items").select("id, name, section_id, amount, frequency, months, is_estimate, pay_day"),
       supabase.from("budget_sections").select("*").order("sort_order").order("created_at", { ascending: true }),
@@ -92,6 +92,7 @@ export default async function OverzichtPage() {
   // De eerste stappen en wat er de komende dagen aan de beurt is.
   const todayStr = todayISO();
   const startedSteps = gettingStartedSteps({
+    modulesChosen: !!houseSettings.data?.modules_chosen,
     budgetItems: (budgetItems.data ?? []).length,
     bankTransactions: bankCount.count ?? 0,
     agendaItems: (calendarEvents.data ?? []).length + (feedCount.count ?? 0),

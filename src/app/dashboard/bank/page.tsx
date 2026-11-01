@@ -6,6 +6,8 @@ import { getMonthStartDay } from "@/lib/monthStart";
 import { detectRecurring, type RecurringTx } from "@/lib/recurring";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
+import PageTabs from "@/components/ui/PageTabs";
+import { BOEKJE_TABS } from "@/lib/tabs";
 import PeriodNav from "@/components/PeriodNav";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import BankImport from "./BankImport";
@@ -64,6 +66,8 @@ export default async function BankPage({
         title="Bankafschrift"
         subtitle="Lees je afschriften in en deel ze in, zodat je ziet waar het geld echt naartoe gaat."
       />
+
+      <PageTabs tabs={BOEKJE_TABS} active="/dashboard/bank" />
 
       {error ? (
         <p className="rounded-xl bg-surface p-5 text-sm text-muted shadow-sm">

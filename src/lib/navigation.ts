@@ -18,7 +18,6 @@ export const NAV_ICON_PATHS: Record<string, string> = {
   exporteren: "M12 4v11M7 11l5 5 5-5M5 20h14",
   beheer:
     "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19.4 13a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H4a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H10a1.7 1.7 0 0 0 1-1.5V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V10a1.7 1.7 0 0 0 1.5 1H20a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
-  tijdlijn: "M12 8v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
   onderhoud: "M14.5 3.5l6 6-2 2-6-6zM3 21l4-1 8.5-8.5-3-3L4 17z",
   tips: "M12 3l2.6 5.6 6.2.6-4.6 4.2 1.3 6.1L12 16.9 6.5 19.5l1.3-6.1L3.2 9.2l6.2-.6z",
   vuilnis: "M4 7h16M9 4h6v3M7 7l1 13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l1-13M10 11v6M14 11v6",
@@ -79,14 +78,14 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
   {
     label: "Financieel",
     links: [
-      { key: "budget", href: "/dashboard/budget", label: "Vast budget", icon: NAV_ICON_PATHS.budget, color: "accent" },
+      { key: "budget", href: "/dashboard/budget", label: "Vast budget", icon: NAV_ICON_PATHS.budget, color: "accent", alsoActiveOn: ["/dashboard/rekenhulp"] },
       {
         key: "huishoudboekje",
         href: "/dashboard/huishoudboekje",
         label: "Huishoudboekje",
         icon: NAV_ICON_PATHS.huishoudboekje,
         color: "teal",
-        alsoActiveOn: ["/dashboard/terugblik"],
+        alsoActiveOn: ["/dashboard/bank", "/dashboard/terugblik"],
       },
       {
         key: "extra-inkomsten",
@@ -95,37 +94,40 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
         icon: NAV_ICON_PATHS.extraInkomsten,
         color: "success",
       },
-      { key: "kosten", href: "/dashboard/kosten", label: "Bouwkosten", icon: NAV_ICON_PATHS.kosten, color: "gold" },
-      { key: "bank", href: "/dashboard/bank", label: "Bankafschrift", icon: NAV_ICON_PATHS.bank, color: "blue" },
-      { key: "rekenhulp", href: "/dashboard/rekenhulp", label: "Wat is normaal?", icon: NAV_ICON_PATHS.rekenhulp, color: "teal" },
-      { key: "schenkingen", href: "/dashboard/schenkingen", label: "Schenkingen", icon: NAV_ICON_PATHS.schenkingen, color: "teal" },
       { key: "sparen", href: "/dashboard/sparen", label: "Sparen", icon: NAV_ICON_PATHS.sparen, color: "success" },
       { key: "contracten", href: "/dashboard/contracten", label: "Contracten", icon: NAV_ICON_PATHS.contracten, color: "blue" },
+      { key: "kosten", href: "/dashboard/kosten", label: "Bouwkosten", icon: NAV_ICON_PATHS.kosten, color: "gold" },
+      { key: "schenkingen", href: "/dashboard/schenkingen", label: "Schenkingen", icon: NAV_ICON_PATHS.schenkingen, color: "teal" },
     ],
   },
   {
-    label: "Bouw & verhuizen",
-    links: [
-      { key: "planning", href: "/dashboard/planning", label: "Planning", icon: NAV_ICON_PATHS.planning, color: "accent" },
-      { key: "aankopen", href: "/dashboard/aankopen", label: "Inrichting", icon: NAV_ICON_PATHS.aankopen, color: "gold" },
-      { key: "inspiratie", href: "/dashboard/inspiratie", label: "Inspiratie", icon: NAV_ICON_PATHS.inspiratie, color: "plum" },
-      { key: "fotos", href: "/dashboard/fotos", label: "Bouwfoto's", icon: NAV_ICON_PATHS.fotos, color: "plum" },
-    ],
-  },
-  {
-    label: "Huis",
+    label: "Dagelijks",
     links: [
       { key: "agenda", href: "/dashboard/agenda", label: "Agenda", icon: NAV_ICON_PATHS.agenda, color: "accent" },
       { key: "boodschappenlijst", href: "/dashboard/boodschappenlijst", label: "Boodschappenlijst", icon: NAV_ICON_PATHS.boodschappenlijst, color: "teal" },
       { key: "maaltijden", href: "/dashboard/maaltijden", label: "Maaltijden", icon: NAV_ICON_PATHS.maaltijden, color: "plum" },
       { key: "taken", href: "/dashboard/taken", label: "Taken", icon: NAV_ICON_PATHS.taken, color: "gold" },
+      { key: "vuilnis", href: "/dashboard/vuilnis", label: "Vuilnis", icon: NAV_ICON_PATHS.vuilnis, color: "success" },
+    ],
+  },
+  {
+    label: "Huis",
+    links: [
       { key: "onderhoud", href: "/dashboard/onderhoud", label: "Onderhoud", icon: NAV_ICON_PATHS.onderhoud, color: "gold" },
       { key: "vakmensen", href: "/dashboard/vakmensen", label: "Vakmensen", icon: NAV_ICON_PATHS.vakmensen, color: "plum" },
-      { key: "boodschappen", href: "/dashboard/boodschappen", label: "Bouwmarktlijst", icon: NAV_ICON_PATHS.boodschappen, color: "teal" },
-      { key: "vuilnis", href: "/dashboard/vuilnis", label: "Vuilnis", icon: NAV_ICON_PATHS.vuilnis, color: "success" },
       { key: "documenten", href: "/dashboard/documenten", label: "Documenten", icon: NAV_ICON_PATHS.documenten, color: "blue" },
       { key: "noodmap", href: "/dashboard/noodmap", label: "Noodmap", icon: NAV_ICON_PATHS.noodmap, color: "plum" },
       { key: "kinderen", href: "/dashboard/kinderen", label: "Kinderen", icon: NAV_ICON_PATHS.kinderen, color: "gold" },
+      { key: "boodschappen", href: "/dashboard/boodschappen", label: "Bouwmarktlijst", icon: NAV_ICON_PATHS.boodschappen, color: "teal" },
+    ],
+  },
+  {
+    label: "Bouw & verhuizen",
+    links: [
+      { key: "planning", href: "/dashboard/planning", label: "Bouwplanning", icon: NAV_ICON_PATHS.planning, color: "accent" },
+      { key: "aankopen", href: "/dashboard/aankopen", label: "Inrichting", icon: NAV_ICON_PATHS.aankopen, color: "gold" },
+      { key: "inspiratie", href: "/dashboard/inspiratie", label: "Inspiratie", icon: NAV_ICON_PATHS.inspiratie, color: "plum" },
+      { key: "fotos", href: "/dashboard/fotos", label: "Bouwfoto's", icon: NAV_ICON_PATHS.fotos, color: "plum" },
     ],
   },
 ];
@@ -160,6 +162,8 @@ export const BEHEER_LINK: NavLink = {
  * staat (zie computeEffectiveNavGroups).
  */
 export const RENOVATION_ONLY_KEYS: ReadonlySet<string> = new Set([
+  "kosten",
+  "schenkingen",
   "planning",
   "aankopen",
   "inspiratie",
@@ -215,7 +219,13 @@ export function computeEffectiveNavGroups(
   );
   const allLinksByKey = new Map(allLinks.map((l) => [l.key, l]));
   const claimedKeys = new Set(Object.values(order).flat());
-  const defaultGroupIdForKey = new Map(NAV_GROUPS.flatMap((g) => g.links.map((l) => [l.key, g.label] as const)));
+  const knownGroupIds = new Set(groupDefs.map((g) => g.id));
+  // Heeft iemand eigen groepen ingesteld waar een standaardgroep (zoals "Dagelijks") niet bij zit, dan komen die pagina's
+  // in "Huis" (of anders de eerste groep) terecht in plaats van te verdwijnen.
+  const fallbackGroupId = knownGroupIds.has("Huis") ? "Huis" : groupDefs[0]?.id;
+  const defaultGroupIdForKey = new Map(
+    NAV_GROUPS.flatMap((g) => g.links.map((l) => [l.key, knownGroupIds.has(g.label) ? g.label : fallbackGroupId] as const)),
+  );
 
   function withLabel(link: NavLink): NavLink {
     const custom = labels[link.key];

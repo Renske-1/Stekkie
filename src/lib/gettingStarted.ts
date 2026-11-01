@@ -1,4 +1,5 @@
 export type GettingStartedInput = {
+  modulesChosen: boolean;
   budgetItems: number;
   bankTransactions: number;
   agendaItems: number;
@@ -11,6 +12,13 @@ export type GettingStartedStep = { key: string; title: string; text: string; hre
 /** De eerste stappen voor wie net begint, met per stap of die al gedaan is. */
 export function gettingStartedSteps(input: GettingStartedInput): GettingStartedStep[] {
   return [
+    {
+      key: "modules",
+      title: "Kies wat je wilt gebruiken",
+      text: "Dan houd je alleen de onderdelen in je menu die je nodig hebt.",
+      href: "/dashboard/beheer/modules",
+      done: input.modulesChosen,
+    },
     {
       key: "budget",
       title: "Vul je vaste inkomsten en lasten in",

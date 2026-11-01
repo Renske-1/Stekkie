@@ -8,6 +8,7 @@ import { budgetVerdict, computeReview, summarizeBudget, VERDICT_LABEL, type Budg
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
 import PageTabs from "@/components/ui/PageTabs";
+import { BOEKJE_TABS } from "@/lib/tabs";
 import BarChart from "@/components/charts/BarChart";
 import PeriodNav from "@/components/PeriodNav";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
@@ -117,13 +118,7 @@ export default async function TerugblikPage({
         subtitle="Wat er echt binnenkwam en uitging, naast wat je had gepland in Vast budget: en of je het goed begroot hebt."
       />
 
-      <PageTabs
-        tabs={[
-          { href: "/dashboard/huishoudboekje", label: "Deze maand" },
-          { href: "/dashboard/terugblik", label: "Terugblik" },
-        ]}
-        active="/dashboard/terugblik"
-      />
+      <PageTabs tabs={BOEKJE_TABS} active="/dashboard/terugblik" />
 
       <PeriodNav basePath="/dashboard/terugblik" year={year} month={requestedMonth} allowYear startDay={startDay} />
 

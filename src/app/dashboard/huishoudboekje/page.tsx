@@ -11,6 +11,7 @@ import { loadSetAside } from "@/lib/setAsideData";
 import { dueEntriesForMonth } from "@/lib/dueDates";
 import PageHeader from "@/components/PageHeader";
 import PageTabs from "@/components/ui/PageTabs";
+import { BOEKJE_TABS } from "@/lib/tabs";
 import PeriodNav from "@/components/PeriodNav";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import { AddUnexpectedCostForm, type UnexpectedCost } from "./CostForms";
@@ -20,11 +21,6 @@ import SetAsideCard from "./SetAsideCard";
 import DueCard from "./DueCard";
 
 export const metadata = { title: "Huishoudboekje" };
-
-const BOEKJE_TABS = [
-  { href: "/dashboard/huishoudboekje", label: "Deze maand" },
-  { href: "/dashboard/terugblik", label: "Terugblik" },
-];
 
 const BAR_COLOR: Record<BarStatus, string> = {
   ruim: "bg-accent",

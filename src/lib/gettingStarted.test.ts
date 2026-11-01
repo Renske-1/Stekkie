@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { allStepsDone, gettingStartedSteps } from "./gettingStarted";
 
-const none = { budgetItems: 0, bankTransactions: 0, agendaItems: 0, twoFactor: false, lockCode: false };
+const none = { modulesChosen: false, budgetItems: 0, bankTransactions: 0, agendaItems: 0, twoFactor: false, lockCode: false };
 
 describe("gettingStartedSteps", () => {
   it("begint met alles nog te doen", () => {
     const steps = gettingStartedSteps(none);
-    expect(steps.map((s) => s.key)).toEqual(["budget", "afschrift", "agenda", "tweestaps", "toegangscode"]);
+    expect(steps.map((s) => s.key)).toEqual(["modules", "budget", "afschrift", "agenda", "tweestaps", "toegangscode"]);
     expect(steps.every((s) => !s.done)).toBe(true);
     expect(allStepsDone(steps)).toBe(false);
   });
@@ -20,6 +20,6 @@ describe("gettingStartedSteps", () => {
   });
 
   it("is klaar als alles gedaan is", () => {
-    expect(allStepsDone(gettingStartedSteps({ budgetItems: 9, bankTransactions: 1, agendaItems: 1, twoFactor: true, lockCode: true }))).toBe(true);
+    expect(allStepsDone(gettingStartedSteps({ modulesChosen: true, budgetItems: 9, bankTransactions: 1, agendaItems: 1, twoFactor: true, lockCode: true }))).toBe(true);
   });
 });
