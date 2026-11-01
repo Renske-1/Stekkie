@@ -9,7 +9,7 @@ export const MODULES: Module[] = [
   { key: "taken", label: "Taken in huis", hint: "Wie doet wat", pages: ["taken"] },
   { key: "onderhoud", label: "Onderhoud, vakmensen en vuilnis", hint: "Herinneringen voor onderhoud, contactgegevens van vakmensen en de ophaaldagen", pages: ["onderhoud", "vakmensen", "vuilnis"] },
   { key: "documenten", label: "Documenten", hint: "Contracten, garanties en andere papieren bij elkaar", pages: ["documenten"] },
-  { key: "contracten", label: "Contracten en garanties", hint: "Einddatums en opzegtermijnen, met herinneringen", pages: ["contracten"] },
+  { key: "contracten", label: "Contracten & garanties", hint: "Einddatums en opzegtermijnen, met herinneringen", pages: ["contracten"] },
   { key: "sparen", label: "Sparen", hint: "Spaardoelen en spaarpotjes", pages: ["sparen"] },
   { key: "extra", label: "Extra inkomsten", hint: "Onregelmatige inkomsten naast je vaste inkomen", pages: ["extra-inkomsten"] },
   { key: "kinderen", label: "Kinderen", hint: "Een eigen omgeving voor je kinderen met zakgeld en sparen", pages: ["kinderen"] },

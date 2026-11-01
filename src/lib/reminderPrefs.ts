@@ -4,7 +4,7 @@ export const REMINDER_GROUPS: { key: string; label: string; hint: string; prefix
   { key: "planning", label: "Klussen", hint: "Een klus uit Planning die gaat beginnen", prefixes: ["planning-"] },
   { key: "onderhoud", label: "Onderhoud", hint: "Onderhoud aan het huis dat aan de beurt is", prefixes: ["onderhoud-"] },
   { key: "vuilnis", label: "Vuilnis", hint: "Welke container aan de straat moet", prefixes: ["vuilnis-"] },
-  { key: "contracten", label: "Contracten en garanties", hint: "Als je nog kunt opzeggen of een garantie bijna afloopt", prefixes: ["contract-"] },
+  { key: "contracten", label: "Contracten & garanties", hint: "Als je nog kunt opzeggen of een garantie bijna afloopt", prefixes: ["contract-"] },
   { key: "budget", label: "Budget", hint: "Een hoofdpost die bijna op is of over het budget gaat", prefixes: ["budget-"] },
   { key: "afschrift", label: "Afschrift en maandoverzicht", hint: "Een herinnering om je afschrift in te lezen en als het maandoverzicht klaarstaat", prefixes: ["afschrift-", "maandoverzicht-"] },
   { key: "jaarlijks", label: "Vaste momenten in het jaar", hint: "Zorgverzekering vergelijken, belastingaangifte, toeslagen en dergelijke", prefixes: ["moment-"] },

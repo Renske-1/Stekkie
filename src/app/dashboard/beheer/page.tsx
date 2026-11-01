@@ -14,14 +14,7 @@ const ITEMS: BeheerItem[] = [
     icon: NAV_ICON_PATHS.beheer,
     color: "success",
     title: "Wat wil je gebruiken?",
-    description: "Kies de onderdelen die je nodig hebt; de rest verdwijnt uit je menu.",
-  },
-  {
-    href: "/dashboard/beheer/verbouwing",
-    icon: BEHEER_ICON_PATHS.verbouwing,
-    color: "gold",
-    title: "Verbouwing of verhuizing",
-    description: "Extra pagina's aan- of uitzetten voor wie op dit moment (ver)bouwt of verhuist.",
+    description: "Kies de onderdelen die je nodig hebt, ook of je een verbouwing hebt. De rest verdwijnt uit je menu.",
   },
   {
     href: "/dashboard/beheer/foto",
@@ -63,21 +56,21 @@ const ITEMS: BeheerItem[] = [
     icon: NAV_ICON_PATHS.meldingen,
     color: "gold",
     title: "Welke meldingen",
-    description: "Kies welke herinneringen je wilt krijgen en welke niet.",
+    description: "Kies welke soorten herinneringen je krijgt, in het belletje en als melding.",
   },
   {
     href: "/dashboard/beheer/pushmeldingen",
     icon: NAV_ICON_PATHS.meldingen,
     color: "teal",
     title: "Pushmeldingen",
-    description: "Herinneringen ook als melding op je telefoon.",
+    description: "Zet meldingen op dit apparaat aan, zodat herinneringen ook als melding op je telefoon komen.",
   },
   {
     href: "/dashboard/beheer/paginas",
     icon: NAV_ICON_PATHS.beheer,
     color: "success",
     title: "Pagina's & navigatie",
-    description: "Pagina's verbergen, volgorde slepen, eigen groepen maken.",
+    description: "Voor wie het precies wil: afzonderlijke pagina's verbergen, de volgorde slepen en eigen groepen maken.",
   },
 ];
 

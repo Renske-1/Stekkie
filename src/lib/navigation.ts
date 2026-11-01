@@ -95,7 +95,7 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
         color: "success",
       },
       { key: "sparen", href: "/dashboard/sparen", label: "Sparen", icon: NAV_ICON_PATHS.sparen, color: "success" },
-      { key: "contracten", href: "/dashboard/contracten", label: "Contracten", icon: NAV_ICON_PATHS.contracten, color: "blue" },
+      { key: "contracten", href: "/dashboard/contracten", label: "Contracten & garanties", icon: NAV_ICON_PATHS.contracten, color: "blue" },
       { key: "kosten", href: "/dashboard/kosten", label: "Bouwkosten", icon: NAV_ICON_PATHS.kosten, color: "gold" },
       { key: "schenkingen", href: "/dashboard/schenkingen", label: "Schenkingen", icon: NAV_ICON_PATHS.schenkingen, color: "teal" },
     ],
@@ -118,12 +118,12 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
       { key: "documenten", href: "/dashboard/documenten", label: "Documenten", icon: NAV_ICON_PATHS.documenten, color: "blue" },
       { key: "noodmap", href: "/dashboard/noodmap", label: "Noodmap", icon: NAV_ICON_PATHS.noodmap, color: "plum" },
       { key: "kinderen", href: "/dashboard/kinderen", label: "Kinderen", icon: NAV_ICON_PATHS.kinderen, color: "gold" },
-      { key: "boodschappen", href: "/dashboard/boodschappen", label: "Bouwmarktlijst", icon: NAV_ICON_PATHS.boodschappen, color: "teal" },
     ],
   },
   {
     label: "Bouw & verhuizen",
     links: [
+      { key: "boodschappen", href: "/dashboard/boodschappen", label: "Bouwmarktlijst", icon: NAV_ICON_PATHS.boodschappen, color: "teal" },
       { key: "planning", href: "/dashboard/planning", label: "Bouwplanning", icon: NAV_ICON_PATHS.planning, color: "accent" },
       { key: "aankopen", href: "/dashboard/aankopen", label: "Inrichting", icon: NAV_ICON_PATHS.aankopen, color: "gold" },
       { key: "inspiratie", href: "/dashboard/inspiratie", label: "Inspiratie", icon: NAV_ICON_PATHS.inspiratie, color: "plum" },

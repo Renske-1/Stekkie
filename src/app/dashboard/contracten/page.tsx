@@ -20,7 +20,7 @@ export default async function ContractenPage() {
       <PageHeader
         icon={NAV_ICON_PATHS.contracten}
         color="blue"
-        title="Contracten en garanties"
+        title="Contracten & garanties"
         subtitle="Energie, internet, verzekeringen en abonnementen met hun einddatum en opzegtermijn, en de garantie van wat je koopt. Stekkie waarschuwt je op tijd, zodat je kunt opzeggen of vergelijken, of een gebrek kunt melden."
       />
       {error ? (

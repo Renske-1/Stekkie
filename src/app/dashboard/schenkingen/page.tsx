@@ -23,7 +23,7 @@ export default async function SchenkingenPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader icon={NAV_ICON_PATHS.schenkingen} color="teal" title="Gekregen schenkingen" subtitle="Bijdragen van familie voor het huis." />
+      <PageHeader icon={NAV_ICON_PATHS.schenkingen} color="teal" title="Schenkingen" subtitle="Bijdragen van familie voor het huis." />
 
       <StatGrid columns={2}>
         <StatCard label="Totaal" value={formatCurrency(totaal)} tone="positive" />

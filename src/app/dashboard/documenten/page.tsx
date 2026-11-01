@@ -16,7 +16,7 @@ export default async function DocumentenPage() {
         icon={NAV_ICON_PATHS.documenten}
         color="blue"
         title="Documenten"
-        subtitle="Contracten, garanties, offertes en andere nuttige bestanden op één plek."
+        subtitle="Offertes, facturen, handleidingen en andere belangrijke bestanden op één plek. Contracten met een einddatum staan bij Contracten & garanties."
       />
 
       <DocumentenGate hasLockCode={hasLockCode} />
