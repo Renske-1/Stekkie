@@ -102,7 +102,7 @@ export default async function HuishoudboekjePage({
         <>
           <PeriodNav basePath="/dashboard/huishoudboekje" year={month.slice(0, 4)} month={month} startDay={startDay} />
 
-          <AddUnexpectedCostForm categories={options.categories} posts={options.posts} keepOpen defaultOpen />
+          <AddUnexpectedCostForm categories={options.categories} posts={options.posts} keepOpen defaultOpen checkShared={params.delen === "1"} />
 
           <StatGrid columns={3}>
             <StatCard label="Uitgegeven deze maand" value={formatCurrency(spentOnBudgeted + otherSpent)} />

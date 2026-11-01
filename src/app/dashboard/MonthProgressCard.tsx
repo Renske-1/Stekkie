@@ -2,6 +2,7 @@ import Link from "next/link";
 import Card from "@/components/ui/Card";
 import { formatCurrency, monthTitle } from "@/lib/format";
 import type { PlanProgress } from "@/lib/review";
+import type { Allowance } from "@/lib/allowance";
 
 export default function MonthProgressCard({
   month,
@@ -11,6 +12,7 @@ export default function MonthProgressCard({
   progress,
   unsortedCount,
   range = null,
+  allowance = null,
 }: {
   month: string;
   income: number;
@@ -20,6 +22,8 @@ export default function MonthProgressCard({
   unsortedCount: number;
   /** "20 okt t/m 19 nov" bij een eigen startdag van de maand. */
   range?: string | null;
+  /** Wat je per dag nog kunt uitgeven, als er nog iets over is. */
+  allowance?: Allowance | null;
 }) {
   const title = monthTitle(month);
   const over = progress.remaining < 0;
@@ -75,6 +79,14 @@ export default function MonthProgressCard({
               : `Nog ${formatCurrency(progress.remaining)} over.`}{" "}
             Het streepje laat zien hoever de maand is ({Math.round(progress.elapsedPercent)}%).
           </p>
+          {allowance && (
+            <p className="mt-3 rounded-lg bg-black/5 px-3 py-2 text-sm text-foreground">
+              Vrij te besteden: <span className="font-semibold">{formatCurrency(allowance.perDay)} per dag</span>{" "}
+              <span className="text-xs text-muted">
+                voor de {allowance.daysLeft === 1 ? "laatste dag" : `komende ${allowance.daysLeft} dagen`}, als je binnen je begroting wilt blijven.
+              </span>
+            </p>
+          )}
         </div>
       )}
 

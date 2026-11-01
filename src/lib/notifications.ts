@@ -4,6 +4,7 @@ import { getHouseholdOwnerId } from "./household";
 import { addDays, currentWeekStart, daysBetween, shiftMonth, todayISO } from "./format";
 import { currentPeriod, dayInPeriod, periodRange, periodTitle } from "./period";
 import { getMonthStartDay } from "./monthStart";
+import { yearlyMomentReminders } from "./yearlyMoments";
 import { nextMaintenanceDue } from "./maintenance";
 import { occurrencesBetween, shortTime, type AgendaEvent } from "./agenda";
 import { fetchVuilnisOphaaldata } from "./vuilnis";
@@ -105,6 +106,9 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
       href: `/dashboard/terugblik?maand=${previousMonth}`,
     });
   }
+
+  // Vaste momenten in het jaar (zorgverzekering vergelijken, aangifte, toeslagen, enzovoort).
+  reminders.push(...yearlyMomentReminders(today));
 
   // Contracten waarvan de opzegtermijn bijna afloopt.
   reminders.push(...contractReminders((contracts.data ?? []) as Contract[], today));

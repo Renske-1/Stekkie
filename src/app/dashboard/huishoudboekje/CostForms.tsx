@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { uploadFile } from "@/lib/supabase/upload";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
@@ -35,6 +35,7 @@ export function AddUnexpectedCostForm({
   kind = "boekje",
   keepOpen = false,
   defaultOpen = false,
+  checkShared = false,
 }: {
   categories: string[];
   posts: Record<string, PostOption[]>;
@@ -43,9 +44,12 @@ export function AddUnexpectedCostForm({
   /** Na het opslaan open blijven (en datum en hoofdpost onthouden), zodat je meteen de volgende aankoop kunt invoeren. */
   keepOpen?: boolean;
   defaultOpen?: boolean;
+  /** Is er een foto naar Stekkie gedeeld? Haal die op en lees hem meteen. */
+  checkShared?: boolean;
 }) {
   const { showToast } = useToast();
   const [open, setOpen] = useState(defaultOpen);
+  const [incoming, setIncoming] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<File | null>(null);
@@ -63,6 +67,26 @@ export function AddUnexpectedCostForm({
   function touch(field: string) {
     touched.current.add(field);
   }
+
+  useEffect(() => {
+    if (!checkShared || !("caches" in window)) return;
+    (async () => {
+      try {
+        const cache = await caches.open("stekkie-delen");
+        const response = await cache.match("/delen-bestand");
+        if (!response) return;
+        const blob = await response.blob();
+        const name = decodeURIComponent(response.headers.get("X-Filename") ?? "bon");
+        await cache.delete("/delen-bestand");
+        if (blob.size > 0) {
+          setOpen(true);
+          setIncoming(new File([blob], name, { type: blob.type }));
+        }
+      } catch {
+        // Genegeerd: zonder de gedeelde foto is het formulier gewoon leeg.
+      }
+    })();
+  }, [checkShared]);
 
   async function handleReceipt(file: File | null) {
     setReceipt(file);
@@ -156,6 +180,7 @@ export function AddUnexpectedCostForm({
         <div className="flex flex-col gap-2 sm:col-span-3">
           <ReceiptPicker
             key={pickerKey}
+            incoming={incoming}
             label="Scan een bonnetje: bedrag, datum en winkel worden automatisch ingevuld"
             onChange={handleReceipt}
           />

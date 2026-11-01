@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const MAX_SIZE = 1800;
 
@@ -28,10 +28,13 @@ export default function ReceiptPicker({
   label = "Bewijs (bonnetje / factuur)",
   hint,
   onChange,
+  incoming = null,
 }: {
   label?: string;
   hint?: string;
   onChange: (file: File | null) => void;
+  /** Een bestand dat al klaarstaat (bijvoorbeeld een foto die naar Stekkie is gedeeld). */
+  incoming?: File | null;
 }) {
   const cameraRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -41,7 +44,10 @@ export default function ReceiptPicker({
   async function handlePick(e: React.ChangeEvent<HTMLInputElement>) {
     const original = e.target.files?.[0];
     e.target.value = "";
-    if (!original) return;
+    if (original) await accept(original);
+  }
+
+  async function accept(original: File) {
     setBusy(true);
     const file = await shrinkImage(original);
     setBusy(false);
@@ -52,6 +58,12 @@ export default function ReceiptPicker({
     });
     onChange(file);
   }
+
+  useEffect(() => {
+    if (incoming) void accept(incoming);
+    // Alleen als er een nieuw bestand binnenkomt.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incoming]);
 
   function clear() {
     if (picked?.preview) URL.revokeObjectURL(picked.preview);

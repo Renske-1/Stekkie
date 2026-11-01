@@ -9,6 +9,19 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     background_color: "#faf7f2",
     theme_color: "#faf7f2",
+    // Lang indrukken op het icoon (Android): meteen naar een uitgave of de boodschappenlijst.
+    shortcuts: [
+      { name: "Uitgave toevoegen", short_name: "Uitgave", url: "/dashboard/huishoudboekje?nieuw=1", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
+      { name: "Boodschappenlijst", short_name: "Boodschappen", url: "/dashboard/boodschappenlijst", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
+      { name: "Agenda", url: "/dashboard/agenda", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
+    ],
+    // Een foto of pdf van een bonnetje delen naar Stekkie (Android): zie public/sw.js en /delen.
+    share_target: {
+      action: "/delen",
+      method: "POST",
+      enctype: "multipart/form-data",
+      params: { files: [{ name: "bon", accept: ["image/*", "application/pdf"] }] },
+    },
     icons: [
       {
         src: "/icon-192.png",

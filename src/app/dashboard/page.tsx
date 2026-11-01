@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, daysBetween, formatCurrency, formatDate, monthYearShort, shiftMonth, todayISO } from "@/lib/format";
 import { currentPeriod, dayInPeriod, daysInPeriod, periodRange, periodText } from "@/lib/period";
+import { dailyAllowance } from "@/lib/allowance";
 import { getMonthStartDay } from "@/lib/monthStart";
 import { plannedInMonth, SECTION_PALETTE, type BudgetSectionRow } from "@/lib/budget";
 import { knownSavingsBalanceSeries } from "@/lib/savings";
@@ -258,6 +259,7 @@ export default async function OverzichtPage() {
           spent={spentThisMonth}
           planned={totaalUitgavenPerMaand}
           progress={monthProgress}
+          allowance={dailyAllowance(monthProgress.remaining, todayDate, thisPeriod, startDay)}
           unsortedCount={monthReview.unsortedCount}
         />
       )}
