@@ -8,6 +8,9 @@ import SpaardoelenList from "./SpaardoelenList";
 import AddBucketForm from "./AddBucketForm";
 import BucketList from "./BucketList";
 import SparenTabs from "./SparenTabs";
+import BufferCard from "./BufferCard";
+import { averageMonthly } from "@/lib/budget";
+import { bufferMonths } from "@/lib/buffer";
 
 export const metadata = { title: "Sparen" };
 
@@ -21,10 +24,12 @@ type SavingsGoal = {
 
 export default async function SparenPage() {
   const supabase = await createClient();
-  const [{ data: goalRows }, { data: buckets }, { data: entries }] = await Promise.all([
+  const [{ data: goalRows }, { data: buckets }, { data: entries }, { data: budgetItems }, { data: budgetSections }] = await Promise.all([
     supabase.from("savings_goals").select("*").order("month", { ascending: true }),
     supabase.from("savings_buckets").select("*").order("created_at", { ascending: true }),
     supabase.from("savings_bucket_entries").select("*").order("date", { ascending: false }),
+    supabase.from("budget_items").select("section_id, amount, frequency, months, is_estimate"),
+    supabase.from("budget_sections").select("id, type, role"),
   ]);
 
   // Spaardoelen: cumulatieve begin-/verwacht-/gespaard-berekening per maand.
@@ -73,6 +78,14 @@ export default async function SparenPage() {
   });
   const totaalGespaard = withBalance.reduce((sum, b) => sum + b.balance, 0);
 
+  // De buffer: je spaargeld tegenover wat je elke maand aan vaste lasten hebt (zonder wat je zelf spaart).
+  const lastenSecties = new Set((budgetSections ?? []).filter((s) => s.type === "uitgaven" && s.role !== "sparen").map((s) => s.id as string));
+  const maandelijkseLasten = (budgetItems ?? [])
+    .filter((i) => !i.is_estimate && lastenSecties.has(i.section_id as string))
+    .reduce((sum, i) => sum + averageMonthly({ amount: i.amount as number, frequency: i.frequency as string, months: (i.months as number[] | null) ?? null }), 0);
+  const spaargeld = rows.length > 0 ? actueelSaldo : totaalGespaard;
+  const buffer = bufferMonths(spaargeld, maandelijkseLasten);
+
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
@@ -81,6 +94,8 @@ export default async function SparenPage() {
         title="Sparen"
         subtitle="Je totale spaardoel maand voor maand bijhouden, en een deel daarvan verdelen over specifieke spaarpotjes."
       />
+
+      {buffer !== null && <BufferCard months={buffer} savings={spaargeld} monthly={maandelijkseLasten} />}
 
       <SparenTabs
         spaardoelen={

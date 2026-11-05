@@ -7,6 +7,7 @@ import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
+import { bucketPlan } from "@/lib/savingsGoal";
 import { addEntry, deleteBucket, deleteEntry, updateBucket } from "./actions";
 
 type Entry = { id: string; amount: number; date: string; note: string | null };
@@ -14,6 +15,7 @@ type Bucket = {
   id: string;
   name: string;
   target_amount: number | null;
+  target_date?: string | null;
   note: string | null;
   balance: number;
   entries: Entry[];
@@ -113,6 +115,18 @@ export default function BucketList({ buckets }: { buckets: Bucket[] }) {
                     />
                   </div>
                   <p className="text-xs text-muted">van {formatCurrency(Number(b.target_amount))} doel</p>
+                  {(() => {
+                    const plan = bucketPlan(Number(b.target_amount), b.balance, b.target_date ?? null, todayISO());
+                    if (!plan) return null;
+                    if (plan.reached) return <p className="text-xs font-medium text-[var(--huis-groen)]">Doel bereikt 🎉</p>;
+                    if (plan.overdue) return <p className="text-xs text-danger">De streefdatum is voorbij. Er is nog {formatCurrency(plan.remaining)} nodig.</p>;
+                    if (plan.perMonth === null) return <p className="text-xs text-muted">Nog {formatCurrency(plan.remaining)} nodig. Vul een streefdatum in om te zien wat je per maand moet sparen.</p>;
+                    return (
+                      <p className="rounded-lg bg-black/5 px-3 py-2 text-xs text-foreground">
+                        Nog {formatCurrency(plan.remaining)} nodig: zet <span className="font-semibold">{formatCurrency(plan.perMonth)} per maand</span> opzij tot {formatDate(b.target_date!)}.
+                      </p>
+                    );
+                  })()}
                 </>
               )}
 
@@ -178,6 +192,7 @@ export default function BucketList({ buckets }: { buckets: Bucket[] }) {
               min="0"
               defaultValue={editingBucket.target_amount ?? ""}
             />
+            <Input label="Streefdatum (optioneel)" type="date" name="target_date" defaultValue={editingBucket.target_date ?? ""} />
             <Input label="Notitie (optioneel)" name="note" defaultValue={editingBucket.note ?? ""} />
             {error && <p className="text-xs text-danger">{error}</p>}
             <Button type="submit" disabled={saving} className="w-fit">

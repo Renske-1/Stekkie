@@ -49,6 +49,14 @@ export async function deleteSavingsGoal(id: string) {
   revalidatePath("/dashboard/sparen");
 }
 
+/** De streefdatum van een spaarpotje (optioneel, "YYYY-MM-DD"). */
+function targetDateFrom(formData: FormData) {
+  const raw = String(formData.get("target_date") ?? "").trim();
+  if (!raw) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) throw new Error("De streefdatum klopt niet.");
+  return raw;
+}
+
 export async function addBucket(formData: FormData) {
   const supabase = await createClient();
 
@@ -57,6 +65,7 @@ export async function addBucket(formData: FormData) {
   const { error } = await supabase.from("savings_buckets").insert({
     name: String(formData.get("name")),
     target_amount: targetRaw ? Number(targetRaw) : null,
+    target_date: targetDateFrom(formData),
     note: String(formData.get("note") ?? "").trim() || null,
   });
 
@@ -75,6 +84,7 @@ export async function updateBucket(id: string, formData: FormData) {
     .update({
       name: String(formData.get("name")),
       target_amount: targetRaw ? Number(targetRaw) : null,
+      target_date: targetDateFrom(formData),
       note: String(formData.get("note") ?? "").trim() || null,
     })
     .eq("id", id);

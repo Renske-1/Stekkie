@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "./supabase/server";
 import { getHouseholdOwnerId } from "./household";
 import { addDays, currentWeekStart, daysBetween, shiftMonth, todayISO } from "./format";
+import { dueEntriesForMonth } from "./dueDates";
+import { weekSummaryMessage } from "./weekSummary";
 import { currentPeriod, dayInPeriod, periodRange, periodTitle } from "./period";
 import { getMonthStartDay } from "./monthStart";
 import { yearlyMomentReminders } from "./yearlyMoments";
@@ -40,8 +42,12 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
   // Alleen in de eerste week van de maand kijken we of er een maandoverzicht van de vorige maand klaarstaat.
   const checkMonthReview = dayInPeriod(today, startDay) <= 7;
   const thisMonthRange = periodRange(thisPeriod, startDay);
+  // Op zondag volgt een samenvatting van de komende week.
+  const isSunday = new Date(`${today}T00:00:00Z`).getUTCDay() === 0;
+  const weekFrom = addDays(today, 1);
+  const weekTo = addDays(today, 7);
 
-  const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings, calendarEvents, bankLastMonth, spentLastMonth, noodmapCheck, contracts, sectionRows, itemRows, bankThisMonth, manualThisMonth, lastBank, mutedRow] = await Promise.all([
+  const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings, calendarEvents, bankLastMonth, spentLastMonth, noodmapCheck, contracts, sectionRows, itemRows, bankThisMonth, manualThisMonth, lastBank, mutedRow, weekMeals, weekTasks] = await Promise.all([
     supabase
       .from("planning_tasks")
       .select("id, name, start_date")
@@ -65,12 +71,18 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
     // Nog niet aangemaakt (voor de database-aanpassing)? Dan simpelweg geen contractherinneringen.
     supabase.from("contracts").select("*").eq("user_id", ownerId),
     supabase.from("budget_sections").select("id, label, type, role").eq("user_id", ownerId),
-    supabase.from("budget_items").select("section_id, amount, frequency, months, is_estimate").eq("user_id", ownerId),
+    supabase.from("budget_items").select("id, name, section_id, amount, frequency, months, is_estimate, pay_day").eq("user_id", ownerId),
     supabase.from("bank_transactions").select("date, amount, status, section_id, item_id").eq("user_id", ownerId).gte("date", thisMonthRange.start).lte("date", thisMonthRange.end).limit(2000),
     supabase.from("unexpected_costs").select("date, amount, category, item_id").eq("user_id", ownerId).gte("date", thisMonthRange.start).lte("date", thisMonthRange.end),
     supabase.from("bank_transactions").select("date").eq("user_id", ownerId).order("date", { ascending: false }).limit(1).maybeSingle(),
     // Welke soorten meldingen uit staan (Beheer > Welke meldingen); is de kolom er nog niet, dan staat alles aan.
     supabase.from("household_settings").select("muted_reminders").eq("owner_id", ownerId).maybeSingle(),
+    isSunday
+      ? supabase.from("meal_plan").select("date").eq("user_id", ownerId).gte("date", weekFrom).lte("date", weekTo)
+      : Promise.resolve({ data: [] as { date: string }[] }),
+    isSunday
+      ? supabase.from("household_tasks").select("id").eq("user_id", ownerId).eq("done", false).not("due_date", "is", null).lte("due_date", weekTo)
+      : Promise.resolve({ data: [] as { id: string }[] }),
   ]);
 
   const reminders: Reminder[] = [];
@@ -108,6 +120,24 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
       message: `Maandoverzicht ${periodTitle(previousMonth, startDay).toLowerCase()} staat klaar: zo goed had je het begroot`,
       href: `/dashboard/terugblik?maand=${previousMonth}`,
     });
+  }
+
+  // Op zondagochtend: wat er de komende week speelt.
+  if (isSunday) {
+    const sectionTypes = Object.fromEntries((sectionRows.data ?? []).map((s) => [s.id as string, s.type as string]));
+    const budgetItems = (itemRows.data ?? []) as { id: string; name: string; section_id: string; amount: number; frequency: string; months: number[] | null; is_estimate: boolean; pay_day: number | null }[];
+    const payments = [
+      ...dueEntriesForMonth(budgetItems, sectionTypes, thisPeriod, today, [], startDay),
+      ...dueEntriesForMonth(budgetItems, sectionTypes, shiftMonth(thisPeriod, 1), today, [], startDay),
+    ].filter((e) => e.kind === "uitgave" && e.date >= weekFrom && e.date <= weekTo);
+    const message = weekSummaryMessage({
+      events: occurrencesBetween((calendarEvents.data ?? []) as AgendaEvent[], weekFrom, weekTo).length,
+      payments: payments.length,
+      paymentTotal: payments.reduce((sum, p) => sum + p.amount, 0),
+      meals: (weekMeals.data ?? []).length,
+      tasks: (weekTasks.data ?? []).length,
+    });
+    if (message) reminders.push({ id: `week-${weekFrom}`, message, href: "/dashboard" });
   }
 
   // Vaste momenten in het jaar (zorgverzekering vergelijken, aangifte, toeslagen, enzovoort).

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, monthTitle, todayISO } from "@/lib/format";
+import { loadMovers } from "@/lib/insightsData";
+import InsightsCard from "./InsightsCard";
 import { currentPeriod, periodRange } from "@/lib/period";
 import { getMonthStartDay } from "@/lib/monthStart";
 import { isSeasonal, monthlyAmount } from "@/lib/budget";
@@ -63,7 +65,7 @@ export default async function TerugblikPage({
 
   const [{ rows, failed }, { data: sectionData }, { data: itemData }, { data: unexpectedData }] = await Promise.all([
     fetchAllTransactions(supabase, yearStart, yearEnd),
-    supabase.from("budget_sections").select("id, label, type").order("sort_order").order("created_at", { ascending: true }),
+    supabase.from("budget_sections").select("id, label, type, role").order("sort_order").order("created_at", { ascending: true }),
     supabase.from("budget_items").select("id, name, section_id, amount, frequency, months, is_estimate").order("name"),
     supabase.from("unexpected_costs").select("date, amount, category, item_id").gte("date", yearStart).lte("date", yearEnd),
   ]);
@@ -101,6 +103,12 @@ export default async function TerugblikPage({
     })),
   });
 
+  // Wat valt er op? Alleen bij een maand die al voorbij is; een lopende maand is nog niet vergelijkbaar.
+  const movers =
+    requestedMonth && periodRange(requestedMonth, startDay).end < todayISO()
+      ? await loadMovers(supabase, requestedMonth, startDay, (sectionData ?? []) as { id: string; label: string; type: string; role: string | null }[])
+      : null;
+
   const onvoorzienTotal = review.onvoorzienBank + review.onvoorzienManual;
   const expenseCats = review.categories.filter((c) => c.type === "uitgaven");
   const incomeCats = review.categories.filter((c) => c.type === "inkomsten");
@@ -121,6 +129,8 @@ export default async function TerugblikPage({
       <PageTabs tabs={BOEKJE_TABS} active="/dashboard/terugblik" />
 
       <PeriodNav basePath="/dashboard/terugblik" year={year} month={requestedMonth} allowYear startDay={startDay} />
+
+      {movers && <InsightsCard movers={movers} />}
 
       {failed ? (
         <p className="rounded-xl bg-surface p-5 text-sm text-muted shadow-sm">

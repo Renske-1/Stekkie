@@ -64,6 +64,8 @@ export default async function OverzichtPage() {
     calendarEvents,
     feedCount,
     authUser,
+    mealToday,
+    tasksSoon,
   ] =
     await Promise.all([
       supabase.from("build_costs").select("amount"),
@@ -85,6 +87,8 @@ export default async function OverzichtPage() {
       supabase.from("calendar_events").select("*").limit(1000),
       supabase.from("calendar_feeds").select("id", { count: "exact", head: true }),
       supabase.auth.getUser(),
+      supabase.from("meal_plan").select("date, meal").eq("date", todayISO()),
+      supabase.from("household_tasks").select("id, title, due_date").eq("done", false).not("due_date", "is", null).lte("due_date", addDays(todayISO(), 7)),
     ]);
 
   const onvoorzienDezeMaand = (unexpectedCosts.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
@@ -114,6 +118,13 @@ export default async function OverzichtPage() {
   for (const o of occurrencesBetween((calendarEvents.data ?? []) as AgendaEvent[], todayStr, addDays(todayStr, 7)).slice(0, 5)) {
     const time = !o.event.all_day && o.event.start_time ? ` ${shortTime(o.event.start_time)}` : "";
     soonItems.push({ key: `agenda-${o.event.id}-${o.date}`, date: o.date, title: `${o.event.title}${time}`, href: `/dashboard/agenda?maand=${o.date.slice(0, 7)}`, kind: "agenda" });
+  }
+  for (const m of mealToday.data ?? []) {
+    soonItems.push({ key: `maaltijd-${m.date}`, date: m.date as string, title: m.meal as string, href: "/dashboard/maaltijden", kind: "maaltijd" });
+  }
+  for (const t of tasksSoon.data ?? []) {
+    const due = t.due_date as string;
+    soonItems.push({ key: `taak-${t.id}`, date: due < todayStr ? todayStr : due, title: t.title as string, late: due < todayStr, href: "/dashboard/taken", kind: "taak" });
   }
   soonItems.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
 

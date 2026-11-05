@@ -1628,3 +1628,6 @@ end $$;
 
 -- 69. Onthouden of iemand al heeft gekozen welke onderdelen van Stekkie hij wil gebruiken (Beheer > Wat wil je gebruiken?).
 alter table house_settings add column if not exists modules_chosen boolean not null default false;
+
+-- 70. Een streefdatum bij een spaarpotje: Stekkie rekent dan uit wat je per maand opzij moet zetten.
+alter table savings_buckets add column if not exists target_date date;

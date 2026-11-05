@@ -32,7 +32,10 @@ export default function AddBucketForm() {
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
         <Input label="Naam" name="name" required />
         <Input label="Doelbedrag (optioneel)" type="number" name="target_amount" step="0.01" min="0" />
-        <Input label="Notitie (optioneel)" name="note" />
+        <Input label="Streefdatum (optioneel)" type="date" name="target_date" />
+        <div className="sm:col-span-2">
+          <Input label="Notitie (optioneel)" name="note" />
+        </div>
         {error && <p className="text-xs text-danger sm:col-span-3">{error}</p>}
         <Button type="submit" disabled={saving} className="sm:col-span-3 sm:w-fit">
           {saving ? "Bezig…" : "Toevoegen"}

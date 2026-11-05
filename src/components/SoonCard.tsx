@@ -3,14 +3,26 @@ import Card from "@/components/ui/Card";
 import { formatCurrency } from "@/lib/format";
 import { relativeDay } from "@/lib/soon";
 
-export type SoonItem = { key: string; date: string; title: string; amount?: number; income?: boolean; href: string; kind: "vast" | "agenda" };
+export type SoonItem = {
+  key: string;
+  date: string;
+  title: string;
+  amount?: number;
+  income?: boolean;
+  /** Alleen bij een taak: de uiterste datum is al voorbij. */
+  late?: boolean;
+  href: string;
+  kind: "vast" | "agenda" | "maaltijd" | "taak";
+};
 
-/** Wat er de komende dagen aan de beurt is: vaste lasten die worden afgeschreven en afspraken uit de agenda. */
+const KIND_LABEL = { agenda: "afspraak", maaltijd: "eten", taak: "taak" } as const;
+
+/** Wat er vandaag en de komende dagen speelt: wat jullie eten, taken, afspraken en vaste lasten. */
 export default function SoonCard({ items, today }: { items: SoonItem[]; today: string }) {
   if (items.length === 0) {
     return (
       <Card>
-        <h2 className="text-sm font-medium text-foreground">Binnenkort</h2>
+        <h2 className="text-sm font-medium text-foreground">Vandaag en binnenkort</h2>
         <p className="mt-1 text-xs text-muted">
           De komende dagen staat er niets op de planning. Geef je vaste lasten een vaste dag in{" "}
           <Link href="/dashboard/budget" className="text-[var(--huis-accent)] hover:underline">
@@ -29,7 +41,7 @@ export default function SoonCard({ items, today }: { items: SoonItem[]; today: s
   return (
     <Card>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-sm font-medium text-foreground">Binnenkort</h2>
+        <h2 className="text-sm font-medium text-foreground">Vandaag en binnenkort</h2>
         <span className="text-xs text-muted">
           <Link href="/dashboard/huishoudboekje" className="hover:text-[var(--huis-accent)] hover:underline">
             Vaste lasten
@@ -47,7 +59,9 @@ export default function SoonCard({ items, today }: { items: SoonItem[]; today: s
               <span className="w-24 shrink-0 text-xs text-muted">{relativeDay(item.date, today)}</span>
               <span className="min-w-0 flex-1 truncate text-foreground">
                 {item.title}
-                <span className="ml-2 text-[11px] text-muted">{item.kind === "agenda" ? "afspraak" : item.income ? "komt binnen" : "wordt afgeschreven"}</span>
+                <span className={`ml-2 text-[11px] ${item.late ? "text-danger" : "text-muted"}`}>
+                  {item.kind === "vast" ? (item.income ? "komt binnen" : "wordt afgeschreven") : item.late ? "taak, te laat" : KIND_LABEL[item.kind]}
+                </span>
               </span>
               {item.amount !== undefined && (
                 <span className={`tabular shrink-0 font-medium ${item.income ? "text-[var(--huis-groen)]" : "text-foreground"}`}>
