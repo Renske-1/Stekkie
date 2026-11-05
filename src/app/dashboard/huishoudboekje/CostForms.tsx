@@ -11,6 +11,7 @@ import ReceiptPicker from "@/components/ui/ReceiptPicker";
 import { addUnexpectedCost, updateUnexpectedCost } from "./actions";
 import { matchCategory, type PostOption } from "@/lib/expenseCategories";
 import { todayISO } from "@/lib/format";
+import { DEDUCTIBLE_KINDS } from "@/lib/deductible";
 import { actionErrorMessage } from "@/lib/clientErrors";
 import { parseReceipt } from "@/lib/receiptParse";
 import { readReceiptText } from "@/lib/receiptOcr";
@@ -263,6 +264,9 @@ export function AddUnexpectedCostForm({
             }}
           />
         </div>
+        <div className="sm:col-span-3 sm:w-1/2">
+          <DeductibleSelect />
+        </div>
         {error && <p className="text-xs text-danger sm:col-span-3">{error}</p>}
         <Button type="submit" disabled={saving || scan.status === "busy"} className="sm:col-span-3 sm:w-fit">
           {saving ? "Bezig…" : "Toevoegen"}
@@ -281,7 +285,22 @@ export type UnexpectedCost = {
   receipt_path: string | null;
   item_id?: string | null;
   kind?: "overig" | "boekje";
+  deductible?: string | null;
 };
+
+/** Is dit een uitgave die je kunt opvoeren bij je belastingaangifte (zorgkosten, giften, studiekosten)? */
+function DeductibleSelect({ defaultValue = "" }: { defaultValue?: string }) {
+  return (
+    <Select label="Aftrekbaar voor je aangifte? (optioneel)" name="deductible" defaultValue={defaultValue}>
+      <option value="">Nee</option>
+      {Object.entries(DEDUCTIBLE_KINDS).map(([value, label]) => (
+        <option key={value} value={value}>
+          {label}
+        </option>
+      ))}
+    </Select>
+  );
+}
 
 export function EditUnexpectedCostForm({ row, categories, posts, onSaved }: { row: UnexpectedCost; categories: string[]; posts: Record<string, PostOption[]>; onSaved: () => void }) {
   const [saving, setSaving] = useState(false);
@@ -342,6 +361,7 @@ export function EditUnexpectedCostForm({ row, categories, posts, onSaved }: { ro
         label={row.receipt_path ? "Nieuw bewijs (vervangt het huidige)" : "Bewijs (bonnetje / factuur)"}
         onChange={setReceipt}
       />
+      <DeductibleSelect defaultValue={row.deductible ?? ""} />
       {error && <p className="text-xs text-danger">{error}</p>}
       <Button type="submit" disabled={saving} className="w-fit">
         {saving ? "Bezig…" : "Opslaan"}

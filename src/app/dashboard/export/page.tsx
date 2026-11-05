@@ -54,7 +54,8 @@ export default function ExportPage() {
           <h2 className="text-sm font-medium text-foreground">Belastingjaaroverzicht</h2>
           <p className="mt-1 text-xs text-muted">
             Verzamelt cijfers om zelf in te vullen bij je aangifte — geen belastingadvies en geen
-            berekende aftrek.
+            berekende aftrek. Uitgaven die je in het Huishoudboekje als aftrekbaar markeert (zorgkosten, giften,
+            studiekosten), staan er ook in.
           </p>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

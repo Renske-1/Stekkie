@@ -7,6 +7,8 @@ export const REMINDER_GROUPS: { key: string; label: string; hint: string; prefix
   { key: "vuilnis", label: "Vuilnis", hint: "Welke container aan de straat moet", prefixes: ["vuilnis-"] },
   { key: "contracten", label: "Contracten & garanties", hint: "Als je nog kunt opzeggen of een garantie bijna afloopt", prefixes: ["contract-"] },
   { key: "budget", label: "Budget", hint: "Een hoofdpost die bijna op is of over het budget gaat", prefixes: ["budget-"] },
+  { key: "verjaardagen", label: "Verjaardagen", hint: "Twee weken van tevoren en op de dag zelf", prefixes: ["verjaardag-"] },
+  { key: "energie", label: "Meterstanden", hint: "Een herinnering om je meterstanden op te nemen", prefixes: ["meter-"] },
   { key: "afschrift", label: "Afschrift en maandoverzicht", hint: "Een herinnering om je afschrift in te lezen en als het maandoverzicht klaarstaat", prefixes: ["afschrift-", "maandoverzicht-"] },
   { key: "jaarlijks", label: "Vaste momenten in het jaar", hint: "Zorgverzekering vergelijken, belastingaangifte, toeslagen en dergelijke", prefixes: ["moment-"] },
   { key: "extra", label: "Extra inkomsten", hint: "Als je extra inkomsten van deze week nog niet hebt ingevuld", prefixes: ["extra-inkomsten-"] },

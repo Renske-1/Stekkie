@@ -12,10 +12,10 @@ export type SoonItem = {
   /** Alleen bij een taak: de uiterste datum is al voorbij. */
   late?: boolean;
   href: string;
-  kind: "vast" | "agenda" | "maaltijd" | "taak";
+  kind: "vast" | "agenda" | "maaltijd" | "taak" | "verjaardag";
 };
 
-const KIND_LABEL = { agenda: "afspraak", maaltijd: "eten", taak: "taak" } as const;
+const KIND_LABEL = { agenda: "afspraak", maaltijd: "eten", taak: "taak", verjaardag: "jarig" } as const;
 
 /** Wat er vandaag en de komende dagen speelt: wat jullie eten, taken, afspraken en vaste lasten. */
 export default function SoonCard({ items, today }: { items: SoonItem[]; today: string }) {

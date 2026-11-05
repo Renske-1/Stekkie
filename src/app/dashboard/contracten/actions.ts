@@ -12,7 +12,7 @@ function fieldsFrom(formData: FormData) {
   const provider = String(formData.get("provider") ?? "").trim().slice(0, 120) || null;
 
   const category = String(formData.get("category") ?? "overig");
-  if (!(category in CONTRACT_CATEGORIES)) throw new Error("Onbekende soort.");
+  if (!Object.hasOwn(CONTRACT_CATEGORIES, category)) throw new Error("Onbekende soort.");
 
   const costRaw = String(formData.get("monthly_cost") ?? "").trim();
   const monthly_cost = costRaw === "" ? null : Number(costRaw);

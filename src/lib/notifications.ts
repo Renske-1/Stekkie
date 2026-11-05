@@ -4,6 +4,7 @@ import { getHouseholdOwnerId } from "./household";
 import { addDays, currentWeekStart, daysBetween, shiftMonth, todayISO } from "./format";
 import { dueEntriesForMonth } from "./dueDates";
 import { weekSummaryMessage } from "./weekSummary";
+import { birthdayReminders, type Birthday } from "./birthdays";
 import { currentPeriod, dayInPeriod, periodRange, periodTitle } from "./period";
 import { getMonthStartDay } from "./monthStart";
 import { yearlyMomentReminders } from "./yearlyMoments";
@@ -47,7 +48,7 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
   const weekFrom = addDays(today, 1);
   const weekTo = addDays(today, 7);
 
-  const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings, calendarEvents, bankLastMonth, spentLastMonth, noodmapCheck, contracts, sectionRows, itemRows, bankThisMonth, manualThisMonth, lastBank, mutedRow, weekMeals, weekTasks] = await Promise.all([
+  const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings, calendarEvents, bankLastMonth, spentLastMonth, noodmapCheck, contracts, sectionRows, itemRows, bankThisMonth, manualThisMonth, lastBank, mutedRow, birthdayRows, lastMeter, weekMeals, weekTasks] = await Promise.all([
     supabase
       .from("planning_tasks")
       .select("id, name, start_date")
@@ -77,6 +78,9 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
     supabase.from("bank_transactions").select("date").eq("user_id", ownerId).order("date", { ascending: false }).limit(1).maybeSingle(),
     // Welke soorten meldingen uit staan (Beheer > Welke meldingen); is de kolom er nog niet, dan staat alles aan.
     supabase.from("household_settings").select("muted_reminders").eq("owner_id", ownerId).maybeSingle(),
+    // Nog niet aangemaakt (voor de database-aanpassing)? Dan geen herinneringen daarover.
+    supabase.from("birthdays").select("id, name, month, day, birth_year, gift_budget, gift_idea").eq("user_id", ownerId),
+    supabase.from("meter_readings").select("date").eq("user_id", ownerId).order("date", { ascending: false }).limit(1).maybeSingle(),
     isSunday
       ? supabase.from("meal_plan").select("date").eq("user_id", ownerId).gte("date", weekFrom).lte("date", weekTo)
       : Promise.resolve({ data: [] as { date: string }[] }),
@@ -120,6 +124,15 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
       message: `Maandoverzicht ${periodTitle(previousMonth, startDay).toLowerCase()} staat klaar: zo goed had je het begroot`,
       href: `/dashboard/terugblik?maand=${previousMonth}`,
     });
+  }
+
+  // Verjaardagen: twee weken van tevoren en op de dag zelf.
+  reminders.push(...birthdayReminders(((birthdayRows.data ?? []) as Birthday[]).map((b) => ({ ...b, gift_budget: b.gift_budget === null ? null : Number(b.gift_budget) })), today));
+
+  // Meterstanden: in de eerste week van de maand, voor wie ze bijhoudt en deze maand nog niets noteerde.
+  const lastMeterDate = (lastMeter.data?.date as string | undefined) ?? null;
+  if (lastMeterDate && Number(today.slice(8, 10)) <= 7 && lastMeterDate.slice(0, 7) < today.slice(0, 7)) {
+    reminders.push({ id: `meter-${today.slice(0, 7)}`, message: "Tijd om je meterstanden op te nemen", href: "/dashboard/energie" });
   }
 
   // Op zondagochtend: wat er de komende week speelt.

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
+import { parseDeductible } from "@/lib/deductible";
 
 /** De gekozen post uit Vast budget (optioneel); alleen een geldig id wordt opgeslagen. */
 function itemIdFrom(formData: FormData) {
@@ -17,6 +18,7 @@ function fieldsFrom(formData: FormData) {
     description: String(formData.get("description") ?? "") || null,
     amount: Number(formData.get("amount")),
     item_id: itemIdFrom(formData),
+    deductible: parseDeductible(formData.get("deductible")),
   };
 }
 

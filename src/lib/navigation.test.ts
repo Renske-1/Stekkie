@@ -55,7 +55,7 @@ describe("de indeling van het menu", () => {
   });
 
   it("houdt het menu zonder verbouwing kort", () => {
-    expect(keysOf(computeEffectiveNavGroups(undefined, false)).length).toBeLessThanOrEqual(17);
+    expect(keysOf(computeEffectiveNavGroups(undefined, false)).length).toBeLessThanOrEqual(18);
   });
 
   it("laat niemand pagina's kwijtraken die eigen groepen heeft ingesteld zonder de nieuwe groep", () => {

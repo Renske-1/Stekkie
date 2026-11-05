@@ -7,6 +7,8 @@ export type Module = { key: string; label: string; hint: string; pages: string[]
 export const MODULES: Module[] = [
   { key: "boodschappen", label: "Boodschappen en maaltijden", hint: "Een gezamenlijke boodschappenlijst en een weekmenu", pages: ["boodschappenlijst", "maaltijden"] },
   { key: "taken", label: "Taken in huis", hint: "Wie doet wat", pages: ["taken"] },
+  { key: "verjaardagen", label: "Verjaardagen", hint: "Wie wanneer jarig is, met cadeaubudget en herinneringen", pages: ["verjaardagen"] },
+  { key: "energie", label: "Energie", hint: "Meterstanden bijhouden en je verbruik volgen", pages: ["energie"] },
   { key: "onderhoud", label: "Onderhoud, vakmensen en vuilnis", hint: "Herinneringen voor onderhoud, contactgegevens van vakmensen en de ophaaldagen", pages: ["onderhoud", "vakmensen", "vuilnis"] },
   { key: "documenten", label: "Documenten", hint: "Contracten, garanties en andere papieren bij elkaar", pages: ["documenten"] },
   { key: "contracten", label: "Contracten & garanties", hint: "Einddatums en opzegtermijnen, met herinneringen", pages: ["contracten"] },

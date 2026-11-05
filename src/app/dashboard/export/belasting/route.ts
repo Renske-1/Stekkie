@@ -3,7 +3,11 @@ import { type NextRequest, NextResponse } from "next/server";
 import { formatCurrency, todayISO } from "@/lib/format";
 import { averageMonthly } from "@/lib/budget";
 import { createClient } from "@/lib/supabase/server";
+import { groupDeductible } from "@/lib/deductible";
 import { createPdfDrawer } from "../pdfHelpers";
+
+/** Het standaardlettertype van de PDF kent geen emoji of vreemde tekens; die vervangen we door een vraagteken. */
+const safe = (text: string) => text.replace(/[^\x20-\x7E\u00A0-\u00FF\u20AC]/g, "?");
 
 export const runtime = "nodejs";
 
@@ -28,7 +32,7 @@ export async function GET(request: NextRequest) {
   const rente = toAmount(params.get("rente"));
   const woz = toAmount(params.get("woz"));
 
-  const [wonenSections, aankoopkosten] = await Promise.all([
+  const [wonenSections, aankoopkosten, aftrekbaar] = await Promise.all([
     supabase.from("budget_sections").select("id").eq("role", "wonen"),
     supabase
       .from("build_costs")
@@ -36,6 +40,13 @@ export async function GET(request: NextRequest) {
       .eq("category", "Aankoopkosten")
       .gte("date", `${year}-01-01`)
       .lte("date", `${year}-12-31`),
+    supabase
+      .from("unexpected_costs")
+      .select("date, description, amount, deductible")
+      .not("deductible", "is", null)
+      .gte("date", `${year}-01-01`)
+      .lte("date", `${year}-12-31`)
+      .order("date"),
   ]);
 
   const wonenSectionIds = (wonenSections.data ?? []).map((s) => s.id);
@@ -71,6 +82,23 @@ export async function GET(request: NextRequest) {
   drawLine(`Woonlasten per maand (huidig ingesteld): ${formatCurrency(wonenPerMaand)}`);
   drawLine(`Woonlasten op jaarbasis (geschat, o.b.v. huidige maandlasten): ${formatCurrency(wonenPerJaar)}`);
   drawLine(`Eenmalige kosten in ${year} (notaris, NHG, e.d.): ${formatCurrency(eenmaligeKostenDitJaar)}`);
+
+  // Uitgaven die je in het Huishoudboekje als aftrekbaar hebt gemarkeerd.
+  const groups = groupDeductible((aftrekbaar.data ?? []) as { date: string; description: string | null; amount: number; deductible: string | null }[]);
+  drawLine("");
+  drawLine("Uitgaven die je als aftrekbaar hebt gemarkeerd", { bold: true, size: 12 });
+  if (groups.length === 0) {
+    drawLine(`Je hebt in ${year} geen uitgaven gemarkeerd.`, { size: 10 });
+  } else {
+    drawLine("Of iets echt aftrekbaar is, en hoeveel, hangt van jouw situatie af. Controleer dat bij de Belastingdienst.", { size: 9 });
+    for (const group of groups) {
+      drawLine("");
+      drawLine(`${group.label}: ${formatCurrency(group.total)}`, { bold: true });
+      for (const row of group.rows) {
+        drawLine(safe(`${row.date}  ${row.description ?? "Zonder omschrijving"}  ${formatCurrency(Number(row.amount))}`), { size: 10 });
+      }
+    }
+  }
 
   const bytes = await pdf.save();
 

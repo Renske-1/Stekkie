@@ -4,6 +4,7 @@ import { useState } from "react";
 import { formatCurrency } from "@/lib/format";
 import EditDialog from "@/components/ui/EditDialog";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
+import { DEDUCTIBLE_KINDS, parseDeductible } from "@/lib/deductible";
 import type { PostOption } from "@/lib/expenseCategories";
 import { deleteUnexpectedCost } from "./actions";
 import { EditUnexpectedCostForm, type UnexpectedCost } from "./CostForms";
@@ -60,6 +61,7 @@ export default function BoekjeList({
                       <span className="block truncate text-xs text-muted">
                         {row.category}
                         {post ? ` · ${post}` : ""}
+                        {parseDeductible(row.deductible) ? ` · aftrekbaar: ${DEDUCTIBLE_KINDS[parseDeductible(row.deductible)!].toLowerCase()}` : ""}
                       </span>
                     </button>
                     {url && (

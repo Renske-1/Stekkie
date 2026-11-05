@@ -19,6 +19,7 @@ import GettingStartedCard from "@/components/GettingStartedCard";
 import SoonCard, { type SoonItem } from "@/components/SoonCard";
 import { allStepsDone, gettingStartedSteps } from "@/lib/gettingStarted";
 import { dueEntriesForMonth } from "@/lib/dueDates";
+import { upcomingBirthdays, type Birthday } from "@/lib/birthdays";
 import { occurrencesBetween, shortTime, type AgendaEvent } from "@/lib/agenda";
 import { hasVerifiedFactor } from "@/lib/mfa";
 import MoveInDateForm from "./MoveInDateForm";
@@ -66,6 +67,7 @@ export default async function OverzichtPage() {
     authUser,
     mealToday,
     tasksSoon,
+    birthdaysAll,
   ] =
     await Promise.all([
       supabase.from("build_costs").select("amount"),
@@ -89,6 +91,7 @@ export default async function OverzichtPage() {
       supabase.auth.getUser(),
       supabase.from("meal_plan").select("date, meal").eq("date", todayISO()),
       supabase.from("household_tasks").select("id, title, due_date").eq("done", false).not("due_date", "is", null).lte("due_date", addDays(todayISO(), 7)),
+      supabase.from("birthdays").select("id, name, month, day, birth_year, gift_budget, gift_idea"),
     ]);
 
   const onvoorzienDezeMaand = (unexpectedCosts.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
@@ -125,6 +128,10 @@ export default async function OverzichtPage() {
   for (const t of tasksSoon.data ?? []) {
     const due = t.due_date as string;
     soonItems.push({ key: `taak-${t.id}`, date: due < todayStr ? todayStr : due, title: t.title as string, late: due < todayStr, href: "/dashboard/taken", kind: "taak" });
+  }
+  for (const b of upcomingBirthdays((birthdaysAll.data ?? []) as Birthday[], todayStr)) {
+    if (b.daysUntil > 10) continue;
+    soonItems.push({ key: `jarig-${b.id}-${b.next}`, date: b.next, title: b.turning ? `${b.name} (wordt ${b.turning})` : b.name, href: "/dashboard/verjaardagen", kind: "verjaardag" });
   }
   soonItems.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
 

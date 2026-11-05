@@ -153,7 +153,7 @@ export const EXPORT_SECTIONS = Object.entries(SECTION_DEFS).map(([key, def]) => 
 }));
 
 export async function getExportData(sectionKeys: string[]): Promise<ExportSection[]> {
-  const validKeys = sectionKeys.filter((key) => key in SECTION_DEFS);
+  const validKeys = sectionKeys.filter((key) => Object.hasOwn(SECTION_DEFS, key));
   const supabase = await createClient();
 
   const results = await Promise.all(
