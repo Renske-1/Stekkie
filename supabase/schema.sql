@@ -1676,3 +1676,6 @@ begin
     );
   end loop;
 end $$;
+
+-- 72. Welke blokken je op Overzicht ziet en in welke volgorde (per account, Beheer > Overzicht aanpassen).
+alter table house_settings add column if not exists overview_layout jsonb;

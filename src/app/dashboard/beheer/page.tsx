@@ -78,6 +78,13 @@ export default async function BeheerPage() {
           status: { text: startDay === 1 ? "De 1e" : `De ${startDay}e`, tone: "neutraal" },
         },
         {
+          href: "/dashboard/beheer/overzicht",
+          icon: NAV_ICON_PATHS.overzicht,
+          color: "accent",
+          title: "Overzicht aanpassen",
+          description: "Kies welke blokken je op Overzicht ziet en in welke volgorde.",
+        },
+        {
           href: "/dashboard/beheer/foto",
           icon: NAV_ICON_PATHS.fotos,
           color: "plum",

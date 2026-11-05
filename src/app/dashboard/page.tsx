@@ -1,8 +1,10 @@
+import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, daysBetween, formatCurrency, formatDate, monthYearShort, shiftMonth, todayISO } from "@/lib/format";
 import { currentPeriod, dayInPeriod, daysInPeriod, periodRange, periodText } from "@/lib/period";
 import { dailyAllowance } from "@/lib/allowance";
+import { sanitizeLayout, visibleBlocks } from "@/lib/overviewLayout";
 import { getMonthStartDay } from "@/lib/monthStart";
 import { loadClosing } from "@/lib/closingData";
 import ClosingCard from "./ClosingCard";
@@ -68,6 +70,7 @@ export default async function OverzichtPage() {
     mealToday,
     tasksSoon,
     birthdaysAll,
+    overviewLayout,
   ] =
     await Promise.all([
       supabase.from("build_costs").select("amount"),
@@ -92,6 +95,8 @@ export default async function OverzichtPage() {
       supabase.from("meal_plan").select("date, meal").eq("date", todayISO()),
       supabase.from("household_tasks").select("id, title, due_date").eq("done", false).not("due_date", "is", null).lte("due_date", addDays(todayISO(), 7)),
       supabase.from("birthdays").select("id, name, month, day, birth_year, gift_budget, gift_idea"),
+      // Nog niet aangemaakt (voor de database-aanpassing)? Dan is het gewoon de standaardindeling.
+      supabase.from("house_settings").select("overview_layout").maybeSingle(),
     ]);
 
   const onvoorzienDezeMaand = (unexpectedCosts.data ?? []).reduce((sum, r) => sum + Number(r.amount), 0);
@@ -229,29 +234,10 @@ export default async function OverzichtPage() {
     ? Math.min(100, Math.max(0, (daysBetween(eersteMaand, vandaag) / daysBetween(eersteMaand, moveInDate)) * 100))
     : 0;
 
-  return (
-    <div className="flex flex-col gap-8">
-      {overviewPhotoUrl ? (
-        <div className="relative h-48 overflow-hidden rounded-xl shadow-sm sm:h-64">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={overviewPhotoUrl} alt="Foto op Overzicht" className="absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
-          <div className="absolute bottom-0 left-0 p-5">
-            <h1 className="text-2xl font-semibold text-white">Overzicht</h1>
-            <p className="text-sm text-white/80">Inkomen, uitgaven en sparen in één oogopslag.</p>
-          </div>
-        </div>
-      ) : (
-        <PageHeader
-          icon={NAV_ICON_PATHS.overzicht}
-          color="accent"
-          title="Overzicht"
-          subtitle={`${greeting()} — ${todayLabel()}. Inkomen, uitgaven en sparen in één oogopslag.`}
-        />
-      )}
+  const layout = sanitizeLayout(overviewLayout.data?.overview_layout);
 
-      {showGettingStarted && <GettingStartedCard steps={startedSteps} />}
-
+  const blocks: Record<string, ReactNode> = {
+    snel: (
       <AddUnexpectedCostForm
         categories={expenseCategoriesFrom(sections)}
         posts={expensePostsFrom(
@@ -259,11 +245,12 @@ export default async function OverzichtPage() {
           (budgetItems.data ?? []).map((i) => ({ id: i.id as string, name: i.name as string, section_id: i.section_id as string })),
         )}
       />
-
-      {closing && <ClosingCard closing={closing} />}
-
+    ),
+    afsluiting: closing && <ClosingCard closing={closing} />,
+    binnenkort: (
       <SoonCard items={soonItems} today={todayStr} />
-
+    ),
+    cijfers: (
       <StatGrid columns={4}>
         <StatCard label="Inkomen / maand" value={formatCurrency(totaalInkomenPerMaand)} tone="positive" />
         <StatCard label="Sparen / maand" value={formatCurrency(totaalSparenPerMaand)} tone="positive" />
@@ -274,8 +261,8 @@ export default async function OverzichtPage() {
           tone={saldoPerMaand >= 0 ? "positive" : "negative"}
         />
       </StatGrid>
-
-      {(monthReview.monthsWithData > 0 || onvoorzienDezeMaand > 0) && (
+    ),
+    maand: (monthReview.monthsWithData > 0 || onvoorzienDezeMaand > 0) && (
         <MonthProgressCard
           month={thisPeriod}
           range={periodText(thisPeriod, startDay)}
@@ -286,8 +273,8 @@ export default async function OverzichtPage() {
           allowance={dailyAllowance(monthProgress.remaining, todayDate, thisPeriod, startDay)}
           unsortedCount={monthReview.unsortedCount}
         />
-      )}
-
+      ),
+    woonlasten: (
       <Card>
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -315,7 +302,8 @@ export default async function OverzichtPage() {
           </p>
         )}
       </Card>
-
+    ),
+    grafieken: (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <h2 className="mb-4 text-sm font-medium text-foreground">Vaste lasten per categorie</h2>
@@ -336,8 +324,9 @@ export default async function OverzichtPage() {
           <LineChart data={spaarsaldoTrend} formatValue={formatCurrency} />
         </Card>
       </div>
+    ),
+    bouw: renovationMode ? (
 
-      {renovationMode && (
         <>
       <div>
         <h2 className="text-lg font-semibold text-foreground">Bouw &amp; verhuizing</h2>
@@ -411,7 +400,42 @@ export default async function OverzichtPage() {
         )}
       </Card>
         </>
+      
+    ) : null,
+  };
+
+  return (
+    <div className="flex flex-col gap-8">
+      {overviewPhotoUrl ? (
+        <div className="relative h-48 overflow-hidden rounded-xl shadow-sm sm:h-64">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={overviewPhotoUrl} alt="Foto op Overzicht" className="absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
+          <div className="absolute bottom-0 left-0 p-5">
+            <h1 className="text-2xl font-semibold text-white">Overzicht</h1>
+            <p className="text-sm text-white/80">Inkomen, uitgaven en sparen in één oogopslag.</p>
+          </div>
+        </div>
+      ) : (
+        <PageHeader
+          icon={NAV_ICON_PATHS.overzicht}
+          color="accent"
+          title="Overzicht"
+          subtitle={`${greeting()} — ${todayLabel()}. Inkomen, uitgaven en sparen in één oogopslag.`}
+        />
       )}
+
+      {showGettingStarted && <GettingStartedCard steps={startedSteps} />}
+
+      {visibleBlocks(layout).map((key) => (
+        <Fragment key={key}>{blocks[key]}</Fragment>
+      ))}
+
+      <p className="text-center text-xs text-muted">
+        <Link href="/dashboard/beheer/overzicht" className="hover:text-[var(--huis-accent)] hover:underline">
+          Overzicht aanpassen
+        </Link>
+      </p>
     </div>
   );
 }
