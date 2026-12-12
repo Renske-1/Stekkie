@@ -125,9 +125,10 @@ export default function Sidebar({
       <aside
         // Bewust een gewone `transform` en geen Tailwind `translate-x-*`: die werken via CSS-variabelen
         // (@property) en het losse `translate`-kenmerk, en Safari op de iPhone schoof het menu daarmee niet
-        // in beeld — het scherm werd wel donker, maar het menu bleef buiten beeld.
-        className={`print:hidden fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col justify-between overflow-y-auto bg-gradient-to-b from-[#12160f] to-[#0b0e08] border-r border-white/5 text-white transition-[transform] duration-200 md:static md:z-auto md:w-60 md:[transform:none] ${
-          open ? "[transform:none]" : "[transform:translateX(-100%)]"
+        // in beeld — het scherm werd wel donker, maar het menu bleef buiten beeld. Op de telefoon schuift
+        // het menu van rechts in (bij de menuknop); vanaf md staat het vast links.
+        className={`print:hidden fixed inset-y-0 right-0 md:right-auto md:left-0 z-50 flex w-64 shrink-0 flex-col justify-between overflow-y-auto bg-gradient-to-b from-[#12160f] to-[#0b0e08] border-l md:border-l-0 md:border-r border-white/5 text-white transition-[transform] duration-200 md:static md:z-auto md:w-60 md:[transform:none] ${
+          open ? "[transform:none]" : "[transform:translateX(100%)]"
         }`}
       >
         <div>
