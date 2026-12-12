@@ -46,3 +46,6 @@ next-env.d.ts
 
 # bonnetjes-lezer: wordt bij dev/build uit node_modules gekopieerd
 /public/ocr/
+/node_modules_oud
+/node_modules_oud2
+/.next_oud
