@@ -84,3 +84,20 @@ describe("buildIcs", () => {
     expect(ics).toContain("DESCRIPTION:Voor: Tom\\nNeem pas mee\\, graag");
   });
 });
+
+describe("verjaardagen in de agendafeed", () => {
+  it("zet een verjaardag als jaarlijks terugkerende hele dag", () => {
+    const ics = buildIcs([], names, now, [{ id: "p1", name: "Piet", month: 3, day: 7, birth_year: 1990 }]);
+    expect(ics).toContain("UID:verjaardag-p1@onsstekkie.vercel.app");
+    expect(ics).toContain("DTSTART;VALUE=DATE:19900307");
+    expect(ics).toContain("DTEND;VALUE=DATE:19900308");
+    expect(ics).toContain("RRULE:FREQ=YEARLY");
+    expect(ics).toContain("SUMMARY:🎂 Piet jarig");
+  });
+
+  it("laat 29 februari in gewone jaren op de laatste dag van februari vallen", () => {
+    const ics = buildIcs([], names, now, [{ id: "s", name: "Sam", month: 2, day: 29, birth_year: null }]);
+    expect(ics).toContain("DTSTART;VALUE=DATE:20000229");
+    expect(ics).toContain("RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1");
+  });
+});

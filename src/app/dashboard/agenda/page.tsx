@@ -11,6 +11,7 @@ import AgendaView from "./AgendaView";
 import AgendaLink from "./AgendaLink";
 import AgendaFeeds from "./AgendaFeeds";
 import { addDays } from "@/lib/format";
+import { birthdayOccurrences, type Birthday } from "@/lib/birthdays";
 
 export const metadata = { title: "Agenda" };
 
@@ -45,10 +46,13 @@ export default async function AgendaPage({
   const external: ExternalOccurrence[] = loaded.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
 
   // Afspraken van de kinderen die zij met jullie delen, alleen-lezen naast de andere agenda's.
-  const [{ data: kidRows }, { data: kidEventRows }] = await Promise.all([
+  const [{ data: kidRows }, { data: kidEventRows }, { data: birthdayRows }] = await Promise.all([
     supabase.from("kid_profiles").select("kid_id, name, emoji"),
     supabase.from("kid_events").select("*").eq("shared", true).lte("date", gridEnd).limit(1000),
+    supabase.from("birthdays").select("id, name, month, day, birth_year, gift_budget, gift_idea"),
   ]);
+  // Verjaardagen komen elk jaar terug; aanpassen doe je op de pagina Verjaardagen.
+  external.push(...birthdayOccurrences((birthdayRows ?? []) as Birthday[], gridStart, gridEnd));
   const kidName = new Map((kidRows ?? []).map((k) => [k.kid_id as string, `${k.emoji} ${k.name}`]));
   for (const e of kidEventRows ?? []) {
     const last = (e.end_date as string | null) ?? (e.date as string);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { addDays, monthRange } from "@/lib/format";
 import type { ExternalOccurrence } from "@/lib/externalCalendar";
 import {
@@ -217,18 +218,29 @@ export default function AgendaView({
   const externalTime = (e: ExternalOccurrence) =>
     e.allDay || !e.startTime ? "Hele dag" : e.endTime ? `${e.startTime} – ${e.endTime}` : e.startTime;
 
-  const renderExternalRow = (e: ExternalOccurrence, key: string, showDate = false) => (
-    <div key={key} className="flex items-start gap-3 rounded-lg px-2 py-2">
-      <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-black/30" aria-hidden="true" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-foreground">{e.title}</span>
-        <span className="block text-xs text-muted">
-          {showDate && `${dayTitle(e.date)} · `}
-          {externalTime(e)} · {e.feedName}
+  const renderExternalRow = (e: ExternalOccurrence, key: string, showDate = false) => {
+    const content = (
+      <>
+        <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-black/30" aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-foreground">{e.title}</span>
+          <span className="block text-xs text-muted">
+            {showDate && `${dayTitle(e.date)} · `}
+            {externalTime(e)} · {e.feedName}
+          </span>
         </span>
-      </span>
-    </div>
-  );
+      </>
+    );
+    return e.href ? (
+      <Link key={key} href={e.href} className="flex items-start gap-3 rounded-lg px-2 py-2 hover:bg-black/5">
+        {content}
+      </Link>
+    ) : (
+      <div key={key} className="flex items-start gap-3 rounded-lg px-2 py-2">
+        {content}
+      </div>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-6">

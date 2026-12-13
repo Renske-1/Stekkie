@@ -61,3 +61,46 @@ export function birthdayReminders(list: Birthday[], today: string): { id: string
   }
   return reminders;
 }
+
+/** Een verjaardag als (alleen-lezen) item in de Agenda. */
+export type BirthdayOccurrence = {
+  key: string;
+  date: string;
+  title: string;
+  allDay: true;
+  startTime: null;
+  endTime: null;
+  feedName: string;
+  href: string;
+};
+
+/** De datum van iemands verjaardag in een bepaald jaar (29 februari wordt 28 februari in een gewoon jaar). */
+export function birthdayInYear(month: number, day: number, year: number) {
+  return `${year}-${pad(month)}-${pad(month === 2 && day === 29 && !isLeap(year) ? 28 : day)}`;
+}
+
+/** Alle verjaardagen tussen start en end (YYYY-MM-DD), voor in de Agenda. Elk jaar terugkerend. */
+export function birthdayOccurrences(list: Birthday[], start: string, end: string): BirthdayOccurrence[] {
+  const result: BirthdayOccurrence[] = [];
+  const firstYear = Number(start.slice(0, 4));
+  const lastYear = Number(end.slice(0, 4));
+  for (const b of list) {
+    if (!validDayInMonth(b.month, b.day)) continue;
+    for (let year = firstYear; year <= lastYear; year++) {
+      const date = birthdayInYear(b.month, b.day, year);
+      if (date < start || date > end) continue;
+      const age = turningAge(b.birth_year, year);
+      result.push({
+        key: `verjaardag-${b.id}-${year}`,
+        date,
+        title: `🎂 ${b.name} jarig${age && age > 0 ? ` (wordt ${age})` : ""}`,
+        allDay: true,
+        startTime: null,
+        endTime: null,
+        feedName: "Verjaardagen",
+        href: "/dashboard/verjaardagen",
+      });
+    }
+  }
+  return result.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+}

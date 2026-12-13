@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
-import { buildIcs } from "@/lib/ics";
+import { buildIcs, type IcsBirthday } from "@/lib/ics";
 import type { AgendaEvent } from "@/lib/agenda";
 
 const TOKEN = /^[A-Za-z0-9_-]{20,64}$/;
@@ -24,15 +24,16 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   if (!settings) return notFound();
 
   const ownerId = settings.owner_id as string;
-  const [{ data: events }, { data: split }] = await Promise.all([
+  const [{ data: events }, { data: split }, { data: birthdays }] = await Promise.all([
     admin.from("calendar_events").select("*").eq("user_id", ownerId).order("date").limit(5000),
     admin.from("household_split").select("person1_name, person2_name").eq("user_id", ownerId).maybeSingle(),
+    admin.from("birthdays").select("id, name, month, day, birth_year").eq("user_id", ownerId).limit(2000),
   ]);
 
   const ics = buildIcs((events ?? []) as AgendaEvent[], {
     person1: split?.person1_name ?? "Persoon 1",
     person2: split?.person2_name ?? "Persoon 2",
-  });
+  }, new Date(), (birthdays ?? []) as IcsBirthday[]);
 
   return new NextResponse(ics, {
     headers: {

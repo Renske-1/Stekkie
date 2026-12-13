@@ -86,8 +86,33 @@ function eventLines(event: AgendaEvent, names: IcsNames, now: Date) {
   return lines;
 }
 
+/** Een verjaardag als jaarlijks terugkerend item van een hele dag. */
+export type IcsBirthday = { id: string; name: string; month: number; day: number; birth_year: number | null };
+
+function birthdayLines(b: IcsBirthday, now: Date) {
+  // Begin in het geboortejaar (of 2000, een schrikkeljaar, zodat 29 februari altijd bestaat).
+  const year = b.birth_year && b.birth_year > 1800 ? b.birth_year : 2000;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const leapDay = b.month === 2 && b.day === 29;
+  const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const start = `${year}-${pad(b.month)}-${pad(leapDay && !isLeap ? 28 : b.day)}`;
+  return [
+    "BEGIN:VEVENT",
+    `UID:verjaardag-${b.id}@onsstekkie.vercel.app`,
+    `DTSTAMP:${utcStamp(now)}`,
+    `DTSTART;VALUE=DATE:${compactDate(start)}`,
+    `DTEND;VALUE=DATE:${compactDate(addDays(start, 1))}`,
+    // 29 februari: in een gewoon jaar op de laatste dag van februari.
+    leapDay ? "RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1" : "RRULE:FREQ=YEARLY",
+    `SUMMARY:${escapeText(`🎂 ${b.name} jarig`)}`,
+    `DESCRIPTION:${escapeText(b.birth_year ? `Geboren in ${b.birth_year}` : "Verjaardag")}`,
+    "TRANSP:TRANSPARENT",
+    "END:VEVENT",
+  ];
+}
+
 /** Bouwt de agenda als iCalendar-bestand (.ics) voor abonnementen in iCloud, Google Agenda of Outlook. */
-export function buildIcs(events: AgendaEvent[], names: IcsNames, now = new Date()) {
+export function buildIcs(events: AgendaEvent[], names: IcsNames, now = new Date(), birthdays: IcsBirthday[] = []) {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -99,6 +124,7 @@ export function buildIcs(events: AgendaEvent[], names: IcsNames, now = new Date(
     "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
     "X-PUBLISHED-TTL:PT1H",
     ...events.flatMap((event) => eventLines(event, names, now)),
+    ...birthdays.flatMap((b) => birthdayLines(b, now)),
     "END:VCALENDAR",
   ];
   return lines.map(foldLine).join(CRLF) + CRLF;

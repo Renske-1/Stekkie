@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { birthdayReminders, nextBirthday, turningAge, upcomingBirthdays, validDayInMonth, type Birthday } from "./birthdays";
+import { birthdayOccurrences, birthdayReminders, nextBirthday, turningAge, upcomingBirthdays, validDayInMonth, type Birthday } from "./birthdays";
 
 const b = (over: Partial<Birthday> & { id: string }): Birthday => ({ name: over.id, month: 1, day: 1, birth_year: null, gift_budget: null, gift_idea: null, ...over });
 
@@ -59,5 +59,23 @@ describe("birthdayReminders", () => {
 
   it("zwijgt als het nog ver weg is", () => {
     expect(birthdayReminders([b({ id: "p", month: 12, day: 25 })], "2026-11-05")).toEqual([]);
+  });
+});
+
+describe("verjaardagen in de agenda", () => {
+  it("toont een verjaardag elk jaar in het gekozen bereik", () => {
+    const list = [b({ id: "p", name: "Piet", month: 1, day: 3, birth_year: 1990 })];
+    const items = birthdayOccurrences(list, "2026-12-28", "2027-02-07");
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ date: "2027-01-03", title: "🎂 Piet jarig (wordt 37)", href: "/dashboard/verjaardagen" });
+  });
+
+  it("zet 29 februari in een gewoon jaar op 28 februari", () => {
+    const items = birthdayOccurrences([b({ id: "s", name: "Sam", month: 2, day: 29 })], "2027-02-01", "2027-03-01");
+    expect(items.map((i) => i.date)).toEqual(["2027-02-28"]);
+  });
+
+  it("laat verjaardagen buiten het bereik weg", () => {
+    expect(birthdayOccurrences([b({ id: "p", month: 6, day: 1 })], "2026-12-01", "2026-12-31")).toEqual([]);
   });
 });

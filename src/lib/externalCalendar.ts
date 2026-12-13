@@ -9,6 +9,8 @@ export type ExternalOccurrence = {
   startTime: string | null; // HH:MM
   endTime: string | null;
   feedName: string;
+  /** Waar je dit item kunt bekijken of aanpassen (bv. Verjaardagen). */
+  href?: string;
 };
 
 // ---------------------------------------------------------------------------------------------
