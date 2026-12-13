@@ -157,6 +157,34 @@ const SECTION_DEFS: Record<string, SectionDef> = {
       { key: "reading", label: "Stand", type: "number" },
     ],
   },
+  auto: {
+    label: "Auto",
+    table: "vehicles",
+    select: "name, license_plate, apk_date, insurer, insurance_renewal, road_tax, notes",
+    orderBy: "created_at",
+    columns: [
+      { key: "name", label: "Auto", type: "text" },
+      { key: "license_plate", label: "Kenteken", type: "text" },
+      { key: "apk_date", label: "APK tot", type: "date" },
+      { key: "insurer", label: "Verzekeraar", type: "text" },
+      { key: "insurance_renewal", label: "Verzekering verlengt op", type: "date" },
+      { key: "road_tax", label: "Wegenbelasting per kwartaal", type: "currency" },
+      { key: "notes", label: "Notities", type: "text" },
+    ],
+  },
+  "auto-onderhoud": {
+    label: "Auto-onderhoud",
+    table: "vehicle_maintenance",
+    select: "vehicle_id, date, description, mileage, amount",
+    orderBy: "date",
+    columns: [
+      { key: "vehicle", label: "Auto", type: "text" },
+      { key: "date", label: "Datum", type: "date" },
+      { key: "description", label: "Omschrijving", type: "text" },
+      { key: "mileage", label: "Kilometerstand", type: "number" },
+      { key: "amount", label: "Bedrag", type: "currency" },
+    ],
+  },
   inspiratie: {
     label: "Ideeën",
     table: "inspirations",
@@ -205,6 +233,16 @@ export async function getExportData(sectionKeys: string[]): Promise<ExportSectio
     budgetSection.rows = budgetSection.rows.map((row) => ({
       ...row,
       section: labelById.get(row.section_id as string) ?? "",
+    }));
+  }
+
+  const maintenanceSection = sections.find((s) => s.key === "auto-onderhoud");
+  if (maintenanceSection && maintenanceSection.rows.length > 0) {
+    const { data: vehicles } = await supabase.from("vehicles").select("id, name");
+    const nameById = new Map((vehicles ?? []).map((v) => [v.id, v.name]));
+    maintenanceSection.rows = maintenanceSection.rows.map((row) => ({
+      ...row,
+      vehicle: nameById.get(row.vehicle_id as string) ?? "",
     }));
   }
 

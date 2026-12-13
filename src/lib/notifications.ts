@@ -13,6 +13,7 @@ import { nextMaintenanceDue } from "./maintenance";
 import { occurrencesBetween, shortTime, type AgendaEvent } from "./agenda";
 import { fetchVuilnisOphaaldata } from "./vuilnis";
 import { contractReminders, type Contract } from "./contracts";
+import { vehicleReminders, type Vehicle } from "./vehicles";
 import { budgetAlerts, statementAlert } from "./budgetAlerts";
 import { monthBudget } from "./huishoudboekje";
 import type { ReviewTransaction } from "./review";
@@ -48,7 +49,7 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
   const weekFrom = addDays(today, 1);
   const weekTo = addDays(today, 7);
 
-  const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings, calendarEvents, bankLastMonth, spentLastMonth, noodmapCheck, contracts, sectionRows, itemRows, bankThisMonth, manualThisMonth, lastBank, mutedRow, birthdayRows, lastMeter, weekMeals, weekTasks] = await Promise.all([
+  const [tasks, thisWeekIncome, anyIncome, maintenanceTasks, houseSettings, calendarEvents, bankLastMonth, spentLastMonth, noodmapCheck, contracts, sectionRows, itemRows, bankThisMonth, manualThisMonth, lastBank, mutedRow, birthdayRows, lastMeter, weekMeals, weekTasks, vehicleRows] = await Promise.all([
     supabase
       .from("planning_tasks")
       .select("id, name, start_date")
@@ -87,6 +88,8 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
     isSunday
       ? supabase.from("household_tasks").select("id").eq("user_id", ownerId).eq("done", false).not("due_date", "is", null).lte("due_date", weekTo)
       : Promise.resolve({ data: [] as { id: string }[] }),
+    // Nog niet aangemaakt (voor de database-aanpassing)? Dan geen herinneringen over de auto.
+    supabase.from("vehicles").select("id, name, license_plate, apk_date, insurer, insurance_renewal, road_tax, notes").eq("user_id", ownerId),
   ]);
 
   const reminders: Reminder[] = [];
@@ -158,6 +161,9 @@ export async function computeRemindersForUser(supabase: SupabaseClient, ownerId:
 
   // Contracten waarvan de opzegtermijn bijna afloopt.
   reminders.push(...contractReminders((contracts.data ?? []) as Contract[], today));
+
+  // De auto: een maand voor de APK en voor het verlengen van de verzekering.
+  reminders.push(...vehicleReminders((vehicleRows.data ?? []) as Vehicle[], today));
 
   // Een hoofdpost die bijna op is of over het budget gaat (pas vanaf de 5e, want in het begin van de maand zegt dat weinig).
   if (dayInPeriod(today, startDay) >= 5 && (sectionRows.data ?? []).length > 0) {

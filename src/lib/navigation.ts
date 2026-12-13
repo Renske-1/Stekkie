@@ -34,6 +34,7 @@ export const NAV_ICON_PATHS: Record<string, string> = {
   taken: "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2",
   noodmap: "M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6zM12 9v4M12 16h.01",
   meldingen: "M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0",
+  auto: "M5 17h14v-5l-2-5H7l-2 5zM5 12h14M7.5 17v2M16.5 17v2M8 14.5h.01M16 14.5h.01",
 };
 
 export type NavColor = "accent" | "success" | "teal" | "blue" | "gold" | "plum";
@@ -113,6 +114,7 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
       { key: "vakmensen", href: "/dashboard/vakmensen", label: "Vakmensen", icon: NAV_ICON_PATHS.vakmensen, color: "plum" },
       { key: "documenten", href: "/dashboard/documenten", label: "Documenten", icon: NAV_ICON_PATHS.documenten, color: "blue" },
       { key: "contracten", href: "/dashboard/contracten", label: "Contracten & garanties", icon: NAV_ICON_PATHS.contracten, color: "blue" },
+      { key: "auto", href: "/dashboard/auto", label: "Auto", icon: NAV_ICON_PATHS.auto, color: "blue" },
       { key: "noodmap", href: "/dashboard/noodmap", label: "Noodmap", icon: NAV_ICON_PATHS.noodmap, color: "plum" },
       { key: "kinderen", href: "/dashboard/kinderen", label: "Kinderen", icon: NAV_ICON_PATHS.kinderen, color: "gold" },
     ],
