@@ -10,8 +10,7 @@ import { type ReviewTransaction } from "@/lib/review";
 import { loadSetAside } from "@/lib/setAsideData";
 import { dueEntriesForMonth } from "@/lib/dueDates";
 import PageHeader from "@/components/PageHeader";
-import PageTabs from "@/components/ui/PageTabs";
-import { BOEKJE_TABS } from "@/lib/tabs";
+import BoekjeTabs from "@/components/BoekjeTabs";
 import PeriodNav from "@/components/PeriodNav";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import { AddUnexpectedCostForm, type UnexpectedCost } from "./CostForms";
@@ -90,7 +89,7 @@ export default async function HuishoudboekjePage({
         subtitle="Schrijf elke uitgave meteen op, van boodschappen tot een reparatie bij de garage. Scan een bonnetje en het wordt ingevuld. Zie direct hoeveel je nog over hebt per hoofdpost."
       />
 
-      <PageTabs tabs={BOEKJE_TABS} active="/dashboard/huishoudboekje" />
+      <BoekjeTabs active="/dashboard/huishoudboekje" />
 
       {rowsResult.error ? (
         <p className="rounded-xl bg-surface p-5 text-sm text-muted shadow-sm">Het huishoudboekje is nog niet ingeschakeld: de database mist nog een onderdeel.</p>

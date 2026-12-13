@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MODULES, enabledModules, hiddenAfterChoice } from "./modules";
-import { NAV_GROUPS } from "./navigation";
+import { NAV_GROUPS, TAB_ONLY_PAGE_KEYS } from "./navigation";
 
 const allKeys = MODULES.map((m) => m.key);
 
@@ -40,7 +40,7 @@ describe("hiddenAfterChoice", () => {
 });
 
 describe("alle pagina's van de onderdelen bestaan in het menu", () => {
-  const keys = new Set(NAV_GROUPS.flatMap((g) => g.links.map((l) => l.key)));
+  const keys = new Set([...NAV_GROUPS.flatMap((g) => g.links.map((l) => l.key)), ...TAB_ONLY_PAGE_KEYS]);
   it("elke sleutel verwijst naar een echte pagina", () => {
     for (const page of MODULES.flatMap((m) => m.pages)) expect(keys.has(page)).toBe(true);
   });

@@ -87,14 +87,7 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
         label: "Huishoudboekje",
         icon: NAV_ICON_PATHS.huishoudboekje,
         color: "teal",
-        alsoActiveOn: ["/dashboard/bank", "/dashboard/terugblik"],
-      },
-      {
-        key: "extra-inkomsten",
-        href: "/dashboard/extra-inkomsten",
-        label: "Extra inkomsten",
-        icon: NAV_ICON_PATHS.extraInkomsten,
-        color: "success",
+        alsoActiveOn: ["/dashboard/bank", "/dashboard/terugblik", "/dashboard/extra-inkomsten"],
       },
       { key: "sparen", href: "/dashboard/sparen", label: "Sparen", icon: NAV_ICON_PATHS.sparen, color: "success" },
       { key: "contracten", href: "/dashboard/contracten", label: "Contracten & garanties", icon: NAV_ICON_PATHS.contracten, color: "blue" },
@@ -174,6 +167,13 @@ export const RENOVATION_ONLY_KEYS: ReadonlySet<string> = new Set([
   "fotos",
   "boodschappen",
 ]);
+
+/**
+ * Pagina's die geen eigen menu-ingang meer hebben maar een tabblad zijn van een andere pagina. Ze
+ * kunnen nog wel als onderdeel (Modules) aan of uit staan; een oude sleutel in een opgeslagen
+ * volgorde wordt gewoon overgeslagen.
+ */
+export const TAB_ONLY_PAGE_KEYS: ReadonlySet<string> = new Set(["extra-inkomsten"]);
 
 /** Per groeps-id de volgorde (array van link-keys) zoals de gebruiker die zelf heeft ingesteld. */
 export type NavOrder = Record<string, string[]>;

@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { currentMonth, formatCurrency } from "@/lib/format";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
+import BoekjeTabs from "@/components/BoekjeTabs";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import AddIncomeForm from "./AddIncomeForm";
 import ExtraInkomstenList from "./ExtraInkomstenList";
@@ -30,6 +31,8 @@ export default async function ExtraInkomstenPage() {
         title="Extra inkomsten"
         subtitle="Onregelmatige inkomsten los van je vaste inkomen — bijbaan, freelance werk, of iets anders."
       />
+
+      <BoekjeTabs active="/dashboard/extra-inkomsten" />
 
       <StatGrid columns={2}>
         <StatCard label="Totaal verdiend" value={formatCurrency(totaal)} tone="positive" />
