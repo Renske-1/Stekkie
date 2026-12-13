@@ -28,7 +28,7 @@ export const NAV_ICON_PATHS: Record<string, string> = {
   huishoudboekje: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6",
   contracten: "M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6",
   verjaardagen: "M20 12v8H4v-8M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z",
-  energie: "M13 2L4 14h7l-1 8 9-12h-7z",
+  energie: "M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5",
   maaltijden: "M6 3v7a2 2 0 0 0 2 2v9M8 3v6M10 3v7a2 2 0 0 1-2 2M17 3c-2 1-3 4-3 7h3v11",
   boodschappenlijst: "M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2",
   taken: "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2",

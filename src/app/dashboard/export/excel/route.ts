@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 function toExcelValue(value: unknown, type: ColumnType) {
   if (value == null || value === "") return null;
-  if (type === "currency") return Number(value);
+  if (type === "currency" || type === "number") return Number(value);
   if (type === "date") return new Date(String(value));
   return String(value);
 }

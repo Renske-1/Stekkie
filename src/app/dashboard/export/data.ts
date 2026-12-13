@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 
-export type ColumnType = "text" | "currency" | "date";
+export type ColumnType = "text" | "number" | "currency" | "date";
 
 export type ExportColumn = { key: string; label: string; type: ColumnType };
 
@@ -130,6 +130,31 @@ const SECTION_DEFS: Record<string, SectionDef> = {
     columns: [
       { key: "name", label: "Bestand", type: "text" },
       { key: "created_at", label: "Toegevoegd op", type: "date" },
+    ],
+  },
+  verjaardagen: {
+    label: "Verjaardagen",
+    table: "birthdays",
+    select: "name, day, month, birth_year, gift_budget, gift_idea",
+    orderBy: "month",
+    columns: [
+      { key: "name", label: "Naam", type: "text" },
+      { key: "day", label: "Dag", type: "number" },
+      { key: "month", label: "Maand", type: "number" },
+      { key: "birth_year", label: "Geboortejaar", type: "number" },
+      { key: "gift_budget", label: "Cadeaubudget", type: "currency" },
+      { key: "gift_idea", label: "Cadeau-idee", type: "text" },
+    ],
+  },
+  energie: {
+    label: "Energie (meterstanden)",
+    table: "meter_readings",
+    select: "date, kind, reading",
+    orderBy: "date",
+    columns: [
+      { key: "date", label: "Datum", type: "date" },
+      { key: "kind", label: "Meter", type: "text" },
+      { key: "reading", label: "Stand", type: "number" },
     ],
   },
   inspiratie: {
