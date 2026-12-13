@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import { todayISO } from "@/lib/format";
@@ -23,6 +24,13 @@ export default async function ContractenPage() {
         title="Contracten & garanties"
         subtitle="Energie, internet, verzekeringen en abonnementen met hun einddatum en opzegtermijn, en de garantie van wat je koopt. Stekkie waarschuwt je op tijd, zodat je kunt opzeggen of vergelijken, of een gebrek kunt melden."
       />
+      <p className="-mt-5 text-sm text-muted">
+        Zie ook{" "}
+        <Link href="/dashboard/documenten" className="text-[var(--huis-accent)] hover:underline">
+          Documenten
+        </Link>{" "}
+        voor offertes, facturen en handleidingen.
+      </p>
       {error ? (
         <p className="rounded-xl bg-surface p-5 text-sm text-muted shadow-sm">Deze pagina is nog niet ingeschakeld: de database mist nog een onderdeel.</p>
       ) : (

@@ -88,3 +88,12 @@ describe("Extra inkomsten als tabblad van het Huishoudboekje", () => {
     expect(visibleTabs(BOEKJE_TABS, []).map((t) => t.href)).toContain("/dashboard/extra-inkomsten");
   });
 });
+
+describe("Contracten & garanties", () => {
+  it("staat in Huis, direct na Documenten", () => {
+    const huis = computeEffectiveNavGroups(undefined, true).find((g) => g.id === "Huis")!.links.map((l) => l.key);
+    expect(huis.indexOf("contracten")).toBe(huis.indexOf("documenten") + 1);
+    const financieel = computeEffectiveNavGroups(undefined, true).find((g) => g.id === "Financieel")!.links.map((l) => l.key);
+    expect(financieel).not.toContain("contracten");
+  });
+});
