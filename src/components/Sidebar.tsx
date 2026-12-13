@@ -258,10 +258,10 @@ export default function Sidebar({
             href={EXPORT_LINK.href}
             onClick={() => setOpen(false)}
             className={`flex items-center gap-3 rounded-full px-2 py-1.5 text-sm transition ${
-              pathname === EXPORT_LINK.href ? "bg-white/10 text-white" : "text-gray-200 hover:bg-white/10"
+              pathname.startsWith(EXPORT_LINK.href) ? "bg-white/10 text-white" : "text-gray-200 hover:bg-white/10"
             }`}
           >
-            <NavIcon path={EXPORT_LINK.icon} color={EXPORT_LINK.color} active={pathname === EXPORT_LINK.href} />
+            <NavIcon path={EXPORT_LINK.icon} color={EXPORT_LINK.color} active={pathname.startsWith(EXPORT_LINK.href)} />
             {EXPORT_LINK.label}
           </Link>
           <Link

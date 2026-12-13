@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Input from "@/components/ui/Input";
 import PageHeader from "@/components/PageHeader";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
@@ -55,7 +56,11 @@ export default function ExportPage() {
           <p className="mt-1 text-xs text-muted">
             Verzamelt cijfers om zelf in te vullen bij je aangifte — geen belastingadvies en geen
             berekende aftrek. Uitgaven die je in het Huishoudboekje als aftrekbaar markeert (zorgkosten, giften,
-            studiekosten), staan er ook in.
+            studiekosten), staan er ook in.{" "}
+            <Link href="/dashboard/export/aangifte" className="text-[var(--huis-accent)] hover:underline">
+              Bekijk ze eerst per jaar in de app
+            </Link>
+            .
           </p>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
