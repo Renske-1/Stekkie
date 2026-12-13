@@ -1,6 +1,20 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { checkLockCode, hashLockCode } from "./lockCode";
+import { checkLockCode, failedAttemptUpdate, hashLockCode } from "./lockCode";
+
+describe("foute pogingen", () => {
+  it("telt op zonder wachttijd tot de vijfde poging", () => {
+    expect(failedAttemptUpdate(0)).toEqual({ update: { lock_failed_attempts: 1 }, lockedForSeconds: undefined });
+  });
+
+  it("geeft na elke vijf foute pogingen een verdubbelende wachttijd", () => {
+    const now = Date.UTC(2026, 0, 1);
+    expect(failedAttemptUpdate(4, now).lockedForSeconds).toBe(30);
+    expect(failedAttemptUpdate(4, now).update.lock_locked_until).toBe(new Date(now + 30_000).toISOString());
+    expect(failedAttemptUpdate(9, now).lockedForSeconds).toBe(60);
+    expect(failedAttemptUpdate(14, now).lockedForSeconds).toBe(120);
+  });
+});
 
 const legacy = (code: string, userId: string) => createHash("sha256").update(`${userId}:${code}`).digest("hex");
 
