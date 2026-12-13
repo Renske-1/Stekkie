@@ -1,0 +1,8 @@
+node_modules
+node_modules_oud
+node_modules_oud*
+.next
+.next_oud
+.next_oud*
+*.tsbuildinfo
+.env.local
