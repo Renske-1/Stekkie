@@ -4,7 +4,7 @@ import { sanitizeMuted } from "@/lib/reminderPrefs";
 import BeheerSubpageHeader from "../BeheerSubpageHeader";
 import ReminderChoices from "./ReminderChoices";
 
-export const metadata = { title: "Beheer: welke meldingen" };
+export const metadata = { title: "Instellingen: welke meldingen" };
 
 export default async function BeheerMeldingsoortenPage() {
   const supabase = await createClient();

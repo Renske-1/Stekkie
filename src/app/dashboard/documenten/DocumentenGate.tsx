@@ -75,8 +75,8 @@ export default function DocumentenGate({ hasLockCode }: { hasLockCode: boolean }
       {!hasLockCode && (
         <p className="text-xs text-muted">
           Deze pagina is nu niet extra beveiligd. Stel een toegangscode in via{" "}
-          <a href="/dashboard/beheer" className="underline hover:text-[var(--huis-accent)]">
-            Beheer
+          <a href="/dashboard/beheer/toegangscode" className="underline hover:text-[var(--huis-accent)]">
+            Instellingen
           </a>{" "}
           om die eerst te moeten invoeren voor je Documenten kunt openen.
         </p>

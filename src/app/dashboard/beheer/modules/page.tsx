@@ -4,7 +4,7 @@ import { enabledModules } from "@/lib/modules";
 import BeheerSubpageHeader from "../BeheerSubpageHeader";
 import ModulesForm from "./ModulesForm";
 
-export const metadata = { title: "Beheer: wat wil je gebruiken" };
+export const metadata = { title: "Instellingen: wat wil je gebruiken" };
 
 export default async function BeheerModulesPage() {
   const supabase = await createClient();

@@ -4,7 +4,7 @@ import BeheerSubpageHeader from "../BeheerSubpageHeader";
 import { getOverviewPhotoUrl } from "../../actions";
 import OverviewPhotoForm from "../OverviewPhotoForm";
 
-export const metadata = { title: "Beheer: foto" };
+export const metadata = { title: "Instellingen: foto" };
 
 export default async function BeheerFotoPage() {
   const supabase = await createClient();

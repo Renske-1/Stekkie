@@ -3,7 +3,7 @@ import { BEHEER_ICON_PATHS } from "../icons";
 import BeheerSubpageHeader from "../BeheerSubpageHeader";
 import RenovationModeForm from "../RenovationModeForm";
 
-export const metadata = { title: "Beheer: verbouwing" };
+export const metadata = { title: "Instellingen: verbouwing" };
 
 export default async function BeheerVerbouwingPage() {
   const supabase = await createClient();

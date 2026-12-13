@@ -3,7 +3,7 @@ import { NAV_ICON_PATHS } from "@/lib/navigation";
 import BeheerSubpageHeader from "../BeheerSubpageHeader";
 import TwoFactorPanel from "./TwoFactorPanel";
 
-export const metadata = { title: "Beheer: tweestapsverificatie" };
+export const metadata = { title: "Instellingen: tweestapsverificatie" };
 
 export default async function BeheerTweestapsPage() {
   const supabase = await createClient();

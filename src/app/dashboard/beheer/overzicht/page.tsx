@@ -4,7 +4,7 @@ import { sanitizeLayout } from "@/lib/overviewLayout";
 import BeheerSubpageHeader from "../BeheerSubpageHeader";
 import OverviewLayoutForm from "./OverviewLayoutForm";
 
-export const metadata = { title: "Beheer: overzicht aanpassen" };
+export const metadata = { title: "Instellingen: overzicht aanpassen" };
 
 export default async function BeheerOverzichtPage() {
   const supabase = await createClient();

@@ -5,7 +5,7 @@ import { getMonthStartDay } from "@/lib/monthStart";
 import PageHeader from "@/components/PageHeader";
 import { BEHEER_ICON_PATHS } from "./icons";
 
-export const metadata = { title: "Beheer" };
+export const metadata = { title: "Instellingen" };
 
 type Status = { text: string; tone: "goed" | "let-op" | "neutraal" };
 type BeheerItem = { href: string; icon: string; color: NavColor; title: string; description: string; status?: Status };
@@ -20,7 +20,7 @@ const STATUS_CLASS: Record<Status["tone"], string> = {
 export default async function BeheerPage() {
   const supabase = await createClient();
   const [{ data: settings }, { data: factors }, startDay] = await Promise.all([
-    supabase.from("house_settings").select("is_admin, lock_code_hash").maybeSingle(),
+    supabase.from("house_settings").select("is_admin, lock_code_hash, renovation_mode").maybeSingle(),
     supabase.auth.mfa.listFactors(),
     getMonthStartDay(supabase),
   ]);
@@ -98,6 +98,14 @@ export default async function BeheerPage() {
           title: "Pagina's & navigatie",
           description: "Voor wie het precies wil: pagina's verbergen en het menu indelen.",
         },
+        {
+          href: "/dashboard/beheer/verbouwing",
+          icon: BEHEER_ICON_PATHS.verbouwing,
+          color: "gold",
+          title: "Verbouwing of verhuizing",
+          description: "Extra pagina's voor als je aan het (ver)bouwen of verhuizen bent.",
+          status: settings?.renovation_mode ? { text: "Aan", tone: "neutraal" } : { text: "Uit", tone: "neutraal" },
+        },
       ],
     },
     {
@@ -122,10 +130,12 @@ export default async function BeheerPage() {
     },
   ];
 
+  // Alleen de beheerder ziet dit deel; de pagina's en acties zelf controleren dat ook nog eens.
+  const adminSections: Section[] = [];
   if (isAdmin) {
-    sections.push({
+    adminSections.push({
       title: "Beheer van de site",
-      intro: "Alleen voor jou als beheerder.",
+      intro: "Alleen voor jou als beheerder: wie erin mag, back-ups en wat bezoekers zien.",
       items: [
         {
           href: "/dashboard/beheer/accounts",
@@ -164,17 +174,34 @@ export default async function BeheerPage() {
       <PageHeader
         icon={NAV_ICON_PATHS.beheer}
         color="accent"
-        title="Beheer"
-        subtitle="Instellingen voor je account en voor Stekkie, bij elkaar per onderwerp."
+        title="Instellingen"
+        subtitle="Je eigen account en hoe Stekkie er voor jou uitziet, bij elkaar per onderwerp."
       />
 
+      <Part title="Voor jezelf" intro="Inloggen, meldingen en hoe Stekkie er voor jou uitziet." sections={sections} />
+      {adminSections.length > 0 && (
+        <Part title="Beheer" intro="Alleen zichtbaar voor de beheerder van Stekkie." sections={adminSections} />
+      )}
+    </div>
+  );
+}
+
+function Part({ title, intro, sections }: { title: string; intro: string; sections: Section[] }) {
+  return (
+    <section className="flex flex-col gap-4" aria-labelledby={`deel-${title}`}>
+      <div className="border-b border-border pb-2">
+        <h2 id={`deel-${title}`} className="text-lg font-semibold text-foreground">
+          {title}
+        </h2>
+        <p className="text-sm text-muted">{intro}</p>
+      </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {sections.map((section) => (
           <section key={section.title} className="flex flex-col gap-3" aria-labelledby={`beheer-${section.title}`}>
             <div className="px-1">
-              <h2 id={`beheer-${section.title}`} className="text-sm font-semibold text-foreground">
+              <h3 id={`beheer-${section.title}`} className="text-sm font-semibold text-foreground">
                 {section.title}
-              </h2>
+              </h3>
               <p className="text-xs text-muted">{section.intro}</p>
             </div>
             <div className="overflow-hidden rounded-xl bg-surface shadow-sm">
@@ -203,6 +230,6 @@ export default async function BeheerPage() {
           </section>
         ))}
       </div>
-    </div>
+    </section>
   );
 }

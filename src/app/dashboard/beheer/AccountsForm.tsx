@@ -23,7 +23,7 @@ import {
 const LOGIN_URL = "https://onsstekkie.vercel.app/login";
 
 function credentialsMessage({ email, password }: NewCredentials) {
-  return `Hoi! Je kunt inloggen op Stekkie via ${LOGIN_URL}\nE-mailadres: ${email}\nTijdelijk wachtwoord: ${password}\nKies na het inloggen een eigen wachtwoord via Beheer > Wachtwoord.`;
+  return `Hoi! Je kunt inloggen op Stekkie via ${LOGIN_URL}\nE-mailadres: ${email}\nTijdelijk wachtwoord: ${password}\nKies na het inloggen een eigen wachtwoord via Instellingen > Wachtwoord.`;
 }
 
 type Dialog = { kind: "email" | "delete" | "link"; account: AccountSummary } | null;

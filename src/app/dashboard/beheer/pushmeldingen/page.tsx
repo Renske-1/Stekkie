@@ -2,7 +2,7 @@ import { NAV_ICON_PATHS } from "@/lib/navigation";
 import BeheerSubpageHeader from "../BeheerSubpageHeader";
 import PushNotificationForm from "../PushNotificationForm";
 
-export const metadata = { title: "Beheer: pushmeldingen" };
+export const metadata = { title: "Instellingen: pushmeldingen" };
 
 export default function BeheerPushmeldingenPage() {
   return (

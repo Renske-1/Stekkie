@@ -148,7 +148,7 @@ export const MELDINGEN_LINK: NavLink = {
 export const BEHEER_LINK: NavLink = {
   key: "beheer",
   href: "/dashboard/beheer",
-  label: "Beheer",
+  label: "Instellingen",
   icon: NAV_ICON_PATHS.beheer,
   color: "accent",
 };

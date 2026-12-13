@@ -2,7 +2,7 @@ import { BEHEER_ICON_PATHS } from "../icons";
 import BeheerSubpageHeader from "../BeheerSubpageHeader";
 import ChangePasswordForm from "../ChangePasswordForm";
 
-export const metadata = { title: "Beheer: wachtwoord" };
+export const metadata = { title: "Instellingen: wachtwoord" };
 
 export default function BeheerWachtwoordPage() {
   return (

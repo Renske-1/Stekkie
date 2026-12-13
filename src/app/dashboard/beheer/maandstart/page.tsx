@@ -4,7 +4,7 @@ import { getMonthStartDay } from "@/lib/monthStart";
 import BeheerSubpageHeader from "../BeheerSubpageHeader";
 import MonthStartForm from "./MonthStartForm";
 
-export const metadata = { title: "Beheer: maandstart" };
+export const metadata = { title: "Instellingen: maandstart" };
 
 export default async function BeheerMaandstartPage() {
   const supabase = await createClient();
