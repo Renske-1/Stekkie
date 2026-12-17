@@ -3,18 +3,10 @@
 import { useEffect, useState } from "react";
 import { verifyLockCode } from "@/app/dashboard/lockActions";
 import CodeKeypad from "@/components/ui/CodeKeypad";
-import UploadForm from "./UploadForm";
-import DocumentenList from "./DocumentenList";
+import Explorer from "./Explorer";
 import { getDocuments } from "./actions";
 
-type DocumentRow = {
-  id: string;
-  name: string;
-  note: string | null;
-  storage_path: string;
-  created_at: string;
-  url: string | null;
-};
+type ExplorerData = Awaited<ReturnType<typeof getDocuments>> & { loadedAt: number };
 
 /**
  * Documenten kunnen gevoelige informatie bevatten, dus als er een toegangscode is ingesteld
@@ -23,18 +15,18 @@ type DocumentRow = {
  */
 export default function DocumentenGate({ hasLockCode }: { hasLockCode: boolean }) {
   const [unlocked, setUnlocked] = useState(!hasLockCode);
-  const [rows, setRows] = useState<DocumentRow[] | null>(null);
+  const [rows, setRows] = useState<ExplorerData | null>(null);
 
   async function refresh() {
     const data = await getDocuments();
-    setRows(data);
+    setRows({ ...data, loadedAt: Date.now() });
   }
 
   useEffect(() => {
     if (!unlocked) return;
     let cancelled = false;
     getDocuments().then((data) => {
-      if (!cancelled) setRows(data);
+      if (!cancelled) setRows({ ...data, loadedAt: Date.now() });
     });
     return () => {
       cancelled = true;
@@ -81,8 +73,13 @@ export default function DocumentenGate({ hasLockCode }: { hasLockCode: boolean }
           om die eerst te moeten invoeren voor je Documenten kunt openen.
         </p>
       )}
-      <UploadForm onUploaded={refresh} />
-      <DocumentenList rows={rows} onChanged={refresh} />
+      <Explorer
+        folders={rows.folders}
+        documents={rows.documents}
+        foldersEnabled={rows.foldersEnabled}
+        loadedAt={rows.loadedAt}
+        onChanged={refresh}
+      />
     </>
   );
 }

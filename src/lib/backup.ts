@@ -25,6 +25,7 @@ const BACKUP_TABLES: TableDef[] = [
   { name: "maintenance_tasks", orderBy: "id" },
   { name: "shopping_items", orderBy: "id" },
   { name: "contractors", orderBy: "id" },
+  { name: "document_folders", orderBy: "id" },
   { name: "documents", orderBy: "id" },
   { name: "photos", orderBy: "id" },
   { name: "inspirations", orderBy: "id" },

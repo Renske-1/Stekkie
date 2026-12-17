@@ -11,9 +11,13 @@ export async function addDocument(formData: FormData) {
   const path = String(formData.get("path") ?? "");
   const name = String(formData.get("name") ?? "");
   const note = String(formData.get("note") ?? "").trim() || null;
+  const folderId = String(formData.get("folder_id") ?? "") || null;
   if (!path || !name) throw new Error("Kies een bestand.");
 
-  const { error } = await supabase.from("documents").insert({ storage_path: path, name, note });
+  const row: Record<string, unknown> = { storage_path: path, name, note };
+  // Alleen meesturen als er een map gekozen is, zodat uploaden bovenin ook werkt zolang de mappen-update nog niet in de database staat.
+  if (folderId) row.folder_id = folderId;
+  const { error } = await supabase.from("documents").insert(row);
   if (error) throw new Error(friendlyError(error));
 
   revalidatePath("/dashboard/documenten");
@@ -88,14 +92,174 @@ export async function getDocumentUrl(path: string) {
 }
 
 /**
- * Haalt de documenten (incl. ondertekende links) pas op nadat de toegangscode is bevestigd —
+ * Haalt de documenten (incl. ondertekende links) en mappen pas op nadat de toegangscode is bevestigd —
  * bewust een aparte actie i.p.v. server-side in page.tsx, zodat de bestandsnamen/links niet al
  * met de eerste paginalading meekomen als er een code vereist is.
  */
 export async function getDocuments() {
   const supabase = await createClient();
-  const { data } = await supabase.from("documents").select("*").order("created_at", { ascending: false });
+  const [{ data }, folderResult] = await Promise.all([
+    supabase.from("documents").select("*").order("created_at", { ascending: false }),
+    supabase.from("document_folders").select("id, parent_id, name, created_at").order("name"),
+  ]);
 
   const rows = data ?? [];
-  return Promise.all(rows.map(async (d) => ({ ...d, url: await getDocumentUrl(d.storage_path) })));
+  const documents = await Promise.all(
+    rows.map(async (d) => ({ ...d, folder_id: (d.folder_id as string | null) ?? null, url: await getDocumentUrl(d.storage_path) })),
+  );
+  return {
+    documents,
+    folders: (folderResult.data ?? []) as Folder[],
+    // Zolang de mappen-update (stap 75) nog niet in de database staat, werkt de pagina zonder mappen.
+    foldersEnabled: !folderResult.error,
+  };
+}
+
+/** Link die het bestand downloadt i.p.v. opent (onder de echte bestandsnaam). */
+export async function getDocumentDownloadUrl(path: string, name: string) {
+  const supabase = await createClient();
+  const { data } = await supabase.storage.from("documenten").createSignedUrl(path, 60 * 5, { download: name });
+  return data?.signedUrl ?? null;
+}
+
+type Folder = { id: string; parent_id: string | null; name: string; created_at: string };
+
+function cleanName(raw: string) {
+  const name = raw.trim().replace(/\s+/g, " ");
+  if (!name) throw new Error("Geef een naam op.");
+  if (name.length > 120) throw new Error("Die naam is te lang (maximaal 120 tekens).");
+  if (/[\\/:*?"<>|]/.test(name)) throw new Error('Een naam mag geen van deze tekens bevatten: \\ / : * ? " < > |');
+  return name;
+}
+
+async function allFolders(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const { data, error } = await supabase.from("document_folders").select("id, parent_id, name, created_at");
+  if (error) throw new Error("Mappen zijn nog niet beschikbaar. Draai eerst de database-update voor Documenten in mappen.");
+  return (data ?? []) as Folder[];
+}
+
+/** De map zelf plus alle mappen daaronder. */
+function descendantsOf(folders: Folder[], ids: string[]) {
+  const result = new Set(ids);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const f of folders) {
+      if (f.parent_id && result.has(f.parent_id) && !result.has(f.id)) {
+        result.add(f.id);
+        grew = true;
+      }
+    }
+  }
+  return result;
+}
+
+/** Zoals Windows: bestaat de naam al in deze map, dan wordt het "Naam (2)", "Naam (3)", … */
+function uniqueName(name: string, taken: string[]) {
+  const lower = new Set(taken.map((t) => t.toLowerCase()));
+  if (!lower.has(name.toLowerCase())) return name;
+  for (let i = 2; ; i++) {
+    const candidate = `${name} (${i})`;
+    if (!lower.has(candidate.toLowerCase())) return candidate;
+  }
+}
+
+export async function createFolder(name: string, parentId: string | null) {
+  const supabase = await createClient();
+  const folders = await allFolders(supabase);
+  const clean = uniqueName(
+    cleanName(name),
+    folders.filter((f) => f.parent_id === parentId).map((f) => f.name),
+  );
+  const { data, error } = await supabase
+    .from("document_folders")
+    .insert({ name: clean, parent_id: parentId })
+    .select("id, parent_id, name, created_at")
+    .single();
+  if (error) throw new Error(friendlyError(error));
+  revalidatePath("/dashboard/documenten");
+  return data as Folder;
+}
+
+export async function renameFolder(id: string, name: string) {
+  const supabase = await createClient();
+  const folders = await allFolders(supabase);
+  const folder = folders.find((f) => f.id === id);
+  if (!folder) throw new Error("Deze map bestaat niet meer.");
+  const clean = cleanName(name);
+  const clash = folders.some((f) => f.id !== id && f.parent_id === folder.parent_id && f.name.toLowerCase() === clean.toLowerCase());
+  if (clash) throw new Error(`Er staat al een map met de naam "${clean}" op deze plek.`);
+  const { error } = await supabase.from("document_folders").update({ name: clean }).eq("id", id);
+  if (error) throw new Error(friendlyError(error));
+  revalidatePath("/dashboard/documenten");
+}
+
+export async function renameDocument(id: string, name: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("documents").update({ name: cleanName(name) }).eq("id", id);
+  if (error) throw new Error(friendlyError(error));
+  revalidatePath("/dashboard/documenten");
+}
+
+/** Verwijdert bestanden en mappen; een map neemt (net als in Windows) alles wat erin staat mee. */
+export async function deleteItems(documentIds: string[], folderIds: string[]) {
+  const supabase = await createClient();
+
+  let allFolderIds = new Set<string>();
+  if (folderIds.length > 0) allFolderIds = descendantsOf(await allFolders(supabase), folderIds);
+
+  const docIds = new Set(documentIds);
+  const paths: string[] = [];
+  if (docIds.size > 0) {
+    const { data } = await supabase.from("documents").select("id, storage_path").in("id", [...docIds]);
+    for (const d of data ?? []) paths.push(d.storage_path);
+  }
+  if (allFolderIds.size > 0) {
+    const { data } = await supabase.from("documents").select("id, storage_path").in("folder_id", [...allFolderIds]);
+    for (const d of data ?? []) {
+      if (!docIds.has(d.id)) paths.push(d.storage_path);
+      docIds.add(d.id);
+    }
+  }
+
+  if (docIds.size > 0) {
+    const { error } = await supabase.from("documents").delete().in("id", [...docIds]);
+    if (error) throw new Error(friendlyError(error));
+    if (paths.length > 0) await supabase.storage.from("documenten").remove(paths);
+  }
+  if (folderIds.length > 0) {
+    const { error } = await supabase.from("document_folders").delete().in("id", folderIds);
+    if (error) throw new Error(friendlyError(error));
+  }
+  revalidatePath("/dashboard/documenten");
+}
+
+/** Verplaatst bestanden en mappen naar een andere map (null = bovenste niveau, "Documenten"). */
+export async function moveItems(documentIds: string[], folderIds: string[], targetId: string | null) {
+  const supabase = await createClient();
+
+  if (folderIds.length > 0 || targetId) {
+    const folders = await allFolders(supabase);
+    if (targetId && !folders.some((f) => f.id === targetId)) throw new Error("De doelmap bestaat niet meer.");
+    if (folderIds.length > 0) {
+      if (targetId && descendantsOf(folders, folderIds).has(targetId)) {
+        throw new Error("Een map kan niet in zichzelf of in een eigen submap worden gezet.");
+      }
+      const taken = folders.filter((f) => f.parent_id === targetId && !folderIds.includes(f.id)).map((f) => f.name);
+      for (const id of folderIds) {
+        const folder = folders.find((f) => f.id === id);
+        if (!folder || folder.parent_id === targetId) continue;
+        const name = uniqueName(folder.name, taken);
+        taken.push(name);
+        const { error } = await supabase.from("document_folders").update({ parent_id: targetId, name }).eq("id", id);
+        if (error) throw new Error(friendlyError(error));
+      }
+    }
+  }
+
+  if (documentIds.length > 0) {
+    const { error } = await supabase.from("documents").update({ folder_id: targetId }).in("id", documentIds);
+    if (error) throw new Error(friendlyError(error));
+  }
+  revalidatePath("/dashboard/documenten");
 }
