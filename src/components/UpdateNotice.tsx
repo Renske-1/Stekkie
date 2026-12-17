@@ -43,7 +43,7 @@ export default function UpdateNotice() {
   if (!outdated) return null;
 
   return (
-    <div role="status" className="fixed inset-x-0 bottom-4 z-[150] mx-auto flex w-[min(92vw,28rem)] items-center gap-3 rounded-2xl bg-[var(--color-sidebar-bg)] px-4 py-3 text-sm text-white shadow-xl print:hidden">
+    <div role="status" className="fixed inset-x-0 bottom-[calc(var(--bottom-nav-space)+1rem)] md:bottom-4 z-[150] mx-auto flex w-[min(92vw,28rem)] items-center gap-3 rounded-2xl bg-[var(--color-sidebar-bg)] px-4 py-3 text-sm text-white shadow-xl print:hidden">
       <span className="flex-1">Er is een nieuwe versie van Stekkie. Ververs even om verder te gaan.</span>
       <button
         type="button"

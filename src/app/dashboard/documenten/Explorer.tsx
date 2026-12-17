@@ -653,7 +653,7 @@ export default function Explorer({
       tabIndex={0}
       onKeyDown={handleKeyDown}
       data-fullpage=""
-      className="flex h-[calc(100dvh-4rem)] min-h-[420px] flex-col overflow-hidden border-t border-border bg-[var(--color-surface-solid)] text-sm outline-none md:h-dvh md:border-t-0"
+      className="flex min-h-[320px] flex-1 flex-col overflow-hidden border-t border-border bg-[var(--color-surface-solid)] text-sm outline-none md:border-t-0"
     >
       {/* Navigatiebalk: terug/vooruit/omhoog, adresbalk en zoeken */}
       <div className="flex flex-wrap items-center gap-1 border-b border-border px-2 py-2">

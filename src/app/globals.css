@@ -319,12 +319,31 @@ th {
   background-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-surface-solid));
 }
 
-/* Pagina's die het hele scherm vullen (zoals Documenten): geen rand en geen maximale breedte om de inhoud heen. */
+/* Ruimte onderin op de telefoon voor de zwevende menubalk, zodat er niets achter verdwijnt. */
+:root {
+  --bottom-nav-space: calc(6.75rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  :root {
+    --bottom-nav-space: 0px;
+  }
+}
+
+/* Pagina's die het hele scherm vullen (zoals Documenten): geen rand en geen maximale breedte om de inhoud heen.
+   De pagina is precies het scherm hoog, tussen de balk bovenin en de menubalk onderin. */
 main:has([data-fullpage]) {
-  padding: 4rem 0 0;
+  height: 100dvh;
+  padding: 4rem 0 var(--bottom-nav-space);
 }
 main:has([data-fullpage]) > div {
   max-width: none;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+main:has([data-fullpage]) [data-section-tabs] {
+  margin: 0;
+  padding-inline: 1rem;
 }
 @media (min-width: 768px) {
   main:has([data-fullpage]) {

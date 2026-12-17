@@ -15,8 +15,9 @@ export default function SectionTabs({ sections }: { sections: NavSection[] }) {
 
   return (
     <nav
+      data-section-tabs=""
       aria-label={section.label}
-      className="-mx-1 mb-6 flex gap-1 overflow-x-auto border-b border-border px-1 print:hidden"
+      className="-mx-1 mb-6 flex shrink-0 gap-1 overflow-x-auto border-b border-border px-1 print:hidden"
     >
       {section.links.map((link) => {
         const active = isLinkActive(link, pathname);

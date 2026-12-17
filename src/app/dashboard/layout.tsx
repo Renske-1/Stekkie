@@ -34,7 +34,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <ToastProvider>
       <div className="flex min-h-screen">
         <Sidebar reminders={reminders} sections={sections} isAdmin={settings?.is_admin ?? false} />
-        <main className="page-wash flex-1 overflow-x-hidden px-6 pb-32 pt-20 sm:px-10 md:pb-10 md:pt-10">
+        <main className="page-wash flex-1 overflow-x-hidden px-6 pb-[var(--bottom-nav-space)] pt-20 sm:px-10 md:pb-10 md:pt-10">
           <div className="mx-auto w-full max-w-6xl">
             <SectionTabs sections={sections} />
             {children}
