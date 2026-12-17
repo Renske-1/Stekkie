@@ -5,7 +5,7 @@
 export type Module = { key: string; label: string; hint: string; pages: string[] };
 
 export const MODULES: Module[] = [
-  { key: "boodschappen", label: "Boodschappen en maaltijden", hint: "Een gezamenlijke boodschappenlijst en een weekmenu", pages: ["boodschappenlijst", "maaltijden"] },
+  { key: "boodschappen", label: "Boodschappen en maaltijden", hint: "Een gezamenlijke boodschappenlijst, een weekmenu met budget en je recepten", pages: ["boodschappenlijst", "maaltijden", "recepten"] },
   { key: "taken", label: "Taken in huis", hint: "Wie doet wat", pages: ["taken"] },
   { key: "verjaardagen", label: "Verjaardagen", hint: "Wie wanneer jarig is, met cadeaubudget en herinneringen", pages: ["verjaardagen"] },
   { key: "energie", label: "Energie", hint: "Meterstanden bijhouden en je verbruik volgen", pages: ["energie"] },

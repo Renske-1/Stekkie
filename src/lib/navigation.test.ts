@@ -19,7 +19,7 @@ describe("de menuknoppen", () => {
     const byId = Object.fromEntries(computeNavSections(undefined, false).map((s) => [s.id, s.links.map((l) => l.key)]));
     expect(byId.geld).toEqual(["budget", "huishoudboekje", "sparen"]);
     expect(byId.agenda).toEqual(["agenda", "taken", "verjaardagen", "vuilnis"]);
-    expect(byId.eten).toEqual(["boodschappenlijst", "maaltijden"]);
+    expect(byId.eten).toEqual(["boodschappenlijst", "maaltijden", "recepten"]);
     expect(byId.papieren).toEqual(["documenten", "contracten", "noodmap"]);
   });
 
@@ -44,7 +44,7 @@ describe("eigen instellingen", () => {
   });
 
   it("laat verborgen pagina's weg en een lege knop verdwijnt", () => {
-    const sections = computeNavSections(undefined, false, ["boodschappenlijst", "maaltijden", "taken"]);
+    const sections = computeNavSections(undefined, false, ["boodschappenlijst", "maaltijden", "recepten", "taken"]);
     expect(sections.map((s) => s.id)).not.toContain("eten");
     expect(keysOf(sections)).not.toContain("taken");
   });

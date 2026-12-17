@@ -1815,3 +1815,35 @@ create index if not exists document_folders_deleted_idx on document_folders (del
 alter table household_settings add column if not exists meal_store text;
 alter table household_settings add column if not exists meal_budget numeric(8, 2) check (meal_budget is null or meal_budget >= 0);
 alter table meal_plan add column if not exists items jsonb;
+
+-- 78. Receptenboek: eigen recepten (via een link ingelezen of zelf ingevuld) met labels, en per huishouden de
+-- wensen en allergieën waarmee Stekkie een weekmenu voorstelt.
+create table if not exists recipes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default household_owner() references auth.users (id) on delete cascade,
+  name text not null check (char_length(btrim(name)) between 1 and 120),
+  url text,
+  servings int check (servings is null or servings between 1 and 50),
+  ingredients jsonb not null default '[]',
+  labels text[] not null default '{}',
+  created_at timestamptz not null default now()
+);
+alter table household_settings add column if not exists meal_wishes text[] not null default '{}';
+alter table household_settings add column if not exists meal_allergies text[] not null default '{}';
+
+do $$
+declare
+  t text := 'recipes';
+begin
+  execute format('alter table public.%I enable row level security', t);
+  execute format('drop policy if exists "huishouden" on public.%I', t);
+  execute format(
+    'create policy "huishouden" on public.%I for all using (user_id = (select household_owner())) with check (user_id = (select household_owner()))',
+    t
+  );
+  execute format('drop policy if exists "tweestaps vereist" on public.%I', t);
+  execute format(
+    'create policy "tweestaps vereist" on public.%I as restrictive for all to authenticated using ((select public.mfa_satisfied())) with check ((select public.mfa_satisfied()))',
+    t
+  );
+end $$;

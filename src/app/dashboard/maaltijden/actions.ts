@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
 import { newIngredients, parseIngredients } from "@/lib/meals";
 import { getHouseholdOwnerId } from "@/lib/household";
-import { bestMatch, isStore, sanitizeItems, searchProducts, type GroceryProduct } from "@/lib/groceries";
+import { bestMatch, isStore, mealCost, priceItems, sanitizeItems, searchProducts, type GroceryProduct } from "@/lib/groceries";
+import { planWeek, sanitizeRecipe, shoppingNames, type Recipe } from "@/lib/recipes";
 import { getStoreProducts } from "@/lib/groceryPrices";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -109,6 +110,56 @@ export async function addIngredientsToList(dates: string[]) {
   if (insertError) throw new Error(friendlyError(insertError));
 
   revalidatePath("/dashboard/boodschappenlijst");
+  revalidatePath("/dashboard/maaltijden");
+  return { added: rows.length };
+}
+
+/**
+ * Vult de lege dagen van een week met recepten uit je receptenboek: zonder je allergieën, liefst met je wensen, en
+ * binnen wat er van je weekbudget over is. Dagen waar al iets staat blijven zoals ze zijn.
+ */
+export async function suggestWeek(dates: string[]) {
+  if (!Array.isArray(dates) || dates.length === 0 || dates.length > 7 || dates.some((d) => !DATE.test(d))) throw new Error("Deze week klopt niet.");
+
+  const supabase = await createClient();
+  const [{ data: existing, error }, { data: recipeRows }, { data: settings }] = await Promise.all([
+    supabase.from("meal_plan").select("date, meal, ingredients, items").in("date", dates),
+    supabase.from("recipes").select("id, name, url, servings, ingredients, labels").limit(300),
+    supabase.from("household_settings").select("meal_store, meal_budget, meal_wishes, meal_allergies").maybeSingle(),
+  ]);
+  if (error) throw new Error(friendlyError(error));
+
+  const recipes = (recipeRows ?? []).map((r) => sanitizeRecipe(r)).filter((r): r is Recipe => r !== null);
+  if (recipes.length === 0) throw new Error("Je receptenboek is nog leeg. Voeg eerst een paar recepten toe bij Recepten.");
+
+  const store = isStore(settings?.meal_store) ? (settings.meal_store as string) : null;
+  const products = store ? await getStoreProducts(store) : [];
+  const itemsFor = (recipe: Recipe) => priceItems(shoppingNames(recipe.ingredients).map((name) => ({ name, qty: 1 })), products);
+
+  const planned = new Set((existing ?? []).map((m) => m.date as string));
+  const empty = dates.filter((d) => !planned.has(d));
+  if (empty.length === 0) return { added: 0 };
+
+  const spent = (existing ?? []).reduce((sum, m) => sum + mealCost(priceItems(sanitizeItems(m.items), products)), 0);
+  const budget = settings?.meal_budget === null || settings?.meal_budget === undefined ? null : Number(settings.meal_budget);
+  const chosen = planWeek(
+    recipes.map((recipe) => ({ recipe, cost: mealCost(itemsFor(recipe)) })),
+    empty.length,
+    {
+      allergies: (settings?.meal_allergies as string[] | null) ?? [],
+      wishes: (settings?.meal_wishes as string[] | null) ?? [],
+      budgetLeft: budget === null ? null : Math.max(0, budget - spent),
+    },
+  );
+  if (chosen.length === 0) throw new Error("Geen recepten gevonden zonder je allergieën.");
+
+  const rows = chosen.map((recipe, i) => {
+    const items = itemsFor(recipe);
+    return { date: empty[i], meal: recipe.name.slice(0, 120), ingredients: items.map((it) => it.name).join(", ").slice(0, 1000) || null, items };
+  });
+  const { error: insertError } = await supabase.from("meal_plan").upsert(rows, { onConflict: "user_id,date" });
+  if (insertError) throw new Error(friendlyError(insertError));
+
   revalidatePath("/dashboard/maaltijden");
   return { added: rows.length };
 }

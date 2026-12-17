@@ -32,6 +32,7 @@ export const NAV_ICON_PATHS: Record<string, string> = {
   energie: "M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5",
   maaltijden: "M6 3v7a2 2 0 0 0 2 2v9M8 3v6M10 3v7a2 2 0 0 1-2 2M17 3c-2 1-3 4-3 7h3v11",
   boodschappenlijst: "M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2",
+  recepten: "M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 9h5M9 13h5",
   taken: "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2",
   noodmap: "M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6zM12 9v4M12 16h.01",
   meldingen: "M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0",
@@ -125,6 +126,7 @@ export const NAV_GROUPS: NavSection[] = [
     links: [
       { key: "boodschappenlijst", href: "/dashboard/boodschappenlijst", label: "Boodschappenlijst", icon: NAV_ICON_PATHS.boodschappenlijst, color: "teal" },
       { key: "maaltijden", href: "/dashboard/maaltijden", label: "Maaltijden", icon: NAV_ICON_PATHS.maaltijden, color: "plum" },
+      { key: "recepten", href: "/dashboard/recepten", label: "Recepten", icon: NAV_ICON_PATHS.recepten, color: "gold" },
     ],
   },
   {

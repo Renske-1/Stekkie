@@ -9,7 +9,7 @@ import Input from "@/components/ui/Input";
 import { formatCurrency } from "@/lib/format";
 import { parseIngredients } from "@/lib/meals";
 import type { GroceryProduct, MealItem } from "@/lib/groceries";
-import { addIngredientsToList, saveMeal, searchGroceries } from "./actions";
+import { addIngredientsToList, saveMeal, searchGroceries, suggestWeek } from "./actions";
 
 export type Meal = { date: string; meal: string; items: MealItem[]; cost: number };
 
@@ -43,6 +43,18 @@ export default function MealWeek({
   const byDate = new Map(meals.map((m) => [m.date, m]));
   const planned = days.filter((d) => byDate.has(d));
 
+  async function handleSuggest() {
+    setAdding("suggest");
+    try {
+      const { added } = await suggestWeek(days);
+      showToast(added === 0 ? "Alle dagen hebben al een maaltijd." : `${added} ${added === 1 ? "maaltijd" : "maaltijden"} uit je recepten ingepland.`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Voorstellen mislukt.", "error");
+    } finally {
+      setAdding(null);
+    }
+  }
+
   async function handleAdd(dates: string[], key: string) {
     setAdding(key);
     try {
@@ -69,10 +81,22 @@ export default function MealWeek({
             →
           </Link>
         </div>
-        <Button type="button" variant="secondary" disabled={planned.length === 0 || adding !== null} onClick={() => handleAdd(planned, "week")}>
-          {adding === "week" ? "Bezig…" : "Hele week op de lijst"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" disabled={planned.length === 7 || adding !== null} onClick={handleSuggest}>
+            {adding === "suggest" ? "Bezig…" : "Stel deze week voor"}
+          </Button>
+          <Button type="button" variant="secondary" disabled={planned.length === 0 || adding !== null} onClick={() => handleAdd(planned, "week")}>
+            {adding === "week" ? "Bezig…" : "Hele week op de lijst"}
+          </Button>
+        </div>
       </div>
+      <p className="-mt-4 text-xs text-muted">
+        &quot;Stel deze week voor&quot; vult de lege dagen met gerechten uit je{" "}
+        <Link href="/dashboard/recepten" className="text-[var(--huis-accent)] underline">
+          recepten
+        </Link>
+        , passend bij je wensen, allergieën en budget.
+      </p>
 
       <ul className="flex flex-col divide-y divide-border rounded-xl bg-surface shadow-sm">
         {days.map((date) => {
