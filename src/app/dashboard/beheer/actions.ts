@@ -8,33 +8,6 @@ import { isAdmin } from "@/lib/admin";
 import type { NavLabels, NavOrder } from "@/lib/navigation";
 import type { FeatureGroup } from "@/lib/siteContent";
 
-export async function setPageHidden(key: string, hidden: boolean) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
-
-  const { data: existing } = await supabase
-    .from("house_settings")
-    .select("hidden_pages")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  const current = new Set(existing?.hidden_pages ?? []);
-  if (hidden) current.add(key);
-  else current.delete(key);
-
-  const { error } = await supabase.from("house_settings").upsert({
-    user_id: user.id,
-    hidden_pages: [...current],
-    updated_at: new Date().toISOString(),
-  });
-
-  if (error) throw new Error(friendlyError(error));
-
-  revalidatePath("/dashboard", "layout");
-}
 
 /** Vervangt de volgorde van de tabbladen van alle menuknoppen in één keer. */
 export async function updateNavOrder(navOrder: NavOrder) {
@@ -103,6 +76,7 @@ export async function setOverviewPhoto(path: string) {
   }
 
   revalidatePath("/dashboard");
+  revalidatePath("/dashboard/beheer/overzicht");
 }
 
 export async function removeOverviewPhoto() {
@@ -132,6 +106,7 @@ export async function removeOverviewPhoto() {
   }
 
   revalidatePath("/dashboard");
+  revalidatePath("/dashboard/beheer/overzicht");
 }
 
 export async function updateSiteContent(formData: FormData) {
@@ -231,20 +206,3 @@ export async function changePassword(formData: FormData) {
   if (error) throw new Error(friendlyError(error));
 }
 
-export async function setRenovationMode(enabled: boolean) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
-
-  const { error } = await supabase.from("house_settings").upsert({
-    user_id: user.id,
-    renovation_mode: enabled,
-    updated_at: new Date().toISOString(),
-  });
-
-  if (error) throw new Error(friendlyError(error));
-
-  revalidatePath("/dashboard", "layout");
-}

@@ -1,19 +1,6 @@
-import { BEHEER_ICON_PATHS } from "../icons";
-import BeheerSubpageHeader from "../BeheerSubpageHeader";
-import ChangePasswordForm from "../ChangePasswordForm";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Instellingen: wachtwoord" };
-
-export default function BeheerWachtwoordPage() {
-  return (
-    <div className="flex flex-col gap-8">
-      <BeheerSubpageHeader
-        icon={BEHEER_ICON_PATHS.wachtwoord}
-        color="blue"
-        title="Wachtwoord"
-        subtitle="Het wachtwoord waarmee je inlogt."
-      />
-      <ChangePasswordForm />
-    </div>
-  );
+/** Deze instelling staat nu samen met andere op één pagina; oude links komen daar uit. */
+export default function Page() {
+  redirect("/dashboard/beheer/beveiliging");
 }

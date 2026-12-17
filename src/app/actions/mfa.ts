@@ -71,7 +71,7 @@ export async function confirmMfaEnroll(factorId: string, rawCode: string) {
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
   if (error) throw new Error(WRONG_CODE);
 
-  revalidatePath("/dashboard/beheer/tweestaps");
+  revalidatePath("/dashboard/beheer/beveiliging");
 }
 
 /** Zet tweestapsverificatie weer uit (alleen mogelijk nadat je met je code bent ingelogd). */
@@ -80,5 +80,5 @@ export async function disableMfa(factorId: string) {
   const supabase = await createClient();
   const { error } = await supabase.auth.mfa.unenroll({ factorId });
   if (error) throw new Error("Uitzetten mislukt. Log opnieuw in met je code en probeer het nog eens.");
-  revalidatePath("/dashboard/beheer/tweestaps");
+  revalidatePath("/dashboard/beheer/beveiliging");
 }

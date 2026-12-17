@@ -1,23 +1,6 @@
-import { createClient } from "@/lib/supabase/server";
-import { BEHEER_ICON_PATHS } from "../icons";
-import BeheerSubpageHeader from "../BeheerSubpageHeader";
-import LockCodeForm from "../LockCodeForm";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Instellingen: toegangscode" };
-
-export default async function BeheerToegangscodePage() {
-  const supabase = await createClient();
-  const { data: settings } = await supabase.from("house_settings").select("lock_code_hash").maybeSingle();
-
-  return (
-    <div className="flex flex-col gap-8">
-      <BeheerSubpageHeader
-        icon={BEHEER_ICON_PATHS.toegangscode}
-        color="gold"
-        title="Toegangscode"
-        subtitle="Een vergrendelscherm na inactiviteit."
-      />
-      <LockCodeForm hasLockCode={!!settings?.lock_code_hash} />
-    </div>
-  );
+/** Deze instelling staat nu samen met andere op één pagina; oude links komen daar uit. */
+export default function Page() {
+  redirect("/dashboard/beheer/beveiliging");
 }

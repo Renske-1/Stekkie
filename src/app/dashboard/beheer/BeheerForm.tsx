@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_LINK_LABELS, type NavLabels, type NavSection } from "@/lib/navigation";
 import { useToast } from "@/components/ToastProvider";
-import { setPageHidden, updateNavLabels, updateNavOrder } from "./actions";
+import { updateNavLabels, updateNavOrder } from "./actions";
 
 function DragHandle({ onPointerDown }: { onPointerDown: (e: React.PointerEvent) => void }) {
   return (
@@ -57,14 +57,12 @@ function InlineTextEdit({
 }
 
 /**
- * Per menuknop de tabbladen: aan/uit, een eigen naam en de volgorde. Een tabblad blijft altijd bij zijn eigen knop;
+ * Per menuknop de tabbladen: een eigen naam en de volgorde. Aan of uit zetten doe je bij de onderdelen. Een tabblad blijft altijd bij zijn eigen knop;
  * slepen kan alleen binnen een knop.
  */
-export default function BeheerForm({ groups: initialGroups, hiddenPages }: { groups: NavSection[]; hiddenPages: string[] }) {
+export default function BeheerForm({ groups: initialGroups }: { groups: NavSection[] }) {
   const { showToast } = useToast();
   const [groups, setGroups] = useState<NavSection[]>(initialGroups);
-  const [hidden, setHidden] = useState<Set<string>>(new Set(hiddenPages));
-  const [savingKey, setSavingKey] = useState<string | null>(null);
   const [dragKey, setDragKey] = useState<string | null>(null);
 
   const groupsRef = useRef(groups);
@@ -82,26 +80,6 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
       }
     }
     return labels;
-  }
-
-  async function toggle(key: string) {
-    const willHide = !hidden.has(key);
-    const flip = (hide: boolean) =>
-      setHidden((prev) => {
-        const next = new Set(prev);
-        if (hide) next.add(key);
-        else next.delete(key);
-        return next;
-      });
-    flip(willHide);
-    setSavingKey(key);
-    try {
-      await setPageHidden(key, willHide);
-    } catch {
-      flip(!willHide);
-    } finally {
-      setSavingKey(null);
-    }
   }
 
   function renameLink(key: string, newLabel: string) {
@@ -166,7 +144,6 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
           <p className="px-5 pt-1 pb-1 text-xs text-muted">Sleep aan de stippen om de tabbladen te herschikken.</p>
           <ul className="divide-y divide-border">
             {group.links.map((link) => {
-              const isHidden = hidden.has(link.key);
               return (
                 <li
                   key={link.key}
@@ -186,23 +163,6 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
                     placeholder={DEFAULT_LINK_LABELS[link.key]}
                     className="min-w-0 flex-1 bg-transparent text-sm text-foreground focus:outline-none focus:underline"
                   />
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={!isHidden}
-                    aria-label={`${link.label} tonen`}
-                    onClick={() => toggle(link.key)}
-                    disabled={savingKey === link.key}
-                    className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 ${
-                      isHidden ? "bg-black/15" : "bg-[var(--huis-accent)]"
-                    }`}
-                  >
-                    <span
-                      className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-                        isHidden ? "translate-x-0.5" : "translate-x-5"
-                      }`}
-                    />
-                  </button>
                 </li>
               );
             })}

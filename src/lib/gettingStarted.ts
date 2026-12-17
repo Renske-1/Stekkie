@@ -16,7 +16,7 @@ export function gettingStartedSteps(input: GettingStartedInput): GettingStartedS
       key: "modules",
       title: "Kies wat je wilt gebruiken",
       text: "Dan houd je alleen de onderdelen in je menu die je nodig hebt.",
-      href: "/dashboard/beheer/modules",
+      href: "/dashboard/beheer/onderdelen",
       done: input.modulesChosen,
     },
     {
@@ -44,14 +44,14 @@ export function gettingStartedSteps(input: GettingStartedInput): GettingStartedS
       key: "tweestaps",
       title: "Zet tweestapsverificatie aan",
       text: "Een code uit een app op je telefoon, zodat een gestolen wachtwoord niet genoeg is.",
-      href: "/dashboard/beheer/tweestaps",
+      href: "/dashboard/beheer/beveiliging",
       done: input.twoFactor,
     },
     {
       key: "toegangscode",
       title: "Kies een toegangscode",
       text: "Een vergrendelscherm voor als je telefoon even onbeheerd ligt.",
-      href: "/dashboard/beheer/toegangscode",
+      href: "/dashboard/beheer/beveiliging",
       done: input.lockCode,
     },
   ];

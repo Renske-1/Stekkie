@@ -43,7 +43,7 @@ export default function GettingStartedCard({ steps }: { steps: GettingStartedSte
           </h2>
           <p className="mt-1 text-xs text-muted">
             {done} van {steps.length} stappen gedaan. Gebruik je een pagina niet? Verberg die via{" "}
-            <Link href="/dashboard/beheer/paginas" className="underline hover:text-[var(--huis-accent)]">
+            <Link href="/dashboard/beheer/onderdelen" className="underline hover:text-[var(--huis-accent)]">
               Instellingen
             </Link>
             .
