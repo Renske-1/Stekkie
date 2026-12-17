@@ -15,7 +15,6 @@ import {
 } from "@/lib/agenda";
 import { useToast } from "@/components/ToastProvider";
 import Button from "@/components/ui/Button";
-import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import EditDialog from "@/components/ui/EditDialog";
 import Input from "@/components/ui/Input";
@@ -184,8 +183,6 @@ export default function AgendaView({
     return map;
   }, [external]);
 
-  const monthOccurrences = occurrences.filter((o) => o.date >= start && o.date <= end);
-  const monthExternal = external.filter((e) => e.date >= start && e.date <= end);
   const selectedList = byDay.get(selectedDay) ?? [];
   const selectedExternal = extByDay.get(selectedDay) ?? [];
   const editing = events.find((e) => e.id === editingId) ?? null;
@@ -247,7 +244,7 @@ export default function AgendaView({
       {feedErrors.length > 0 && (
         <p className="rounded-xl bg-yellow-500/10 p-4 text-sm text-yellow-700">
           Kon {feedErrors.length === 1 ? "de agenda" : "de agenda's"} {feedErrors.join(", ")} nu niet laden. Probeer het later
-          nog eens, of controleer de link onder &quot;Andere agenda&apos;s tonen&quot;.
+          nog eens, of controleer de link bij Instellingen → Agenda&apos;s koppelen.
         </p>
       )}
       <div className="rounded-xl bg-surface p-3 shadow-sm sm:p-5">
@@ -342,23 +339,6 @@ export default function AgendaView({
           </div>
         )}
       </div>
-
-      <CollapsibleSection id="agenda-alle-afspraken" title={`Alle afspraken deze maand (${monthOccurrences.length + monthExternal.length})`}>
-        <div className="rounded-xl bg-surface p-5 shadow-sm">
-        {monthOccurrences.length + monthExternal.length === 0 ? (
-          <p className="text-sm text-muted">Nog geen afspraken in deze maand.</p>
-        ) : (
-          <div className="flex flex-col divide-y divide-border">
-            {[
-              ...monthOccurrences.map((o, i) => ({ date: o.date, node: renderRow(o, `${o.event.id}-${o.date}-${i}`, true) })),
-              ...monthExternal.map((e) => ({ date: e.date, node: renderExternalRow(e, e.key, true) })),
-            ]
-              .sort((a, b) => a.date.localeCompare(b.date))
-              .map((item) => item.node)}
-          </div>
-        )}
-        </div>
-      </CollapsibleSection>
 
       <EditDialog open={addingDate !== null} onClose={() => setAddingDate(null)} title="Nieuwe afspraak">
         {addingDate !== null && (

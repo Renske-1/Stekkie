@@ -78,6 +78,13 @@ export default async function BeheerPage() {
           status: { text: startDay === 1 ? "De 1e" : `De ${startDay}e`, tone: "neutraal" },
         },
         {
+          href: "/dashboard/beheer/agenda",
+          icon: NAV_ICON_PATHS.agenda,
+          color: "accent",
+          title: "Agenda's koppelen",
+          description: "Je iCloud-, Google- of Outlook-agenda in Stekkie, of Stekkie in je telefoon.",
+        },
+        {
           href: "/dashboard/beheer/overzicht",
           icon: NAV_ICON_PATHS.overzicht,
           color: "accent",

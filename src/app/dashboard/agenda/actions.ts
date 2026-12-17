@@ -101,7 +101,7 @@ export async function createAgendaLink() {
     .upsert({ owner_id: ownerId, agenda_token: token, updated_at: new Date().toISOString() });
   if (error) throw new Error(friendlyError(error));
 
-  revalidatePath("/dashboard/agenda");
+  revalidatePath("/dashboard/beheer/agenda");
   return token;
 }
 
@@ -114,6 +114,7 @@ export async function removeAgendaLink() {
     .upsert({ owner_id: ownerId, agenda_token: null, updated_at: new Date().toISOString() });
   if (error) throw new Error(friendlyError(error));
   revalidatePath("/dashboard/agenda");
+  revalidatePath("/dashboard/beheer/agenda");
 }
 
 const MAX_FEEDS = 5;
@@ -146,6 +147,7 @@ export async function addFeed(formData: FormData) {
   const { error } = await supabase.from("calendar_feeds").insert({ name, url: checked.url });
   if (error) throw new Error(friendlyError(error));
   revalidatePath("/dashboard/agenda");
+  revalidatePath("/dashboard/beheer/agenda");
 }
 
 export async function removeFeed(id: string) {
@@ -153,4 +155,5 @@ export async function removeFeed(id: string) {
   const { error } = await supabase.from("calendar_feeds").delete().eq("id", id);
   if (error) throw new Error(friendlyError(error));
   revalidatePath("/dashboard/agenda");
+  revalidatePath("/dashboard/beheer/agenda");
 }

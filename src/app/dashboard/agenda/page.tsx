@@ -2,14 +2,11 @@ import { createClient } from "@/lib/supabase/server";
 import { currentMonth, todayISO } from "@/lib/format";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import { monthGridRange, type AgendaEvent } from "@/lib/agenda";
-import { parseExternalCalendar, providerOf, type ExternalOccurrence } from "@/lib/externalCalendar";
+import { parseExternalCalendar, type ExternalOccurrence } from "@/lib/externalCalendar";
 import { fetchFeedText } from "@/lib/feedFetch";
 import PageHeader from "@/components/PageHeader";
 import PeriodNav from "@/components/PeriodNav";
-import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import AgendaView from "./AgendaView";
-import AgendaLink from "./AgendaLink";
-import AgendaFeeds from "./AgendaFeeds";
 import { addDays } from "@/lib/format";
 import { birthdayOccurrences, type Birthday } from "@/lib/birthdays";
 
@@ -29,11 +26,10 @@ export default async function AgendaPage({
     data: { user },
   } = await supabase.auth.getUser();
 
-  const [{ data, error }, { data: split }, { data: link }, { data: householdSettings }, { data: feedRows }] = await Promise.all([
+  const [{ data, error }, { data: split }, { data: link }, { data: feedRows }] = await Promise.all([
     supabase.from("calendar_events").select("*").order("date", { ascending: true }).limit(2000),
     supabase.from("household_split").select("person1_name, person2_name").maybeSingle(),
     supabase.from("household_members").select("member_id, owner_id").maybeSingle(),
-    supabase.from("household_settings").select("agenda_token").maybeSingle(),
     supabase.from("calendar_feeds").select("id, name, url").order("created_at"),
   ]);
 
@@ -105,29 +101,6 @@ export default async function AgendaPage({
             hasKids={(kidRows ?? []).length > 0}
           />
 
-          <CollapsibleSection
-            id="agenda-andere"
-            title="Andere agenda's tonen"
-            subtitle="Toon je iCloud-, Google- of Outlook-agenda in Stekkie."
-            defaultCollapsed={feeds.length === 0}
-          >
-            <div className="rounded-xl bg-surface p-5 shadow-sm">
-              <AgendaFeeds
-                feeds={feeds.map((f) => ({ id: f.id as string, name: f.name as string, provider: providerOf(f.url as string) }))}
-              />
-            </div>
-          </CollapsibleSection>
-
-          <CollapsibleSection
-            id="agenda-koppelen"
-            title="Koppelen met je telefoon of andere agenda"
-            subtitle="Zet de Stekkie-agenda in iCloud, Google Agenda of Outlook."
-            defaultCollapsed
-          >
-            <div className="rounded-xl bg-surface p-5 shadow-sm">
-              <AgendaLink token={householdSettings?.agenda_token ?? null} />
-            </div>
-          </CollapsibleSection>
         </>
       )}
     </div>
