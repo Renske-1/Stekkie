@@ -319,9 +319,9 @@ th {
   background-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-surface-solid));
 }
 
-/* Ruimte onderin op de telefoon voor de zwevende menubalk, zodat er niets achter verdwijnt. */
+/* Ruimte onderin op de telefoon voor de vaste menubalk, zodat er niets achter verdwijnt. */
 :root {
-  --bottom-nav-space: calc(6.75rem + env(safe-area-inset-bottom));
+  --bottom-nav-space: calc(5.75rem + env(safe-area-inset-bottom));
 }
 @media (min-width: 768px) {
   :root {

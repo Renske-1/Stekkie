@@ -86,7 +86,7 @@ export default function Sidebar({
 
       <nav
         aria-label="Hoofdmenu"
-        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 flex rounded-2xl border border-white/15 bg-[#2e3628] p-1 text-white shadow-[0_8px_30px_rgba(0,0,0,0.45)] md:hidden print:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex gap-1 border-t border-white/15 bg-[#2e3628] px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] text-white shadow-[0_-6px_20px_rgba(0,0,0,0.35)] md:hidden print:hidden"
       >
         {[
           { id: "overzicht", href: TOP_LINK.href, label: TOP_LINK.label, icon: TOP_LINK.icon, active: onOverview },
