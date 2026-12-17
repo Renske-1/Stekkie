@@ -15,7 +15,7 @@ export default async function BeheerToegangscodePage() {
         icon={BEHEER_ICON_PATHS.toegangscode}
         color="gold"
         title="Toegangscode"
-        subtitle="Een vergrendelscherm na inactiviteit, en een extra check bij het openen van Documenten."
+        subtitle="Een vergrendelscherm na inactiviteit."
       />
       <LockCodeForm hasLockCode={!!settings?.lock_code_hash} />
     </div>

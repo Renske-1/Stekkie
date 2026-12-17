@@ -61,15 +61,12 @@ export default function Explorer({
   foldersEnabled,
   loadedAt,
   onChanged,
-  insecure = false,
 }: {
   folders: Folder[];
   documents: DocumentRow[];
   foldersEnabled: boolean;
   loadedAt: number;
   onChanged: () => Promise<void>;
-  /** Geen toegangscode ingesteld: klein linkje in de statusbalk. */
-  insecure?: boolean;
 }) {
   // Wat in de prullenbak ligt telt niet mee in de gewone mappen en lijsten.
   const folders = useMemo(() => allFolders.filter((f) => !f.deleted_at), [allFolders]);
@@ -992,11 +989,6 @@ export default function Explorer({
         )}
         {busy && <span className="ml-auto animate-pulse text-[var(--huis-accent)]">{busy}</span>}
         {!busy && touch && selectionCount === 0 && items.length > 0 && <span className="ml-auto">Tik om te openen, ⋯ voor meer opties</span>}
-        {!busy && !touch && insecure && (
-          <a href="/dashboard/beheer/toegangscode" className="ml-auto hover:text-[var(--huis-accent)] hover:underline" title="Stel een toegangscode in om Documenten extra te beveiligen">
-            Niet beveiligd met een toegangscode
-          </a>
-        )}
       </div>
 
       {/* Rechtermuisknop-menu */}
