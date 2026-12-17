@@ -1,5 +1,6 @@
 export const NAV_ICON_PATHS: Record<string, string> = {
-  overzicht: "M4 11l8-7 8 7M6 10v9h5v-5h2v5h5v-9",
+  overzicht: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  huis: "M4 11l8-7 8 7M6 10v9h5v-5h2v5h5v-9",
   budget: "M3 6h18v13H3zM3 10h18M17 14a1 1 0 1 0 0.01 0",
   extraInkomsten: "M4 16l6-6 4 4 6-7M15 7h5v5",
   kosten: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
@@ -77,9 +78,20 @@ export const TOP_LINK: NavLink = {
   color: "accent",
 };
 
-export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
+/** Een knop in het menu: een paar pagina's die bij elkaar horen en bovenaan als tabbladen staan. */
+export type NavSection = { id: string; label: string; icon: string; color: NavColor; links: NavLink[] };
+
+/**
+ * De vaste menuknoppen. Elke knop opent de eerste (zichtbare) pagina; de andere pagina's van die knop staan
+ * bovenaan als tabbladen. De ids zijn bewust kleine letters, zodat een opgeslagen volgorde uit het oude menu
+ * (met groepen als "Financieel" en "Huis") nergens meer op aansluit en gewoon wordt overgeslagen.
+ */
+export const NAV_GROUPS: NavSection[] = [
   {
-    label: "Financieel",
+    id: "geld",
+    label: "Geld",
+    icon: NAV_ICON_PATHS.budget,
+    color: "accent",
     links: [
       { key: "budget", href: "/dashboard/budget", label: "Vast budget", icon: NAV_ICON_PATHS.budget, color: "accent", alsoActiveOn: ["/dashboard/rekenhulp"] },
       {
@@ -91,39 +103,64 @@ export const NAV_GROUPS: { label: string; links: NavLink[] }[] = [
         alsoActiveOn: ["/dashboard/bank", "/dashboard/terugblik", "/dashboard/extra-inkomsten"],
       },
       { key: "sparen", href: "/dashboard/sparen", label: "Sparen", icon: NAV_ICON_PATHS.sparen, color: "success" },
-      { key: "kosten", href: "/dashboard/kosten", label: "Bouwkosten", icon: NAV_ICON_PATHS.kosten, color: "gold" },
-      { key: "schenkingen", href: "/dashboard/schenkingen", label: "Schenkingen", icon: NAV_ICON_PATHS.schenkingen, color: "teal" },
     ],
   },
   {
-    label: "Dagelijks",
+    id: "agenda",
+    label: "Agenda",
+    icon: NAV_ICON_PATHS.agenda,
+    color: "blue",
     links: [
       { key: "agenda", href: "/dashboard/agenda", label: "Agenda", icon: NAV_ICON_PATHS.agenda, color: "accent" },
-      { key: "boodschappenlijst", href: "/dashboard/boodschappenlijst", label: "Boodschappenlijst", icon: NAV_ICON_PATHS.boodschappenlijst, color: "teal" },
-      { key: "maaltijden", href: "/dashboard/maaltijden", label: "Maaltijden", icon: NAV_ICON_PATHS.maaltijden, color: "plum" },
       { key: "taken", href: "/dashboard/taken", label: "Taken", icon: NAV_ICON_PATHS.taken, color: "gold" },
       { key: "verjaardagen", href: "/dashboard/verjaardagen", label: "Verjaardagen", icon: NAV_ICON_PATHS.verjaardagen, color: "plum" },
       { key: "vuilnis", href: "/dashboard/vuilnis", label: "Vuilnis", icon: NAV_ICON_PATHS.vuilnis, color: "success" },
     ],
   },
   {
+    id: "eten",
+    label: "Eten",
+    icon: NAV_ICON_PATHS.maaltijden,
+    color: "plum",
+    links: [
+      { key: "boodschappenlijst", href: "/dashboard/boodschappenlijst", label: "Boodschappenlijst", icon: NAV_ICON_PATHS.boodschappenlijst, color: "teal" },
+      { key: "maaltijden", href: "/dashboard/maaltijden", label: "Maaltijden", icon: NAV_ICON_PATHS.maaltijden, color: "plum" },
+    ],
+  },
+  {
+    id: "huis",
     label: "Huis",
+    icon: NAV_ICON_PATHS.huis,
+    color: "gold",
     links: [
       { key: "onderhoud", href: "/dashboard/onderhoud", label: "Onderhoud", icon: NAV_ICON_PATHS.onderhoud, color: "gold" },
-      { key: "energie", href: "/dashboard/energie", label: "Energie", icon: NAV_ICON_PATHS.energie, color: "gold" },
       { key: "vakmensen", href: "/dashboard/vakmensen", label: "Vakmensen", icon: NAV_ICON_PATHS.vakmensen, color: "plum" },
-      { key: "documenten", href: "/dashboard/documenten", label: "Documenten", icon: NAV_ICON_PATHS.documenten, color: "blue" },
-      { key: "contracten", href: "/dashboard/contracten", label: "Contracten & garanties", icon: NAV_ICON_PATHS.contracten, color: "blue" },
+      { key: "energie", href: "/dashboard/energie", label: "Energie", icon: NAV_ICON_PATHS.energie, color: "gold" },
       { key: "auto", href: "/dashboard/auto", label: "Auto", icon: NAV_ICON_PATHS.auto, color: "blue" },
-      { key: "noodmap", href: "/dashboard/noodmap", label: "Noodmap", icon: NAV_ICON_PATHS.noodmap, color: "plum" },
       { key: "kinderen", href: "/dashboard/kinderen", label: "Kinderen", icon: NAV_ICON_PATHS.kinderen, color: "gold" },
     ],
   },
   {
-    label: "Bouw & verhuizen",
+    id: "papieren",
+    label: "Papieren",
+    icon: NAV_ICON_PATHS.documenten,
+    color: "teal",
     links: [
-      { key: "boodschappen", href: "/dashboard/boodschappen", label: "Bouwmarktlijst", icon: NAV_ICON_PATHS.boodschappen, color: "teal" },
+      { key: "documenten", href: "/dashboard/documenten", label: "Documenten", icon: NAV_ICON_PATHS.documenten, color: "blue" },
+      { key: "contracten", href: "/dashboard/contracten", label: "Contracten & garanties", icon: NAV_ICON_PATHS.contracten, color: "blue" },
+      { key: "noodmap", href: "/dashboard/noodmap", label: "Noodmap", icon: NAV_ICON_PATHS.noodmap, color: "plum" },
+    ],
+  },
+  {
+    id: "bouw",
+    label: "Bouw",
+    icon: NAV_ICON_PATHS.planning,
+    color: "gold",
+    links: [
+      { key: "kosten", href: "/dashboard/kosten", label: "Bouwkosten", icon: NAV_ICON_PATHS.kosten, color: "gold" },
+      { key: "schenkingen", href: "/dashboard/schenkingen", label: "Schenkingen", icon: NAV_ICON_PATHS.schenkingen, color: "teal" },
       { key: "planning", href: "/dashboard/planning", label: "Bouwplanning", icon: NAV_ICON_PATHS.planning, color: "accent" },
+      { key: "boodschappen", href: "/dashboard/boodschappen", label: "Bouwmarktlijst", icon: NAV_ICON_PATHS.boodschappen, color: "teal" },
       { key: "aankopen", href: "/dashboard/aankopen", label: "Inrichting", icon: NAV_ICON_PATHS.aankopen, color: "gold" },
       { key: "inspiratie", href: "/dashboard/inspiratie", label: "Ideeën", icon: NAV_ICON_PATHS.inspiratie, color: "plum" },
       { key: "fotos", href: "/dashboard/fotos", label: "Bouwfoto's", icon: NAV_ICON_PATHS.fotos, color: "plum" },
@@ -156,19 +193,12 @@ export const BEHEER_LINK: NavLink = {
 };
 
 /**
- * Pagina's die alleen zinvol zijn tijdens een verbouwing/verhuizing — voor de meeste gebruikers
- * een optionele extra, geen hoofdtaak. Verborgen tenzij `house_settings.renovation_mode` aan
- * staat (zie computeEffectiveNavGroups).
+ * Pagina's die alleen zinvol zijn tijdens een verbouwing/verhuizing. Verborgen tenzij
+ * `house_settings.renovation_mode` aan staat; samen vormen ze de knop Bouw.
  */
-export const RENOVATION_ONLY_KEYS: ReadonlySet<string> = new Set([
-  "kosten",
-  "schenkingen",
-  "planning",
-  "aankopen",
-  "inspiratie",
-  "fotos",
-  "boodschappen",
-]);
+export const RENOVATION_ONLY_KEYS: ReadonlySet<string> = new Set(
+  NAV_GROUPS.find((s) => s.id === "bouw")!.links.map((l) => l.key),
+);
 
 /**
  * Pagina's die geen eigen menu-ingang meer hebben maar een tabblad zijn van een andere pagina. Ze
@@ -177,23 +207,16 @@ export const RENOVATION_ONLY_KEYS: ReadonlySet<string> = new Set([
  */
 export const TAB_ONLY_PAGE_KEYS: ReadonlySet<string> = new Set(["extra-inkomsten"]);
 
-/** Per groeps-id de volgorde (array van link-keys) zoals de gebruiker die zelf heeft ingesteld. */
+/** Per knop-id de volgorde van de tabbladen (array van link-keys) zoals de gebruiker die zelf heeft ingesteld. */
 export type NavOrder = Record<string, string[]>;
-
-/** Een hoofdgroep in de zijbalk: `id` blijft vast (ook na hernoemen), `label` is de zichtbare naam. */
-export type NavGroupDef = { id: string; label: string };
 
 /** Per link-key een eigen naam i.p.v. de standaardlabel uit NAV_GROUPS. */
 export type NavLabels = Record<string, string>;
 
 export type NavConfig = {
-  groups?: NavGroupDef[];
   order?: NavOrder;
   labels?: NavLabels;
 };
-
-/** Standaard-groepenlijst — id === label zolang de gebruiker een groep nog niet heeft hernoemd. */
-export const DEFAULT_NAV_GROUP_DEFS: NavGroupDef[] = NAV_GROUPS.map((g) => ({ id: g.label, label: g.label }));
 
 /** Standaardnaam per link-key, om te bepalen of een eigen naam nog afwijkt (en om op te resetten). */
 export const DEFAULT_LINK_LABELS: NavLabels = Object.fromEntries(
@@ -201,56 +224,43 @@ export const DEFAULT_LINK_LABELS: NavLabels = Object.fromEntries(
 );
 
 /**
- * Berekent de daadwerkelijke groepsindeling (namen, volgorde, samenstelling) en link-namen,
- * rekening houdend met wat de gebruiker via Beheer heeft aangepast:
- * - `config.groups`: welke hoofdgroepen er zijn, hun naam en hun onderlinge volgorde. Zonder eigen
- *   aanpassing vallen we terug op de standaard drie groepen (Financieel/Bouw & verhuizen/Huis).
- * - `config.order`: per groeps-id welke links erin zitten en in welke volgorde (een link kan zo
- *   van de ene naar de andere groep versleept zijn — ook naar een zelf aangemaakte groep).
- * - `config.labels`: per link-key een eigen naam i.p.v. de standaardnaam.
- * Links die nergens expliciet genoemd worden (nieuwe pagina, of nooit aangepast) vallen terug op
- * hun oorspronkelijke standaardgroep — die blijft daarvoor bestaan via de vaste `id`, ook als de
- * gebruiker die groep intussen heeft hernoemd.
+ * De menuknoppen zoals iemand ze ziet: met de eigen volgorde van de tabbladen en eigen namen uit Instellingen.
+ * Een pagina blijft altijd bij zijn eigen knop; een opgeslagen volgorde kan pagina's alleen binnen een knop
+ * verschuiven. Pagina's die in de volgorde ontbreken (nieuw, of nooit aangepast) komen achteraan.
+ * Met `hiddenPages` vallen verborgen pagina's weg, en een knop zonder pagina's verdwijnt helemaal.
  */
-export function computeEffectiveNavGroups(
+export function computeNavSections(
   config?: NavConfig,
   renovationMode: boolean = true,
-): { id: string; label: string; links: NavLink[] }[] {
-  const groupDefs = config?.groups && config.groups.length > 0 ? config.groups : DEFAULT_NAV_GROUP_DEFS;
+  hiddenPages?: string[] | null,
+): NavSection[] {
   const order = config?.order ?? {};
   const labels = config?.labels ?? {};
+  const hidden = new Set(hiddenPages ?? []);
 
-  const allLinks = NAV_GROUPS.flatMap((g) => g.links).filter(
-    (l) => renovationMode || !RENOVATION_ONLY_KEYS.has(l.key),
+  return NAV_GROUPS.filter((s) => renovationMode || s.id !== "bouw")
+    .map((section) => {
+      const byKey = new Map(section.links.map((l) => [l.key, l]));
+      const stored = (order[section.id] ?? []).map((k) => byKey.get(k)).filter((l): l is NavLink => Boolean(l));
+      const storedKeys = new Set(stored.map((l) => l.key));
+      const links = [...new Set([...stored, ...section.links.filter((l) => !storedKeys.has(l.key))])]
+        .filter((l) => !hidden.has(l.key))
+        .map((l) => (labels[l.key] ? { ...l, label: labels[l.key] } : l));
+      return { ...section, links };
+    })
+    .filter((s) => s.links.length > 0);
+}
+
+/** Of een menulink bij deze pagina hoort (ook bij een tabblad of een dieper gelegen pagina). */
+export function isLinkActive(link: NavLink, pathname: string): boolean {
+  return (
+    pathname === link.href ||
+    pathname.startsWith(`${link.href}/`) ||
+    Boolean(link.alsoActiveOn?.some((p) => pathname === p || pathname.startsWith(`${p}/`)))
   );
-  const allLinksByKey = new Map(allLinks.map((l) => [l.key, l]));
-  const claimedKeys = new Set(Object.values(order).flat());
-  const knownGroupIds = new Set(groupDefs.map((g) => g.id));
-  // Heeft iemand eigen groepen ingesteld waar een standaardgroep (zoals "Dagelijks") niet bij zit, dan komen die pagina's
-  // in "Huis" (of anders de eerste groep) terecht in plaats van te verdwijnen.
-  const fallbackGroupId = knownGroupIds.has("Huis") ? "Huis" : groupDefs[0]?.id;
-  const defaultGroupIdForKey = new Map(
-    NAV_GROUPS.flatMap((g) => g.links.map((l) => [l.key, knownGroupIds.has(g.label) ? g.label : fallbackGroupId] as const)),
-  );
+}
 
-  function withLabel(link: NavLink): NavLink {
-    const custom = labels[link.key];
-    return custom ? { ...link, label: custom } : link;
-  }
-
-  return groupDefs.map((groupDef) => {
-    const stored = order[groupDef.id];
-    const resolved = (stored ?? []).map((key) => allLinksByKey.get(key)).filter((l): l is NavLink => Boolean(l));
-    const resolvedKeys = new Set(resolved.map((l) => l.key));
-
-    // Pagina's die standaard bij deze groep horen maar nog niet in de opgeslagen volgorde staan
-    // (nieuw toegevoegd, of nergens anders meer geclaimd) — gewoon achteraan toevoegen i.p.v. te
-    // laten verdwijnen. Geldt alleen voor de standaardgroepen; zelf aangemaakte groepen krijgen
-    // nooit ongevraagd standaardlinks.
-    const missingDefaults = allLinks.filter(
-      (l) => defaultGroupIdForKey.get(l.key) === groupDef.id && !resolvedKeys.has(l.key) && !claimedKeys.has(l.key),
-    );
-
-    return { id: groupDef.id, label: groupDef.label, links: [...resolved, ...missingDefaults].map(withLabel) };
-  });
+/** De menuknop waar deze pagina onder valt, als die er is. */
+export function activeSection(sections: NavSection[], pathname: string): NavSection | undefined {
+  return sections.find((s) => s.links.some((l) => isLinkActive(l, pathname)));
 }

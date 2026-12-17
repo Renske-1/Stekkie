@@ -95,8 +95,8 @@ export default async function BeheerPage() {
           href: "/dashboard/beheer/paginas",
           icon: NAV_ICON_PATHS.beheer,
           color: "success",
-          title: "Pagina's & navigatie",
-          description: "Voor wie het precies wil: pagina's verbergen en het menu indelen.",
+          title: "Pagina's & tabbladen",
+          description: "Voor wie het precies wil: pagina's verbergen, hernoemen of de tabbladen herschikken.",
         },
         {
           href: "/dashboard/beheer/verbouwing",
@@ -105,6 +105,19 @@ export default async function BeheerPage() {
           title: "Verbouwing of verhuizing",
           description: "Extra pagina's voor als je aan het (ver)bouwen of verhuizen bent.",
           status: settings?.renovation_mode ? { text: "Aan", tone: "neutraal" } : { text: "Uit", tone: "neutraal" },
+        },
+      ],
+    },
+    {
+      title: "Gegevens",
+      intro: "Je gegevens meenemen of afdrukken.",
+      items: [
+        {
+          href: "/dashboard/export",
+          icon: NAV_ICON_PATHS.exporteren,
+          color: "accent",
+          title: "Exporteren",
+          description: "Je gegevens als bestand, en het jaaroverzicht voor de aangifte.",
         },
       ],
     },

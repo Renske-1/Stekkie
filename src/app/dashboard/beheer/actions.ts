@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
 import { getHouseholdOwnerId } from "@/lib/household";
 import { isAdmin } from "@/lib/admin";
-import type { NavGroupDef, NavLabels, NavOrder } from "@/lib/navigation";
+import type { NavLabels, NavOrder } from "@/lib/navigation";
 import type { FeatureGroup } from "@/lib/siteContent";
 
 export async function setPageHidden(key: string, hidden: boolean) {
@@ -36,11 +36,7 @@ export async function setPageHidden(key: string, hidden: boolean) {
   revalidatePath("/dashboard", "layout");
 }
 
-/**
- * Vervangt de volledige navigatie-indeling in één keer (alle groepen tegelijk) — nodig omdat een
- * enkele sleepactie een link van de ene naar de andere groep kan verplaatsen, wat dus twee groepen
- * tegelijk raakt.
- */
+/** Vervangt de volgorde van de tabbladen van alle menuknoppen in één keer. */
 export async function updateNavOrder(navOrder: NavOrder) {
   const supabase = await createClient();
   const {
@@ -51,25 +47,6 @@ export async function updateNavOrder(navOrder: NavOrder) {
   const { error } = await supabase.from("house_settings").upsert({
     user_id: user.id,
     nav_order: navOrder,
-    updated_at: new Date().toISOString(),
-  });
-
-  if (error) throw new Error(friendlyError(error));
-
-  revalidatePath("/dashboard", "layout");
-}
-
-/** Vervangt de volledige groepenlijst (namen + volgorde) in één keer — zelfde reden als updateNavOrder. */
-export async function updateNavGroups(groups: NavGroupDef[]) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
-
-  const { error } = await supabase.from("house_settings").upsert({
-    user_id: user.id,
-    nav_groups: groups,
     updated_at: new Date().toISOString(),
   });
 

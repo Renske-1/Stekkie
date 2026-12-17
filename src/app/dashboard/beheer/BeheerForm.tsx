@@ -1,14 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { DEFAULT_LINK_LABELS, DEFAULT_NAV_GROUP_DEFS, type NavGroupDef, type NavLabels, type NavLink } from "@/lib/navigation";
+import { DEFAULT_LINK_LABELS, type NavLabels, type NavSection } from "@/lib/navigation";
 import { useToast } from "@/components/ToastProvider";
-import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
-import { setPageHidden, updateNavGroups, updateNavLabels, updateNavOrder } from "./actions";
-
-type Group = { id: string; label: string; links: NavLink[] };
-
-const EMPTY_KEY_PREFIX = "__empty__:";
+import { setPageHidden, updateNavLabels, updateNavOrder } from "./actions";
 
 function DragHandle({ onPointerDown }: { onPointerDown: (e: React.PointerEvent) => void }) {
   return (
@@ -61,33 +56,25 @@ function InlineTextEdit({
   );
 }
 
-export default function BeheerForm({ groups: initialGroups, hiddenPages }: { groups: Group[]; hiddenPages: string[] }) {
+/**
+ * Per menuknop de tabbladen: aan/uit, een eigen naam en de volgorde. Een tabblad blijft altijd bij zijn eigen knop;
+ * slepen kan alleen binnen een knop.
+ */
+export default function BeheerForm({ groups: initialGroups, hiddenPages }: { groups: NavSection[]; hiddenPages: string[] }) {
   const { showToast } = useToast();
-  const [groups, setGroups] = useState<Group[]>(initialGroups);
+  const [groups, setGroups] = useState<NavSection[]>(initialGroups);
   const [hidden, setHidden] = useState<Set<string>>(new Set(hiddenPages));
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [dragKey, setDragKey] = useState<string | null>(null);
-  const [dragGroupId, setDragGroupId] = useState<string | null>(null);
 
   const groupsRef = useRef(groups);
   useEffect(() => {
     groupsRef.current = groups;
   }, [groups]);
 
-  // Eén rijenregister over álle groepen heen (i.p.v. per groep) — nodig om ook te kunnen slepen
-  // van de ene hoofdgroep (bv. Huis) naar de andere (bv. Bouw & verhuizen). Lege groepen krijgen
-  // een placeholder-rij met een speciale key, zodat je er ook nog iets naartoe kunt slepen.
   const rowRefs = useRef<Map<string, HTMLLIElement>>(new Map());
-  const groupRowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
-  function persistGroups(next: Group[]) {
-    const defs: NavGroupDef[] = next.map((g) => ({ id: g.id, label: g.label }));
-    updateNavGroups(defs).catch((err) => {
-      showToast(err instanceof Error ? err.message : "Opslaan van groepen mislukt.", "error");
-    });
-  }
-
-  function currentLabelOverrides(source: Group[]): NavLabels {
+  function currentLabelOverrides(source: NavSection[]): NavLabels {
     const labels: NavLabels = {};
     for (const g of source) {
       for (const l of g.links) {
@@ -99,22 +86,19 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
 
   async function toggle(key: string) {
     const willHide = !hidden.has(key);
-    setHidden((prev) => {
-      const next = new Set(prev);
-      if (willHide) next.add(key);
-      else next.delete(key);
-      return next;
-    });
+    const flip = (hide: boolean) =>
+      setHidden((prev) => {
+        const next = new Set(prev);
+        if (hide) next.add(key);
+        else next.delete(key);
+        return next;
+      });
+    flip(willHide);
     setSavingKey(key);
     try {
       await setPageHidden(key, willHide);
     } catch {
-      setHidden((prev) => {
-        const next = new Set(prev);
-        if (willHide) next.delete(key);
-        else next.add(key);
-        return next;
-      });
+      flip(!willHide);
     } finally {
       setSavingKey(null);
     }
@@ -131,26 +115,6 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
     });
   }
 
-  function renameGroup(id: string, newLabel: string) {
-    const next = groups.map((g) => (g.id === id ? { ...g, label: newLabel } : g));
-    setGroups(next);
-    persistGroups(next);
-  }
-
-  function addGroup() {
-    const next = [...groups, { id: crypto.randomUUID(), label: "Nieuwe groep", links: [] }];
-    setGroups(next);
-    persistGroups(next);
-  }
-
-  function deleteGroup(id: string) {
-    return async () => {
-      const next = groups.filter((g) => g.id !== id);
-      setGroups(next);
-      await updateNavGroups(next.map((g) => ({ id: g.id, label: g.label })));
-    };
-  }
-
   function handlePointerDown(key: string, e: React.PointerEvent) {
     e.preventDefault();
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
@@ -159,41 +123,29 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
 
   function handlePointerMove(e: React.PointerEvent) {
     if (!dragKey) return;
+    const current = groupsRef.current;
+    const groupIndex = current.findIndex((g) => g.links.some((l) => l.key === dragKey));
+    if (groupIndex === -1) return;
+    const links = current[groupIndex].links;
 
     let closestKey: string | null = null;
     let closestDist = Infinity;
-    for (const [key, el] of rowRefs.current) {
-      if (key === dragKey) continue;
+    for (const link of links) {
+      const el = rowRefs.current.get(link.key);
+      if (!el || link.key === dragKey) continue;
       const rect = el.getBoundingClientRect();
-      const mid = rect.top + rect.height / 2;
-      const dist = Math.abs(e.clientY - mid);
+      const dist = Math.abs(e.clientY - (rect.top + rect.height / 2));
       if (dist < closestDist) {
         closestDist = dist;
-        closestKey = key;
+        closestKey = link.key;
       }
     }
     if (!closestKey) return;
 
-    const current = groupsRef.current;
-    const fromGroupIndex = current.findIndex((g) => g.links.some((l) => l.key === dragKey));
-    if (fromGroupIndex === -1) return;
-    const draggedLink = current[fromGroupIndex].links.find((l) => l.key === dragKey)!;
-
-    const next = current.map((g) => ({ ...g, links: g.links.filter((l) => l.key !== dragKey) }));
-
-    let toGroupIndex: number;
-    let insertIndex: number;
-    if (closestKey.startsWith(EMPTY_KEY_PREFIX)) {
-      const id = closestKey.slice(EMPTY_KEY_PREFIX.length);
-      toGroupIndex = next.findIndex((g) => g.id === id);
-      insertIndex = 0;
-    } else {
-      toGroupIndex = next.findIndex((g) => g.links.some((l) => l.key === closestKey));
-      insertIndex = toGroupIndex === -1 ? -1 : next[toGroupIndex].links.findIndex((l) => l.key === closestKey);
-    }
-    if (toGroupIndex === -1) return;
-
-    next[toGroupIndex].links.splice(insertIndex, 0, draggedLink);
+    const dragged = links.find((l) => l.key === dragKey)!;
+    const rest = links.filter((l) => l.key !== dragKey);
+    rest.splice(rest.findIndex((l) => l.key === closestKey), 0, dragged);
+    const next = current.map((g, i) => (i === groupIndex ? { ...g, links: rest } : g));
     setGroups(next);
   }
 
@@ -206,76 +158,12 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
     });
   }
 
-  function handleGroupPointerDown(id: string, e: React.PointerEvent) {
-    e.preventDefault();
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-    setDragGroupId(id);
-  }
-
-  function handleGroupPointerMove(e: React.PointerEvent) {
-    if (!dragGroupId) return;
-
-    let closestId: string | null = null;
-    let closestDist = Infinity;
-    for (const [id, el] of groupRowRefs.current) {
-      if (id === dragGroupId) continue;
-      const rect = el.getBoundingClientRect();
-      const mid = rect.top + rect.height / 2;
-      const dist = Math.abs(e.clientY - mid);
-      if (dist < closestDist) {
-        closestDist = dist;
-        closestId = id;
-      }
-    }
-    if (!closestId) return;
-
-    const current = groupsRef.current;
-    const fromIndex = current.findIndex((g) => g.id === dragGroupId);
-    const toIndex = current.findIndex((g) => g.id === closestId);
-    if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) return;
-
-    const next = [...current];
-    const [moved] = next.splice(fromIndex, 1);
-    next.splice(toIndex, 0, moved);
-    setGroups(next);
-  }
-
-  function handleGroupPointerUp() {
-    if (!dragGroupId) return;
-    setDragGroupId(null);
-    persistGroups(groupsRef.current);
-  }
-
   return (
     <div className="flex flex-col gap-4">
       {groups.map((group) => (
-        <div
-          key={group.id}
-          ref={(el) => {
-            if (el) groupRowRefs.current.set(group.id, el);
-            else groupRowRefs.current.delete(group.id);
-          }}
-          onPointerMove={handleGroupPointerMove}
-          onPointerUp={handleGroupPointerUp}
-          onPointerCancel={handleGroupPointerUp}
-          className={`rounded-xl bg-surface shadow-sm ${dragGroupId === group.id ? "bg-black/5" : ""}`}
-        >
-          <div className="flex items-center gap-2 px-5 pt-3">
-            <DragHandle onPointerDown={(e) => handleGroupPointerDown(group.id, e)} />
-            <InlineTextEdit
-              value={group.label}
-              onSave={(v) => renameGroup(group.id, v)}
-              className="min-w-0 flex-1 bg-transparent text-xs font-semibold tracking-wide text-muted uppercase focus:text-foreground focus:outline-none"
-            />
-            {group.links.length === 0 && !DEFAULT_NAV_GROUP_DEFS.some((d) => d.id === group.id) && (
-              <ConfirmDeleteButton
-                action={deleteGroup(group.id)}
-                confirmText="Groep verwijderen?"
-                className="shrink-0 text-xs text-muted hover:text-danger"
-              />
-            )}
-          </div>
-          <p className="px-5 pt-1 pb-1 pl-11 text-xs text-muted">Sleep aan de stippen om te herschikken.</p>
+        <div key={group.id} className="rounded-xl bg-surface shadow-sm">
+          <p className="px-5 pt-3 text-xs font-semibold tracking-wide text-muted uppercase">{group.label}</p>
+          <p className="px-5 pt-1 pb-1 text-xs text-muted">Sleep aan de stippen om de tabbladen te herschikken.</p>
           <ul className="divide-y divide-border">
             {group.links.map((link) => {
               const isHidden = hidden.has(link.key);
@@ -302,6 +190,7 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
                     type="button"
                     role="switch"
                     aria-checked={!isHidden}
+                    aria-label={`${link.label} tonen`}
                     onClick={() => toggle(link.key)}
                     disabled={savingKey === link.key}
                     className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 ${
@@ -317,32 +206,9 @@ export default function BeheerForm({ groups: initialGroups, hiddenPages }: { gro
                 </li>
               );
             })}
-            {group.links.length === 0 && (
-              <li
-                ref={(el) => {
-                  const key = `${EMPTY_KEY_PREFIX}${group.id}`;
-                  if (el) rowRefs.current.set(key, el);
-                  else rowRefs.current.delete(key);
-                }}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                onPointerCancel={handlePointerUp}
-                className="px-5 py-4 text-sm text-muted"
-              >
-                Sleep hier een pagina naartoe.
-              </li>
-            )}
           </ul>
         </div>
       ))}
-
-      <button
-        type="button"
-        onClick={addGroup}
-        className="w-fit rounded-lg px-3 py-2 text-sm text-muted hover:bg-black/5 hover:text-foreground"
-      >
-        + Nieuwe groep
-      </button>
     </div>
   );
 }

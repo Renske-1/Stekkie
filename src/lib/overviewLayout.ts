@@ -14,14 +14,22 @@ const KEYS = OVERVIEW_BLOCKS.map((b) => b.key);
 
 export type OverviewLayout = { order: string[]; hidden: string[] };
 
-export const DEFAULT_LAYOUT: OverviewLayout = { order: KEYS, hidden: [] };
+/**
+ * Standaard een rustig Overzicht: snel een uitgave toevoegen, vandaag en binnenkort, en je maand tot nu toe
+ * (plus de bouw, die alleen bij een verbouwing verschijnt). De rest zet je aan via Instellingen.
+ */
+export const DEFAULT_LAYOUT: OverviewLayout = {
+  order: ["snel", "binnenkort", "maand", ...KEYS.filter((k) => !["snel", "binnenkort", "maand"].includes(k))],
+  hidden: ["afsluiting", "cijfers", "woonlasten", "grafieken"],
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const known = (value: unknown): string[] => (Array.isArray(value) ? value.filter((k): k is string => typeof k === "string" && KEYS.includes(k)) : []);
 
 /** Maakt van wat er is opgeslagen een geldige indeling: onbekende blokken vallen weg, nieuwe blokken komen achteraan. */
 export function sanitizeLayout(raw: unknown): OverviewLayout {
-  const source = isRecord(raw) ? raw : {};
+  if (!isRecord(raw)) return { order: [...DEFAULT_LAYOUT.order], hidden: [...DEFAULT_LAYOUT.hidden] };
+  const source = raw;
   const order = [...new Set(known(source.order))];
   for (const key of KEYS) if (!order.includes(key)) order.push(key);
   return { order, hidden: [...new Set(known(source.hidden))] };

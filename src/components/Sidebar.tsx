@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { logout } from "@/app/actions/auth";
 import ThemeToggle from "@/components/ThemeToggle";
 import NotificationBell from "@/components/NotificationBell";
@@ -11,12 +11,11 @@ import type { Reminder } from "@/lib/notifications";
 import {
   NAV_COLOR_CLASSES,
   TOP_LINK,
-  EXPORT_LINK,
   MELDINGEN_LINK,
   BEHEER_LINK,
-  computeEffectiveNavGroups,
+  activeSection,
   type NavColor,
-  type NavConfig,
+  type NavSection,
 } from "@/lib/navigation";
 
 function NavIcon({ path, color, active }: { path: string; color: NavColor; active: boolean }) {
@@ -46,52 +45,26 @@ function NavIcon({ path, color, active }: { path: string; color: NavColor; activ
 
 export default function Sidebar({
   reminders = [],
-  hiddenPages = [],
-  navConfig,
+  sections = [],
   isAdmin = false,
-  renovationMode = false,
 }: {
   reminders?: Reminder[];
-  hiddenPages?: string[];
-  navConfig?: NavConfig;
+  sections?: NavSection[];
   isAdmin?: boolean;
-  renovationMode?: boolean;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+  const current = activeSection(sections, pathname);
+  const onOverview = pathname === TOP_LINK.href;
 
-  // Onthoudt per apparaat welke groepen zijn ingeklapt — 16 losse links in 1 zijbalk is veel.
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("sidebar-collapsed-groups");
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (stored) setCollapsedGroups(new Set(JSON.parse(stored)));
-    } catch {
-      // Genegeerd: bijv. privénavigatie zonder toegang tot localStorage.
-    }
-  }, []);
+  // Op de telefoon staan Overzicht en de eerste drie knoppen vast onderin; de rest zit achter "Meer".
+  const barSections = sections.slice(0, 3);
+  const moreActive = !onOverview && !barSections.some((s) => s.id === current?.id);
 
-  function toggleGroup(groupId: string) {
-    setCollapsedGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(groupId)) next.delete(groupId);
-      else next.add(groupId);
-      try {
-        localStorage.setItem("sidebar-collapsed-groups", JSON.stringify([...next]));
-      } catch {
-        // Genegeerd.
-      }
-      return next;
-    });
-  }
-
-  const visibleGroups = computeEffectiveNavGroups(navConfig, renovationMode)
-    .map((group) => ({
-      ...group,
-      links: group.links.filter((link) => !hiddenPages.includes(link.key)),
-    }))
-    .filter((group) => group.links.length > 0);
+  const itemClass = (active: boolean) =>
+    `flex items-center gap-3 rounded-full px-2 py-1.5 text-sm transition ${
+      active ? "bg-white/[0.09] text-white ring-1 ring-inset ring-white/10" : "text-gray-200 hover:bg-white/10"
+    }`;
 
   return (
     <>
@@ -99,20 +72,42 @@ export default function Sidebar({
         <Link href={TOP_LINK.href}>
           <Logo className="h-8 w-auto" tone="onDark" />
         </Link>
-        <div className="flex items-center gap-1">
-          <NotificationBell reminders={reminders} />
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            aria-label="Menu openen"
-            className="rounded-lg p-2 hover:bg-white/10"
+        <NotificationBell reminders={reminders} />
+      </div>
+
+      <nav
+        aria-label="Hoofdmenu"
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-white/10 bg-[var(--color-sidebar-bg)] pb-[env(safe-area-inset-bottom)] text-white md:hidden print:hidden"
+      >
+        {[
+          { id: "overzicht", href: TOP_LINK.href, label: TOP_LINK.label, icon: TOP_LINK.icon, color: TOP_LINK.color, active: onOverview },
+          ...barSections.map((s) => ({ id: s.id, href: s.links[0].href, label: s.label, icon: s.icon, color: s.color, active: current?.id === s.id })),
+        ].map((item) => (
+          <Link
+            key={item.id}
+            href={item.href}
+            aria-current={item.active ? "page" : undefined}
+            className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] ${item.active ? "text-white" : "text-gray-400"}`}
           >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <NavIcon path={item.icon} color={item.color} active={item.active} />
+            {item.label}
+          </Link>
+        ))}
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] ${moreActive ? "text-white" : "text-gray-400"}`}
+        >
+          <span
+            className={`flex h-8 w-8 items-center justify-center rounded-full ${moreActive ? "bg-white/20" : "bg-white/[0.06]"}`}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path strokeLinecap="round" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
-          </button>
-        </div>
-      </div>
+          </span>
+          Meer
+        </button>
+      </nav>
 
       {open && (
         <div
@@ -126,7 +121,7 @@ export default function Sidebar({
         // Bewust een gewone `transform` en geen Tailwind `translate-x-*`: die werken via CSS-variabelen
         // (@property) en het losse `translate`-kenmerk, en Safari op de iPhone schoof het menu daarmee niet
         // in beeld — het scherm werd wel donker, maar het menu bleef buiten beeld. Op de telefoon schuift
-        // het menu van rechts in (bij de menuknop); vanaf md staat het vast links.
+        // het menu van rechts in (via "Meer" onderin); vanaf md staat het vast links.
         className={`print:hidden fixed inset-y-0 right-0 md:right-auto md:left-0 z-50 flex w-64 shrink-0 flex-col justify-between overflow-y-auto bg-gradient-to-b from-[#12160f] to-[#0b0e08] border-l md:border-l-0 md:border-r border-white/5 text-white transition-[transform] duration-200 md:static md:z-auto md:w-60 md:[transform:none] ${
           open ? "[transform:none]" : "[transform:translateX(100%)]"
         }`}
@@ -137,7 +132,9 @@ export default function Sidebar({
               <Logo className="h-8 w-auto" tone="onDark" />
             </Link>
             <div className="flex items-center gap-1">
-              <NotificationBell reminders={reminders} />
+              <span className="hidden md:inline-flex">
+                <NotificationBell reminders={reminders} />
+              </span>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
@@ -173,79 +170,33 @@ export default function Sidebar({
                 </svg>
                 Zoeken
               </span>
-              <span className="text-xs text-gray-400">Ctrl+K</span>
+              <span className="hidden text-xs text-gray-400 md:inline">Ctrl+K</span>
             </button>
           </div>
-          <nav className="flex flex-col gap-4 px-3">
-            <Link
-              href={TOP_LINK.href}
-              onClick={() => setOpen(false)}
-              className={`flex items-center gap-3 rounded-full px-2 py-1.5 text-sm font-medium transition ${
-                pathname === TOP_LINK.href
-                  ? "bg-white/[0.09] text-white ring-1 ring-inset ring-white/10"
-                  : "text-gray-200 hover:bg-white/10"
-              }`}
-            >
-              <NavIcon path={TOP_LINK.icon} color={TOP_LINK.color} active={pathname === TOP_LINK.href} />
+          <nav className="flex flex-col gap-1 px-3">
+            <Link href={TOP_LINK.href} onClick={() => setOpen(false)} className={`${itemClass(onOverview)} font-medium`}>
+              <NavIcon path={TOP_LINK.icon} color={TOP_LINK.color} active={onOverview} />
               {TOP_LINK.label}
             </Link>
-            {visibleGroups.map((group) => {
-              const hasActiveLink = group.links.some((link) => link.href === pathname || link.alsoActiveOn?.includes(pathname));
-              const isCollapsed = collapsedGroups.has(group.id) && !hasActiveLink;
+            {sections.map((section) => {
+              const active = current?.id === section.id;
               return (
-                <div key={group.id}>
-                  <button
-                    type="button"
-                    onClick={() => toggleGroup(group.id)}
-                    className="flex w-full items-center gap-1 px-2 pb-1 text-xs font-semibold tracking-wide text-gray-400 uppercase hover:text-gray-200"
-                  >
-                    <svg
-                      width="10"
-                      height="10"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="3"
-                      className={`shrink-0 transition-transform ${isCollapsed ? "-rotate-90" : ""}`}
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
-                    </svg>
-                    {group.label}
-                  </button>
-                  {!isCollapsed && (
-                    <div className="flex flex-col gap-1">
-                      {group.links.map((link) => {
-                        const active = pathname === link.href || Boolean(link.alsoActiveOn?.includes(pathname));
-                        return (
-                          <Link
-                            key={link.href}
-                            href={link.href}
-                            onClick={() => setOpen(false)}
-                            className={`flex items-center gap-3 rounded-full px-2 py-1.5 text-sm transition ${
-                              active ? "bg-white/[0.09] text-white ring-1 ring-inset ring-white/10" : "text-gray-200 hover:bg-white/10"
-                            }`}
-                          >
-                            <NavIcon path={link.icon} color={link.color} active={active} />
-                            {link.label}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
+                <Link
+                  key={section.id}
+                  href={section.links[0].href}
+                  onClick={() => setOpen(false)}
+                  className={`${itemClass(active)} font-medium`}
+                >
+                  <NavIcon path={section.icon} color={section.color} active={active} />
+                  {section.label}
+                </Link>
               );
             })}
           </nav>
         </div>
 
-        <div className="flex flex-col gap-1 px-3 pb-6">
-          <Link
-            href={MELDINGEN_LINK.href}
-            onClick={() => setOpen(false)}
-            className={`flex items-center gap-3 rounded-full px-2 py-1.5 text-sm transition ${
-              pathname === MELDINGEN_LINK.href ? "bg-white/10 text-white" : "text-gray-200 hover:bg-white/10"
-            }`}
-          >
+        <div className="flex flex-col gap-1 px-3 pb-6 pt-6">
+          <Link href={MELDINGEN_LINK.href} onClick={() => setOpen(false)} className={itemClass(pathname === MELDINGEN_LINK.href)}>
             <NavIcon path={MELDINGEN_LINK.icon} color={MELDINGEN_LINK.color} active={pathname === MELDINGEN_LINK.href} />
             <span className="flex-1">{MELDINGEN_LINK.label}</span>
             {reminders.length > 0 && (
@@ -254,26 +205,15 @@ export default function Sidebar({
               </span>
             )}
           </Link>
-          <Link
-            href={EXPORT_LINK.href}
-            onClick={() => setOpen(false)}
-            className={`flex items-center gap-3 rounded-full px-2 py-1.5 text-sm transition ${
-              pathname.startsWith(EXPORT_LINK.href) ? "bg-white/10 text-white" : "text-gray-200 hover:bg-white/10"
-            }`}
-          >
-            <NavIcon path={EXPORT_LINK.icon} color={EXPORT_LINK.color} active={pathname.startsWith(EXPORT_LINK.href)} />
-            {EXPORT_LINK.label}
-          </Link>
-          <Link
-            href={BEHEER_LINK.href}
-            onClick={() => setOpen(false)}
-            className={`flex items-center gap-3 rounded-full px-2 py-1.5 text-sm transition ${
-              pathname === BEHEER_LINK.href ? "bg-white/10 text-white" : "text-gray-200 hover:bg-white/10"
-            }`}
-          >
-            <NavIcon path={BEHEER_LINK.icon} color={BEHEER_LINK.color} active={pathname === BEHEER_LINK.href} />
-            {BEHEER_LINK.label}
-          </Link>
+          {(() => {
+            const active = pathname.startsWith(BEHEER_LINK.href) || pathname.startsWith("/dashboard/export");
+            return (
+              <Link href={BEHEER_LINK.href} onClick={() => setOpen(false)} className={itemClass(active)}>
+                <NavIcon path={BEHEER_LINK.icon} color={BEHEER_LINK.color} active={active} />
+                {BEHEER_LINK.label}
+              </Link>
+            );
+          })()}
           <div className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-gray-300">
             <span>Thema</span>
             <ThemeToggle className="text-gray-300 hover:bg-white/10" />

@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { NAV_ICON_PATHS, computeEffectiveNavGroups } from "@/lib/navigation";
+import { NAV_ICON_PATHS, computeNavSections } from "@/lib/navigation";
 import BeheerSubpageHeader from "../BeheerSubpageHeader";
 import BeheerForm from "../BeheerForm";
 
@@ -9,16 +9,13 @@ export default async function BeheerPaginasPage() {
   const supabase = await createClient();
   const { data: settings } = await supabase
     .from("house_settings")
-    .select("hidden_pages, nav_order, nav_groups, nav_labels, renovation_mode")
+    .select("hidden_pages, nav_order, nav_labels, renovation_mode")
     .maybeSingle();
 
   const hiddenPages = settings?.hidden_pages ?? [];
-  const groups = computeEffectiveNavGroups(
-    {
-      groups: settings?.nav_groups ?? undefined,
-      order: settings?.nav_order ?? undefined,
-      labels: settings?.nav_labels ?? undefined,
-    },
+  // Zonder hiddenPages: verborgen pagina's moeten hier juist zichtbaar blijven, om ze weer aan te zetten.
+  const sections = computeNavSections(
+    { order: settings?.nav_order ?? undefined, labels: settings?.nav_labels ?? undefined },
     settings?.renovation_mode ?? false,
   );
 
@@ -27,16 +24,16 @@ export default async function BeheerPaginasPage() {
       <BeheerSubpageHeader
         icon={NAV_ICON_PATHS.beheer}
         color="success"
-        title="Pagina's & navigatie"
-        subtitle="Verberg pagina's die je niet gebruikt, sleep de volgorde, of maak eigen groepen en namen."
+        title="Pagina's & tabbladen"
+        subtitle="Elke knop in het menu heeft een paar tabbladen. Verberg wat je niet gebruikt, geef een eigen naam of sleep de volgorde."
       />
       {!settings?.renovation_mode && (
         <p className="text-xs text-muted">
-          De verbouwing-pagina&apos;s (Bouwkosten, Schenkingen, Bouwplanning, Inrichting, Bouwfoto&apos;s, Ideeën en
-          Bouwmarktlijst) staan hier niet bij zolang &quot;Verbouwing/verhuizing&quot; uit staat.
+          De knop Bouw (Bouwkosten, Schenkingen, Bouwplanning, Inrichting, Bouwfoto&apos;s, Ideeën en
+          Bouwmarktlijst) staat hier niet bij zolang &quot;Verbouwing/verhuizing&quot; uit staat.
         </p>
       )}
-      <BeheerForm groups={groups} hiddenPages={hiddenPages} />
+      <BeheerForm groups={sections} hiddenPages={hiddenPages} />
     </div>
   );
 }

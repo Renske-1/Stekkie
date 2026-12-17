@@ -46,3 +46,13 @@ describe("moveBlock", () => {
     expect(moveBlock(["a", "b"], "z", "up")).toEqual(["a", "b"]);
   });
 });
+
+describe("standaard Overzicht", () => {
+  it("toont zonder eigen keuze alleen de drie rustige blokken (en de bouw)", () => {
+    expect(visibleBlocks(sanitizeLayout(null))).toEqual(["snel", "binnenkort", "maand", "bouw"]);
+  });
+
+  it("houdt een eigen keuze zoals hij was", () => {
+    expect(sanitizeLayout({ order: keys, hidden: [] }).hidden).toEqual([]);
+  });
+});

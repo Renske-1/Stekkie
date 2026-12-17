@@ -1,99 +1,74 @@
 import { describe, expect, it } from "vitest";
-import { RENOVATION_ONLY_KEYS, computeEffectiveNavGroups } from "./navigation";
+import { RENOVATION_ONLY_KEYS, activeSection, computeNavSections, isLinkActive } from "./navigation";
 import { BOEKJE_TABS, visibleTabs } from "./tabs";
 
-const keysOf = (groups: ReturnType<typeof computeEffectiveNavGroups>) =>
-  groups.flatMap((g) => g.links.map((l) => l.key));
+const keysOf = (sections: ReturnType<typeof computeNavSections>) => sections.flatMap((s) => s.links.map((l) => l.key));
 
-describe("computeEffectiveNavGroups", () => {
-  it("toont met verbouwingsmodus alle pagina's", () => {
-    const keys = keysOf(computeEffectiveNavGroups(undefined, true));
-    for (const key of RENOVATION_ONLY_KEYS) expect(keys).toContain(key);
+describe("de menuknoppen", () => {
+  it("heeft zes knoppen zonder verbouwing (met Overzicht erbij)", () => {
+    expect(computeNavSections(undefined, false).map((s) => s.id)).toEqual(["geld", "agenda", "eten", "huis", "papieren"]);
   });
 
-  it("verbergt de verbouwingspagina's zonder verbouwingsmodus", () => {
-    const keys = keysOf(computeEffectiveNavGroups(undefined, false));
+  it("krijgt de knop Bouw alleen bij een verbouwing", () => {
+    expect(computeNavSections(undefined, true).map((s) => s.id)).toContain("bouw");
+    const keys = keysOf(computeNavSections(undefined, false));
     for (const key of RENOVATION_ONLY_KEYS) expect(keys).not.toContain(key);
-    expect(keys).toContain("budget");
-    expect(keys).toContain("huishoudboekje");
-    expect(keys).not.toContain("onvoorzien");
   });
 
-  it("laat een eigen volgorde en naam zien", () => {
-    const groups = computeEffectiveNavGroups(
-      { order: { Financieel: ["sparen", "budget"] }, labels: { budget: "Mijn budget" } },
-      true,
-    );
-    const financieel = groups.find((g) => g.id === "Financieel")!;
-    expect(financieel.links.slice(0, 2).map((l) => l.key)).toEqual(["sparen", "budget"]);
-    expect(financieel.links.find((l) => l.key === "budget")!.label).toBe("Mijn budget");
+  it("zet samen wat bij elkaar hoort", () => {
+    const byId = Object.fromEntries(computeNavSections(undefined, false).map((s) => [s.id, s.links.map((l) => l.key)]));
+    expect(byId.geld).toEqual(["budget", "huishoudboekje", "sparen"]);
+    expect(byId.agenda).toEqual(["agenda", "taken", "verjaardagen", "vuilnis"]);
+    expect(byId.eten).toEqual(["boodschappenlijst", "maaltijden"]);
+    expect(byId.papieren).toEqual(["documenten", "contracten", "noodmap"]);
   });
 
-  it("raakt geen enkele pagina kwijt door een eigen volgorde", () => {
-    const all = keysOf(computeEffectiveNavGroups(undefined, true)).sort();
-    const reordered = keysOf(computeEffectiveNavGroups({ order: { Huis: ["tips"] } }, true)).sort();
-    expect(reordered).toEqual(all);
+  it("zet Bankafschrift, Terugblik, Extra inkomsten en Wat is normaal? niet als eigen tabblad: ze horen bij een pagina", () => {
+    const keys = keysOf(computeNavSections(undefined, true));
+    for (const gone of ["bank", "rekenhulp", "terugblik", "extra-inkomsten", "onvoorzien"]) expect(keys).not.toContain(gone);
   });
 });
 
-describe("de indeling van het menu", () => {
-  const groups = computeEffectiveNavGroups(undefined, true);
-
-  it("heeft de groepen in een vaste volgorde", () => {
-    expect(groups.map((g) => g.id)).toEqual(["Financieel", "Dagelijks", "Huis", "Bouw & verhuizen"]);
+describe("eigen instellingen", () => {
+  it("laat een eigen volgorde en naam zien", () => {
+    const geld = computeNavSections({ order: { geld: ["sparen", "budget"] }, labels: { budget: "Mijn budget" } }, false)[0];
+    expect(geld.links.map((l) => l.key)).toEqual(["sparen", "budget", "huishoudboekje"]);
+    expect(geld.links.find((l) => l.key === "budget")!.label).toBe("Mijn budget");
   });
 
-  it("zet Bankafschrift, Terugblik, Extra inkomsten en Wat is normaal? niet meer in het menu: ze zijn tabbladen", () => {
-    const keys = keysOf(groups);
-    for (const gone of ["bank", "rekenhulp", "terugblik", "tijdlijn", "tips", "extra-inkomsten"]) expect(keys).not.toContain(gone);
+  it("negeert een opgeslagen volgorde uit het oude menu en verschuift nooit een pagina naar een andere knop", () => {
+    const all = keysOf(computeNavSections(undefined, true));
+    const odd = computeNavSections({ order: { Huis: ["agenda", "budget"], geld: ["agenda", "extra-inkomsten"] } }, true);
+    expect(keysOf(odd)).toEqual(all);
+    expect(odd.find((s) => s.id === "geld")!.links.map((l) => l.key)).not.toContain("agenda");
   });
 
-  it("toont Bouwkosten en Schenkingen alleen bij verbouwing", () => {
-    const without = keysOf(computeEffectiveNavGroups(undefined, false));
-    expect(without).not.toContain("kosten");
-    expect(without).not.toContain("schenkingen");
-    expect(keysOf(groups)).toContain("kosten");
+  it("laat verborgen pagina's weg en een lege knop verdwijnt", () => {
+    const sections = computeNavSections(undefined, false, ["boodschappenlijst", "maaltijden", "taken"]);
+    expect(sections.map((s) => s.id)).not.toContain("eten");
+    expect(keysOf(sections)).not.toContain("taken");
+  });
+});
+
+describe("welke knop actief is", () => {
+  const sections = computeNavSections(undefined, false);
+
+  it("vindt de knop ook op een tabblad van een pagina of een dieper gelegen pagina", () => {
+    expect(activeSection(sections, "/dashboard/extra-inkomsten")?.id).toBe("geld");
+    expect(activeSection(sections, "/dashboard/rekenhulp")?.id).toBe("geld");
+    expect(activeSection(sections, "/dashboard/noodmap/financien")?.id).toBe("papieren");
+    expect(activeSection(sections, "/dashboard")).toBeUndefined();
   });
 
-  it("houdt het menu zonder verbouwing kort", () => {
-    expect(keysOf(computeEffectiveNavGroups(undefined, false)).length).toBeLessThanOrEqual(18);
-  });
-
-  it("laat niemand pagina's kwijtraken die eigen groepen heeft ingesteld zonder de nieuwe groep", () => {
-    const custom = computeEffectiveNavGroups({ groups: [{ id: "Financieel", label: "Geld" }, { id: "Huis", label: "Thuis" }] }, true);
-    const all = keysOf(custom);
-    expect(all).toContain("agenda");
-    expect(all).toContain("taken");
-    expect(custom.find((g) => g.id === "Huis")!.links.map((l) => l.key)).toContain("agenda");
+  it("verwart geen pagina's met een gelijk begin", () => {
+    const boodschappenlijst = sections.flatMap((s) => s.links).find((l) => l.key === "boodschappenlijst")!;
+    expect(isLinkActive(boodschappenlijst, "/dashboard/boodschappen")).toBe(false);
   });
 });
 
 describe("Extra inkomsten als tabblad van het Huishoudboekje", () => {
-  it("houdt het Huishoudboekje gemarkeerd op de pagina Extra inkomsten", () => {
-    const boekje = keysOf(computeEffectiveNavGroups(undefined, true)).includes("huishoudboekje");
-    expect(boekje).toBe(true);
-    const link = computeEffectiveNavGroups(undefined, true).flatMap((g) => g.links).find((l) => l.key === "huishoudboekje")!;
-    expect(link.alsoActiveOn).toContain("/dashboard/extra-inkomsten");
-  });
-
-  it("slaat een oude opgeslagen volgorde met extra-inkomsten zonder fouten over", () => {
-    const groups = computeEffectiveNavGroups({ order: { Financieel: ["extra-inkomsten", "budget"] } }, true);
-    const financieel = groups.find((g) => g.id === "Financieel")!;
-    expect(financieel.links[0].key).toBe("budget");
-    expect(keysOf(groups)).not.toContain("extra-inkomsten");
-  });
-
   it("verbergt het tabblad als het onderdeel uit staat", () => {
     expect(visibleTabs(BOEKJE_TABS, ["extra-inkomsten"]).map((t) => t.href)).not.toContain("/dashboard/extra-inkomsten");
     expect(visibleTabs(BOEKJE_TABS, []).map((t) => t.href)).toContain("/dashboard/extra-inkomsten");
-  });
-});
-
-describe("Contracten & garanties", () => {
-  it("staat in Huis, direct na Documenten", () => {
-    const huis = computeEffectiveNavGroups(undefined, true).find((g) => g.id === "Huis")!.links.map((l) => l.key);
-    expect(huis.indexOf("contracten")).toBe(huis.indexOf("documenten") + 1);
-    const financieel = computeEffectiveNavGroups(undefined, true).find((g) => g.id === "Financieel")!.links.map((l) => l.key);
-    expect(financieel).not.toContain("contracten");
   });
 });
