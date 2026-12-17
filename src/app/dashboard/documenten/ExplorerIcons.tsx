@@ -96,5 +96,6 @@ export const ICONS = {
   sidebar: "M4 5h16v14H4zM9 5v14",
   close: "M6 6l12 12M18 6L6 18",
   plus: "M12 5v14M5 12h14",
+  restore: "M4 10a8 8 0 1 1 2.3 5.7M4 4v6h6",
   selectAll: "M4 4h16v16H4zM8 12l3 3 5-6",
 };

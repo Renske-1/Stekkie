@@ -16,6 +16,8 @@ type SectionDef = {
   table: string;
   select: string;
   orderBy: string;
+  /** Rijen in de prullenbak (deleted_at gevuld) overslaan. */
+  skipDeleted?: boolean;
   columns: ExportColumn[];
 };
 
@@ -127,6 +129,7 @@ const SECTION_DEFS: Record<string, SectionDef> = {
     table: "documents",
     select: "name, created_at",
     orderBy: "created_at",
+    skipDeleted: true,
     columns: [
       { key: "name", label: "Bestand", type: "text" },
       { key: "created_at", label: "Toegevoegd op", type: "date" },
@@ -212,7 +215,8 @@ export async function getExportData(sectionKeys: string[]): Promise<ExportSectio
   const results = await Promise.all(
     validKeys.map((key) => {
       const def = SECTION_DEFS[key];
-      return supabase.from(def.table).select(def.select).order(def.orderBy, { ascending: true });
+      const query = supabase.from(def.table).select(def.select).order(def.orderBy, { ascending: true });
+      return def.skipDeleted ? query.is("deleted_at", null) : query;
     }),
   );
 

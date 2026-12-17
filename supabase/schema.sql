@@ -1801,3 +1801,11 @@ begin
     t
   );
 end $$;
+
+-- 76. Prullenbak voor Documenten: verwijderen zet een tijdstip in deleted_at i.p.v. de rij weg te gooien.
+-- Een map en alles erin krijgen hetzelfde tijdstip, zodat terugzetten precies die inhoud terugbrengt.
+alter table documents add column if not exists deleted_at timestamptz;
+alter table document_folders add column if not exists deleted_at timestamptz;
+
+create index if not exists documents_deleted_idx on documents (deleted_at) where deleted_at is not null;
+create index if not exists document_folders_deleted_idx on document_folders (deleted_at) where deleted_at is not null;

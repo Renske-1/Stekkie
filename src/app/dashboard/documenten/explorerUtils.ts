@@ -1,4 +1,4 @@
-export type Folder = { id: string; parent_id: string | null; name: string; created_at: string };
+export type Folder = { id: string; parent_id: string | null; name: string; created_at: string; deleted_at?: string | null };
 
 export type DocumentRow = {
   id: string;
@@ -7,6 +7,7 @@ export type DocumentRow = {
   storage_path: string;
   created_at: string;
   folder_id: string | null;
+  deleted_at?: string | null;
   url: string | null;
 };
 

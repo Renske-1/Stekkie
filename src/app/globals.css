@@ -318,3 +318,16 @@ th {
 :root[data-theme="dark"] select option:checked {
   background-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-surface-solid));
 }
+
+/* Pagina's die het hele scherm vullen (zoals Documenten): geen rand en geen maximale breedte om de inhoud heen. */
+main:has([data-fullpage]) {
+  padding: 4rem 0 0;
+}
+main:has([data-fullpage]) > div {
+  max-width: none;
+}
+@media (min-width: 768px) {
+  main:has([data-fullpage]) {
+    padding: 0;
+  }
+}

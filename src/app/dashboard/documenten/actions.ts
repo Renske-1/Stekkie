@@ -100,7 +100,7 @@ export async function getDocuments() {
   const supabase = await createClient();
   const [{ data }, folderResult] = await Promise.all([
     supabase.from("documents").select("*").order("created_at", { ascending: false }),
-    supabase.from("document_folders").select("id, parent_id, name, created_at").order("name"),
+    supabase.from("document_folders").select("*").order("name"),
   ]);
 
   const rows = data ?? [];
@@ -122,7 +122,7 @@ export async function getDocumentDownloadUrl(path: string, name: string) {
   return data?.signedUrl ?? null;
 }
 
-type Folder = { id: string; parent_id: string | null; name: string; created_at: string };
+type Folder = { id: string; parent_id: string | null; name: string; created_at: string; deleted_at?: string | null };
 
 function cleanName(raw: string) {
   const name = raw.trim().replace(/\s+/g, " ");
@@ -133,7 +133,7 @@ function cleanName(raw: string) {
 }
 
 async function allFolders(supabase: Awaited<ReturnType<typeof createClient>>) {
-  const { data, error } = await supabase.from("document_folders").select("id, parent_id, name, created_at");
+  const { data, error } = await supabase.from("document_folders").select("*");
   if (error) throw new Error("Mappen zijn nog niet beschikbaar. Draai eerst de database-update voor Documenten in mappen.");
   return (data ?? []) as Folder[];
 }
@@ -169,7 +169,7 @@ export async function createFolder(name: string, parentId: string | null) {
   const folders = await allFolders(supabase);
   const clean = uniqueName(
     cleanName(name),
-    folders.filter((f) => f.parent_id === parentId).map((f) => f.name),
+    folders.filter((f) => f.parent_id === parentId && !f.deleted_at).map((f) => f.name),
   );
   const { data, error } = await supabase
     .from("document_folders")
@@ -187,7 +187,7 @@ export async function renameFolder(id: string, name: string) {
   const folder = folders.find((f) => f.id === id);
   if (!folder) throw new Error("Deze map bestaat niet meer.");
   const clean = cleanName(name);
-  const clash = folders.some((f) => f.id !== id && f.parent_id === folder.parent_id && f.name.toLowerCase() === clean.toLowerCase());
+  const clash = folders.some((f) => f.id !== id && !f.deleted_at && f.parent_id === folder.parent_id && f.name.toLowerCase() === clean.toLowerCase());
   if (clash) throw new Error(`Er staat al een map met de naam "${clean}" op deze plek.`);
   const { error } = await supabase.from("document_folders").update({ name: clean }).eq("id", id);
   if (error) throw new Error(friendlyError(error));
@@ -201,7 +201,7 @@ export async function renameDocument(id: string, name: string) {
   revalidatePath("/dashboard/documenten");
 }
 
-/** Verwijdert bestanden en mappen; een map neemt (net als in Windows) alles wat erin staat mee. */
+/** Definitief verwijderen (vanuit de prullenbak); een map neemt alles wat erin staat mee. */
 export async function deleteItems(documentIds: string[], folderIds: string[]) {
   const supabase = await createClient();
 
@@ -245,7 +245,7 @@ export async function moveItems(documentIds: string[], folderIds: string[], targ
       if (targetId && descendantsOf(folders, folderIds).has(targetId)) {
         throw new Error("Een map kan niet in zichzelf of in een eigen submap worden gezet.");
       }
-      const taken = folders.filter((f) => f.parent_id === targetId && !folderIds.includes(f.id)).map((f) => f.name);
+      const taken = folders.filter((f) => f.parent_id === targetId && !f.deleted_at && !folderIds.includes(f.id)).map((f) => f.name);
       for (const id of folderIds) {
         const folder = folders.find((f) => f.id === id);
         if (!folder || folder.parent_id === targetId) continue;
@@ -261,5 +261,96 @@ export async function moveItems(documentIds: string[], folderIds: string[], targ
     const { error } = await supabase.from("documents").update({ folder_id: targetId }).in("id", documentIds);
     if (error) throw new Error(friendlyError(error));
   }
+  revalidatePath("/dashboard/documenten");
+}
+
+const TRASH_COLUMNS_MISSING =
+  "De prullenbak werkt pas als de database-update voor de prullenbak is gedraaid (update_2026_12_documenten_prullenbak.sql).";
+
+function trashError(error: { message: string; code?: string }) {
+  return error.message.includes("deleted_at") ? TRASH_COLUMNS_MISSING : friendlyError(error);
+}
+
+/**
+ * Naar de prullenbak: alles krijgt hetzelfde tijdstip in deleted_at. Bij een map gaan alle submappen en bestanden
+ * erin mee met datzelfde tijdstip, zodat "Terugzetten" precies die inhoud terugbrengt.
+ */
+export async function trashItems(documentIds: string[], folderIds: string[]) {
+  const supabase = await createClient();
+  const now = new Date().toISOString();
+
+  if (folderIds.length > 0) {
+    const folders = (await allFolders(supabase)).filter((f) => !f.deleted_at);
+    const subtree = [...descendantsOf(folders, folderIds)];
+    const { error } = await supabase.from("document_folders").update({ deleted_at: now }).in("id", subtree).is("deleted_at", null);
+    if (error) throw new Error(trashError(error));
+    const { error: docError } = await supabase.from("documents").update({ deleted_at: now }).in("folder_id", subtree).is("deleted_at", null);
+    if (docError) throw new Error(trashError(docError));
+  }
+  if (documentIds.length > 0) {
+    const { error } = await supabase.from("documents").update({ deleted_at: now }).in("id", documentIds).is("deleted_at", null);
+    if (error) throw new Error(trashError(error));
+  }
+  revalidatePath("/dashboard/documenten");
+}
+
+/** Terugzetten uit de prullenbak, naar de oorspronkelijke map (of bovenin als die map er niet meer is). */
+export async function restoreItems(documentIds: string[], folderIds: string[]) {
+  const supabase = await createClient();
+  const folders = folderIds.length > 0 || documentIds.length > 0 ? await allFolders(supabase).catch(() => [] as Folder[]) : [];
+  const byId = new Map(folders.map((f) => [f.id, f]));
+  const liveParent = (id: string | null) => (id && byId.has(id) && !byId.get(id)!.deleted_at ? id : null);
+
+  for (const id of folderIds) {
+    const folder = byId.get(id);
+    if (!folder?.deleted_at) continue;
+    const stamp = folder.deleted_at;
+    const subtree = [...descendantsOf(folders, [id])].filter((fid) => byId.get(fid)?.deleted_at === stamp);
+    const parent = liveParent(folder.parent_id);
+    const taken = folders.filter((f) => f.parent_id === parent && !f.deleted_at).map((f) => f.name);
+    const name = uniqueName(folder.name, taken);
+
+    const { error } = await supabase.from("document_folders").update({ deleted_at: null, parent_id: parent, name }).eq("id", id);
+    if (error) throw new Error(trashError(error));
+    const others = subtree.filter((fid) => fid !== id);
+    if (others.length > 0) {
+      const { error: subError } = await supabase.from("document_folders").update({ deleted_at: null }).in("id", others);
+      if (subError) throw new Error(trashError(subError));
+    }
+    const { error: docError } = await supabase
+      .from("documents")
+      .update({ deleted_at: null })
+      .in("folder_id", subtree)
+      .eq("deleted_at", stamp);
+    if (docError) throw new Error(trashError(docError));
+    // Voor de volgende items in deze ronde telt deze map weer als "niet verwijderd".
+    for (const fid of subtree) byId.set(fid, { ...byId.get(fid)!, deleted_at: null });
+  }
+
+  if (documentIds.length > 0) {
+    const { data } = await supabase.from("documents").select("id, folder_id").in("id", documentIds);
+    for (const d of data ?? []) {
+      const folderId = liveParent(d.folder_id as string | null);
+      const update: Record<string, unknown> = { deleted_at: null };
+      if (folderId !== d.folder_id) update.folder_id = folderId;
+      const { error } = await supabase.from("documents").update(update).eq("id", d.id);
+      if (error) throw new Error(trashError(error));
+    }
+  }
+  revalidatePath("/dashboard/documenten");
+}
+
+/** Prullenbak leegmaken: alles wat erin staat definitief weg, ook de bestanden zelf. */
+export async function emptyTrash() {
+  const supabase = await createClient();
+  const { data: docs, error } = await supabase.from("documents").select("id, storage_path").not("deleted_at", "is", null);
+  if (error) throw new Error(trashError(error));
+  if ((docs ?? []).length > 0) {
+    const { error: deleteError } = await supabase.from("documents").delete().not("deleted_at", "is", null);
+    if (deleteError) throw new Error(friendlyError(deleteError));
+    await supabase.storage.from("documenten").remove(docs!.map((d) => d.storage_path));
+  }
+  const { error: folderError } = await supabase.from("document_folders").delete().not("deleted_at", "is", null);
+  if (folderError) throw new Error(trashError(folderError));
   revalidatePath("/dashboard/documenten");
 }

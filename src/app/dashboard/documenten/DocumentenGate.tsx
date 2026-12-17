@@ -13,7 +13,7 @@ type ExplorerData = Awaited<ReturnType<typeof getDocuments>> & { loadedAt: numbe
  * wordt de lijst pas bij de server opgevraagd (bestandsnamen incluis) nádat die code is bevestigd
  * — niet alleen visueel verborgen, de gegevens komen dan simpelweg nog niet mee met de pagina.
  */
-export default function DocumentenGate({ hasLockCode }: { hasLockCode: boolean }) {
+export default function DocumentenGate({ hasLockCode, header }: { hasLockCode: boolean; header: React.ReactNode }) {
   const [unlocked, setUnlocked] = useState(!hasLockCode);
   const [rows, setRows] = useState<ExplorerData | null>(null);
 
@@ -35,6 +35,8 @@ export default function DocumentenGate({ hasLockCode }: { hasLockCode: boolean }
 
   if (!unlocked) {
     return (
+      <div className="flex flex-col gap-8">
+      {header}
       <div className="relative flex flex-col items-center overflow-hidden rounded-2xl bg-gradient-to-b from-[var(--color-sidebar-bg)] to-[#161a13] px-6 py-12 text-white shadow-lg">
         <div
           aria-hidden="true"
@@ -55,31 +57,28 @@ export default function DocumentenGate({ hasLockCode }: { hasLockCode: boolean }
           <CodeKeypad onVerify={verifyLockCode} onSuccess={() => setUnlocked(true)} />
         </div>
       </div>
+      </div>
     );
   }
 
   if (!rows) {
-    return <p className="text-sm text-muted">Bezig met laden…</p>;
+    return (
+      <div className="flex flex-col gap-8">
+        {header}
+        <p className="text-sm text-muted">Bezig met laden…</p>
+      </div>
+    );
   }
 
+  // Eenmaal open vult de verkenner de hele pagina, net als een venster van de Windows Verkenner.
   return (
-    <>
-      {!hasLockCode && (
-        <p className="text-xs text-muted">
-          Deze pagina is nu niet extra beveiligd. Stel een toegangscode in via{" "}
-          <a href="/dashboard/beheer/toegangscode" className="underline hover:text-[var(--huis-accent)]">
-            Instellingen
-          </a>{" "}
-          om die eerst te moeten invoeren voor je Documenten kunt openen.
-        </p>
-      )}
-      <Explorer
-        folders={rows.folders}
-        documents={rows.documents}
-        foldersEnabled={rows.foldersEnabled}
-        loadedAt={rows.loadedAt}
-        onChanged={refresh}
-      />
-    </>
+    <Explorer
+      folders={rows.folders}
+      documents={rows.documents}
+      foldersEnabled={rows.foldersEnabled}
+      loadedAt={rows.loadedAt}
+      onChanged={refresh}
+      insecure={!hasLockCode}
+    />
   );
 }

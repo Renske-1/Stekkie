@@ -15,6 +15,9 @@ import {
   getDocumentUrl,
   moveDocumentToFotos,
   moveItems,
+  emptyTrash,
+  restoreItems,
+  trashItems,
   renameDocument,
   renameFolder,
   updateDocument,
@@ -39,27 +42,38 @@ import {
 const DRAG_TYPE = "application/x-stekkie-items";
 const VIEW_STORAGE_KEY = "stekkie-documenten-weergave";
 
+/** Speciale "map" voor de prullenbak. */
+const TRASH = "__prullenbak__";
+
 type View = "details" | "tiles";
 type MenuState = { x: number; y: number; key: string | null } | null;
+type ToolbarMenu = { kind: "new" | "sort" | "view"; x: number; y: number } | null;
 type Dialog =
   | { type: "delete"; keys: string[] }
+  | { type: "empty" }
   | { type: "move"; keys: string[] }
   | { type: "properties"; key: string }
   | null;
 
 export default function Explorer({
-  folders,
-  documents,
+  folders: allFolders,
+  documents: allDocuments,
   foldersEnabled,
   loadedAt,
   onChanged,
+  insecure = false,
 }: {
   folders: Folder[];
   documents: DocumentRow[];
   foldersEnabled: boolean;
   loadedAt: number;
   onChanged: () => Promise<void>;
+  /** Geen toegangscode ingesteld: klein linkje in de statusbalk. */
+  insecure?: boolean;
 }) {
+  // Wat in de prullenbak ligt telt niet mee in de gewone mappen en lijsten.
+  const folders = useMemo(() => allFolders.filter((f) => !f.deleted_at), [allFolders]);
+  const documents = useMemo(() => allDocuments.filter((d) => !d.deleted_at), [allDocuments]);
   const { showToast } = useToast();
   const rootRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -77,7 +91,7 @@ export default function Explorer({
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "name", dir: "asc" });
   const [search, setSearch] = useState("");
   const [menu, setMenu] = useState<MenuState>(null);
-  const [toolbarMenu, setToolbarMenu] = useState<"new" | "sort" | "view" | null>(null);
+  const [toolbarMenu, setToolbarMenu] = useState<ToolbarMenu>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [dragKeys, setDragKeys] = useState<string[]>([]);
   const [clipboard, setClipboard] = useState<string[]>([]);
@@ -113,11 +127,12 @@ export default function Explorer({
   }, [menu, toolbarMenu]);
 
   const folderById = useMemo(() => new Map(folders.map((f) => [f.id, f])), [folders]);
-  const current = currentId ? (folderById.get(currentId) ?? null) : null;
+  const inTrash = currentId === TRASH;
+  const current = currentId && !inTrash ? (folderById.get(currentId) ?? null) : null;
   // Is de map waar je in stond verwijderd (bv. door je partner), dan terug naar boven.
   const effectiveCurrentId = currentId && current ? currentId : null;
   const crumbs = pathTo(folders, effectiveCurrentId);
-  const currentName = current?.name ?? "Documenten";
+  const currentName = inTrash ? "Prullenbak" : (current?.name ?? "Documenten");
 
   const childrenByParent = useMemo(() => {
     const map = new Map<string | null, Folder[]>();
@@ -133,18 +148,41 @@ export default function Explorer({
 
   const allItems = useMemo(() => {
     const map = new Map<string, Item>();
-    for (const f of folders) map.set(folderKey(f.id), { kind: "folder", key: folderKey(f.id), id: f.id, name: f.name, date: f.created_at, folder: f });
-    for (const d of documents) map.set(fileKey(d.id), { kind: "file", key: fileKey(d.id), id: d.id, name: d.name, date: d.created_at, doc: d });
+    for (const f of allFolders) map.set(folderKey(f.id), { kind: "folder", key: folderKey(f.id), id: f.id, name: f.name, date: f.created_at, folder: f });
+    for (const d of allDocuments) map.set(fileKey(d.id), { kind: "file", key: fileKey(d.id), id: d.id, name: d.name, date: d.created_at, doc: d });
     return map;
-  }, [folders, documents]);
+  }, [allFolders, allDocuments]);
+
+  /**
+   * Bovenste niveau van de prullenbak: wat los is verwijderd. Wat samen met een map is verwijderd (zelfde tijdstip)
+   * zit "in" die map en komt ook samen met die map terug. Datum = wanneer het is verwijderd.
+   */
+  const trashList = useMemo(() => {
+    const byId = new Map(allFolders.map((f) => [f.id, f]));
+    const list: Item[] = [];
+    for (const f of allFolders) {
+      if (!f.deleted_at) continue;
+      if (f.parent_id && byId.get(f.parent_id)?.deleted_at === f.deleted_at) continue;
+      list.push({ kind: "folder", key: folderKey(f.id), id: f.id, name: f.name, date: f.deleted_at, folder: f });
+    }
+    for (const d of allDocuments) {
+      if (!d.deleted_at) continue;
+      if (d.folder_id && byId.get(d.folder_id)?.deleted_at === d.deleted_at) continue;
+      list.push({ kind: "file", key: fileKey(d.id), id: d.id, name: d.name, date: d.deleted_at, doc: d });
+    }
+    return list;
+  }, [allFolders, allDocuments]);
 
   const items = useMemo(() => {
     const term = search.trim().toLowerCase();
     let list: Item[];
-    if (term) {
+    if (inTrash) {
+      list = term ? trashList.filter((i) => i.name.toLowerCase().includes(term)) : trashList;
+    } else if (term) {
       // Zoeken gaat, net als in Windows, door de huidige map én alle submappen.
       const scope = subtreeIds(folders, [effectiveCurrentId]);
       list = [...allItems.values()].filter((item) => {
+        if ((item.kind === "folder" ? item.folder.deleted_at : item.doc.deleted_at)) return false;
         const parent = item.kind === "folder" ? item.folder.parent_id : item.doc.folder_id;
         const inScope = scope.has(foldersEnabled ? parent : null) || !foldersEnabled;
         const haystack = item.kind === "file" ? `${item.name} ${item.doc.note ?? ""}` : item.name;
@@ -159,7 +197,7 @@ export default function Explorer({
       ];
     }
     return sortItems(list, sort.key, sort.dir);
-  }, [search, folders, effectiveCurrentId, allItems, childrenByParent, documents, foldersEnabled, folderById, sort]);
+  }, [search, inTrash, trashList, folders, effectiveCurrentId, allItems, childrenByParent, documents, foldersEnabled, folderById, sort]);
 
   const visibleSelection = items.filter((i) => selected.has(i.key));
   const single = visibleSelection.length === 1 ? visibleSelection[0] : null;
@@ -208,7 +246,8 @@ export default function Explorer({
   }
 
   function goUp() {
-    if (effectiveCurrentId) goTo(current?.parent_id ?? null);
+    if (inTrash) goTo(null);
+    else if (effectiveCurrentId) goTo(current?.parent_id ?? null);
   }
 
   async function refresh() {
@@ -240,7 +279,8 @@ export default function Explorer({
   }
 
   function openItem(item: Item) {
-    if (item.kind === "folder") goTo(item.id);
+    if (item.kind === "folder" && item.folder.deleted_at) showToast("Zet de map eerst terug om hem te openen.");
+    else if (item.kind === "folder") goTo(item.id);
     else void openFile(item.doc);
   }
 
@@ -380,6 +420,36 @@ export default function Explorer({
     await moveTo(keys, targetId);
   }
 
+  /** Gewoon verwijderen = naar de prullenbak, net als in Windows (zonder extra vraag). */
+  async function trash(keys: string[]) {
+    if (keys.length === 0) return;
+    const { documentIds, folderIds } = splitKeys(keys);
+    setClipboard((c) => c.filter((k) => !keys.includes(k)));
+    await run(
+      "Naar prullenbak…",
+      () => trashItems(documentIds, folderIds),
+      keys.length === 1 ? "Verplaatst naar de prullenbak." : `${keys.length} items naar de prullenbak verplaatst.`,
+    );
+    setSelected(new Set());
+  }
+
+  async function restore(keys: string[]) {
+    if (keys.length === 0) return;
+    const { documentIds, folderIds } = splitKeys(keys);
+    await run(
+      "Terugzetten…",
+      () => restoreItems(documentIds, folderIds),
+      keys.length === 1 ? "Teruggezet." : `${keys.length} items teruggezet.`,
+    );
+    setSelected(new Set());
+  }
+
+  async function confirmEmptyTrash() {
+    setDialog(null);
+    await run("Prullenbak leegmaken…", () => emptyTrash(), "De prullenbak is leeggemaakt.");
+    setSelected(new Set());
+  }
+
   async function confirmDelete(keys: string[]) {
     setDialog(null);
     const { documentIds, folderIds } = splitKeys(keys);
@@ -421,7 +491,7 @@ export default function Explorer({
   // ---------- Slepen ----------
 
   function handleDragStart(e: React.DragEvent, item: Item) {
-    if (!foldersEnabled || renaming) {
+    if (!foldersEnabled || renaming || inTrash) {
       e.preventDefault();
       return;
     }
@@ -443,7 +513,7 @@ export default function Explorer({
       onDragOver: (e: React.DragEvent) => {
         const types = Array.from(e.dataTransfer.types);
         const internal = types.includes(DRAG_TYPE);
-        const external = types.includes("Files");
+        const external = types.includes("Files") && targetId !== TRASH;
         if (internal && !canMoveInto(folders, dragKeys, targetId)) return;
         if (internal && dragKeys.includes(highlightKey)) return;
         if (!internal && !external) return;
@@ -462,9 +532,11 @@ export default function Explorer({
         e.stopPropagation();
         setDropTarget(null);
         const raw = e.dataTransfer.getData(DRAG_TYPE);
-        if (raw) {
+        if (raw && targetId === TRASH) {
+          void trash(JSON.parse(raw) as string[]);
+        } else if (raw) {
           void moveTo(JSON.parse(raw) as string[], targetId);
-        } else if (e.dataTransfer.files.length > 0) {
+        } else if (e.dataTransfer.files.length > 0 && targetId !== TRASH) {
           void uploadFiles(Array.from(e.dataTransfer.files), targetId);
         }
         setDragKeys([]);
@@ -500,15 +572,22 @@ export default function Explorer({
     if (e.altKey && e.key === "ArrowRight") return void (e.preventDefault(), goForward());
     if (e.key === "Backspace") return void (e.preventDefault(), goBack());
     if (e.key === "Enter" && single) return void (e.preventDefault(), openItem(single));
-    if (e.key === "F2" && single) return void (e.preventDefault(), setRenaming(single.key));
     if (e.key === "F5") return void (e.preventDefault(), refresh());
-    if (e.key === "Delete" && keys.length > 0) return void (e.preventDefault(), setDialog({ type: "delete", keys }));
+    if (e.key === "Delete" && keys.length > 0) {
+      e.preventDefault();
+      // Shift+Delete (of in de prullenbak) = definitief, na een vraag; anders naar de prullenbak.
+      if (inTrash || e.shiftKey) setDialog({ type: "delete", keys });
+      else void trash(keys);
+      return;
+    }
+    if (ctrl && e.key.toLowerCase() === "a") return void (e.preventDefault(), setSelected(new Set(items.map((i) => i.key))));
+    if (inTrash) return;
+    if (e.key === "F2" && single) return void (e.preventDefault(), setRenaming(single.key));
     if (e.key === "Escape") {
       setSelected(new Set());
       setClipboard([]);
       return;
     }
-    if (ctrl && e.key.toLowerCase() === "a") return void (e.preventDefault(), setSelected(new Set(items.map((i) => i.key))));
     if (ctrl && e.key.toLowerCase() === "x") return void (e.preventDefault(), cut(keys));
     if (ctrl && e.key.toLowerCase() === "v") return void (e.preventDefault(), paste());
     if (ctrl && e.shiftKey && e.key.toLowerCase() === "n") return void (e.preventDefault(), newFolder());
@@ -529,37 +608,59 @@ export default function Explorer({
   const menuKeys = menu?.key ? (selected.has(menu.key) ? visibleSelection.map((i) => i.key) : [menu.key]) : [];
   const selectionCount = visibleSelection.length;
 
+  function openToolbarMenu(e: React.MouseEvent, kind: "new" | "sort" | "view") {
+    e.stopPropagation();
+    setMenu(null);
+    // Vast gepositioneerd onder de knop, zodat het menu niet wordt afgeknipt door de (scrollbare) werkbalk.
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    setToolbarMenu(toolbarMenu?.kind === kind ? null : { kind, x: rect.left, y: rect.bottom + 4 });
+  }
+
+  const selectedKeys = visibleSelection.map((i) => i.key);
+
   return (
     <div
       ref={rootRef}
       tabIndex={0}
       onKeyDown={handleKeyDown}
-      className="flex min-h-[520px] flex-col overflow-hidden rounded-xl border border-border bg-[var(--color-surface-solid)] text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--huis-accent)]/40 md:h-[72vh]"
+      data-fullpage=""
+      className="flex h-[calc(100dvh-4rem)] min-h-[420px] flex-col overflow-hidden border-t border-border bg-[var(--color-surface-solid)] text-sm outline-none md:h-dvh md:border-t-0"
     >
       {/* Navigatiebalk: terug/vooruit/omhoog, adresbalk en zoeken */}
       <div className="flex flex-wrap items-center gap-1 border-b border-border px-2 py-2">
         <NavButton label="Terug (Alt+←)" icon={ICONS.back} disabled={!canBack} onClick={goBack} />
         <NavButton label="Vooruit (Alt+→)" icon={ICONS.forward} disabled={!canForward} onClick={goForward} />
-        <NavButton label="Naar bovenliggende map (Alt+↑)" icon={ICONS.up} disabled={!effectiveCurrentId} onClick={goUp} />
+        <NavButton label="Naar bovenliggende map (Alt+↑)" icon={ICONS.up} disabled={!effectiveCurrentId && !inTrash} onClick={goUp} />
         <NavButton label="Vernieuwen (F5)" icon={ICONS.refresh} onClick={refresh} />
 
         <nav
           aria-label="Adresbalk"
           className="order-last flex min-w-0 basis-full items-center gap-0.5 overflow-x-auto rounded-md border border-border bg-[var(--color-bg)] px-2 py-1 sm:order-none sm:basis-0 sm:flex-1"
         >
-          <FolderIcon size={16} />
-          <Crumb label="Documenten" active={!effectiveCurrentId} highlighted={dropTarget === "crumb:root"} onClick={() => goTo(null)} {...dropProps(null, "crumb:root")} />
-          {crumbs.map((f) => (
-            <span key={f.id} className="flex items-center gap-0.5">
+          {inTrash ? (
+            <>
               <span className="text-muted">
-                <ToolIcon d={ICONS.chevron} size={12} />
+                <ToolIcon d={ICONS.trash} />
               </span>
-              <Crumb label={f.name} active={f.id === effectiveCurrentId} highlighted={dropTarget === `crumb:${f.id}`} onClick={() => goTo(f.id)} {...dropProps(f.id, `crumb:${f.id}`)} />
-            </span>
-          ))}
+              <Crumb label="Prullenbak" active highlighted={false} onClick={() => goTo(TRASH)} />
+            </>
+          ) : (
+            <>
+              <FolderIcon size={16} />
+              <Crumb label="Documenten" active={!effectiveCurrentId} highlighted={dropTarget === "crumb:root"} onClick={() => goTo(null)} {...dropProps(null, "crumb:root")} />
+              {crumbs.map((f) => (
+                <span key={f.id} className="flex items-center gap-0.5">
+                  <span className="text-muted">
+                    <ToolIcon d={ICONS.chevron} size={12} />
+                  </span>
+                  <Crumb label={f.name} active={f.id === effectiveCurrentId} highlighted={dropTarget === `crumb:${f.id}`} onClick={() => goTo(f.id)} {...dropProps(f.id, `crumb:${f.id}`)} />
+                </span>
+              ))}
+            </>
+          )}
         </nav>
 
-        <label className="ml-auto flex w-full min-w-0 items-center gap-2 rounded-md border border-border bg-[var(--color-bg)] px-2 py-1 sm:ml-0 sm:w-56">
+        <label className="ml-auto flex w-full min-w-0 items-center gap-2 rounded-md border border-border bg-[var(--color-bg)] px-2 py-1 sm:ml-0 sm:w-64">
           <span className="text-muted">
             <ToolIcon d={ICONS.search} size={14} />
           </span>
@@ -587,74 +688,29 @@ export default function Explorer({
         >
           <ToolIcon d={ICONS.sidebar} />
         </button>
-        <div className="relative">
-          <CommandButton
-            icon={ICONS.plus}
-            label="Nieuw"
-            dropdown
-            onClick={(e) => {
-              e.stopPropagation();
-              setMenu(null);
-              setToolbarMenu(toolbarMenu === "new" ? null : "new");
-            }}
-            primary
-          />
-          {toolbarMenu === "new" && (
-            <MenuPanel className="left-0 top-full mt-1">
-              <MenuEntry icon={<FolderIcon size={16} />} label="Map" shortcut="Ctrl+Shift+N" disabled={!foldersEnabled} onClick={newFolder} />
-              <MenuEntry icon={<ToolIcon d={ICONS.upload} />} label="Bestanden uploaden…" onClick={() => fileInputRef.current?.click()} />
-            </MenuPanel>
-          )}
-        </div>
+        {inTrash ? (
+          <>
+            <CommandButton icon={ICONS.trash} label="Prullenbak leegmaken" disabled={trashList.length === 0} onClick={() => setDialog({ type: "empty" })} />
+            <Separator />
+            <CommandButton icon={ICONS.restore} label="Terugzetten" disabled={selectionCount === 0} onClick={() => restore(selectedKeys)} />
+            <CommandButton icon={ICONS.close} label="Definitief verwijderen" hideLabel disabled={selectionCount === 0} onClick={() => setDialog({ type: "delete", keys: selectedKeys })} />
+          </>
+        ) : (
+          <>
+            <CommandButton icon={ICONS.plus} label="Nieuw" dropdown primary onClick={(e) => openToolbarMenu(e, "new")} />
+            <Separator />
+            <CommandButton icon={ICONS.cut} label="Knippen" hideLabel disabled={!foldersEnabled || selectionCount === 0} onClick={() => cut(selectedKeys)} />
+            <CommandButton icon={ICONS.paste} label="Plakken" hideLabel disabled={clipboard.length === 0} onClick={() => paste()} />
+            <CommandButton icon={ICONS.rename} label="Naam wijzigen" hideLabel disabled={!single} onClick={() => single && setRenaming(single.key)} />
+            <CommandButton icon={ICONS.move} label="Verplaatsen naar" hideLabel disabled={!foldersEnabled || selectionCount === 0} onClick={() => setDialog({ type: "move", keys: selectedKeys })} />
+            <CommandButton icon={ICONS.trash} label="Verwijderen" hideLabel disabled={selectionCount === 0} onClick={() => trash(selectedKeys)} />
+          </>
+        )}
         <Separator />
-        <CommandButton icon={ICONS.cut} label="Knippen" hideLabel disabled={!foldersEnabled || selectionCount === 0} onClick={() => cut(visibleSelection.map((i) => i.key))} />
-        <CommandButton icon={ICONS.paste} label="Plakken" hideLabel disabled={clipboard.length === 0} onClick={() => paste()} />
-        <CommandButton icon={ICONS.rename} label="Naam wijzigen" hideLabel disabled={!single} onClick={() => single && setRenaming(single.key)} />
-        <CommandButton icon={ICONS.move} label="Verplaatsen naar" hideLabel disabled={!foldersEnabled || selectionCount === 0} onClick={() => setDialog({ type: "move", keys: visibleSelection.map((i) => i.key) })} />
-        <CommandButton icon={ICONS.trash} label="Verwijderen" hideLabel disabled={selectionCount === 0} onClick={() => setDialog({ type: "delete", keys: visibleSelection.map((i) => i.key) })} />
-        <Separator />
-        <div className="relative">
-          <CommandButton
-            icon={ICONS.sort}
-            label="Sorteren"
-            dropdown
-            onClick={(e) => {
-              e.stopPropagation();
-              setMenu(null);
-              setToolbarMenu(toolbarMenu === "sort" ? null : "sort");
-            }}
-          />
-          {toolbarMenu === "sort" && (
-            <MenuPanel className="left-0 top-full mt-1">
-              <MenuEntry label="Naam" checked={sort.key === "name"} onClick={() => setSort({ key: "name", dir: sort.dir })} />
-              <MenuEntry label="Datum toegevoegd" checked={sort.key === "date"} onClick={() => setSort({ key: "date", dir: sort.dir })} />
-              <MenuEntry label="Type" checked={sort.key === "type"} onClick={() => setSort({ key: "type", dir: sort.dir })} />
-              <MenuDivider />
-              <MenuEntry label="Oplopend" checked={sort.dir === "asc"} onClick={() => setSort({ ...sort, dir: "asc" })} />
-              <MenuEntry label="Aflopend" checked={sort.dir === "desc"} onClick={() => setSort({ ...sort, dir: "desc" })} />
-            </MenuPanel>
-          )}
-        </div>
-        <div className="relative">
-          <CommandButton
-            icon={view === "details" ? ICONS.details : ICONS.tiles}
-            label="Weergave"
-            dropdown
-            onClick={(e) => {
-              e.stopPropagation();
-              setMenu(null);
-              setToolbarMenu(toolbarMenu === "view" ? null : "view");
-            }}
-          />
-          {toolbarMenu === "view" && (
-            <MenuPanel className="right-0 top-full mt-1 sm:left-0 sm:right-auto">
-              <MenuEntry icon={<ToolIcon d={ICONS.tiles} />} label="Grote pictogrammen" checked={view === "tiles"} onClick={() => changeView("tiles")} />
-              <MenuEntry icon={<ToolIcon d={ICONS.details} />} label="Details" checked={view === "details"} onClick={() => changeView("details")} />
-            </MenuPanel>
-          )}
-        </div>
+        <CommandButton icon={ICONS.sort} label="Sorteren" dropdown onClick={(e) => openToolbarMenu(e, "sort")} />
+        <CommandButton icon={view === "details" ? ICONS.details : ICONS.tiles} label="Weergave" dropdown onClick={(e) => openToolbarMenu(e, "view")} />
         <span className="ml-auto" />
-        {single && (
+        {single && !inTrash && (
           <CommandButton icon={ICONS.info} label="Eigenschappen" hideLabel onClick={() => setDialog({ type: "properties", key: single.key })} />
         )}
         <input
@@ -670,6 +726,33 @@ export default function Explorer({
         />
       </div>
 
+      {toolbarMenu && (
+        <ContextMenu x={toolbarMenu.x} y={toolbarMenu.y}>
+          {toolbarMenu.kind === "new" && (
+            <>
+              <MenuEntry icon={<FolderIcon size={16} />} label="Map" shortcut="Ctrl+Shift+N" disabled={!foldersEnabled} onClick={newFolder} />
+              <MenuEntry icon={<ToolIcon d={ICONS.upload} />} label="Bestanden uploaden…" onClick={() => fileInputRef.current?.click()} />
+            </>
+          )}
+          {toolbarMenu.kind === "sort" && (
+            <>
+              <MenuEntry label="Naam" checked={sort.key === "name"} onClick={() => setSort({ key: "name", dir: sort.dir })} />
+              <MenuEntry label={inTrash ? "Verwijderd op" : "Datum toegevoegd"} checked={sort.key === "date"} onClick={() => setSort({ key: "date", dir: sort.dir })} />
+              <MenuEntry label="Type" checked={sort.key === "type"} onClick={() => setSort({ key: "type", dir: sort.dir })} />
+              <MenuDivider />
+              <MenuEntry label="Oplopend" checked={sort.dir === "asc"} onClick={() => setSort({ ...sort, dir: "asc" })} />
+              <MenuEntry label="Aflopend" checked={sort.dir === "desc"} onClick={() => setSort({ ...sort, dir: "desc" })} />
+            </>
+          )}
+          {toolbarMenu.kind === "view" && (
+            <>
+              <MenuEntry icon={<ToolIcon d={ICONS.tiles} />} label="Grote pictogrammen" checked={view === "tiles"} onClick={() => changeView("tiles")} />
+              <MenuEntry icon={<ToolIcon d={ICONS.details} />} label="Details" checked={view === "details"} onClick={() => changeView("details")} />
+            </>
+          )}
+        </ContextMenu>
+      )}
+
       {/* Mappenboom links, inhoud rechts */}
       <div className="relative flex min-h-0 flex-1">
         {treeOpen && <div className="absolute inset-0 z-10 bg-black/20 md:hidden" onClick={() => setTreeOpen(false)} />}
@@ -680,7 +763,7 @@ export default function Explorer({
           <TreeRow
             depth={0}
             label="Documenten"
-            active={!effectiveCurrentId}
+            active={!effectiveCurrentId && !inTrash}
             hasChildren={(childrenByParent.get(null)?.length ?? 0) > 0}
             isExpanded
             highlighted={dropTarget === "tree:root"}
@@ -714,6 +797,24 @@ export default function Explorer({
             onDragEnd={handleDragEnd}
             dropProps={(id) => dropProps(id, `tree:${id}`)}
           />
+          <div className="mx-3 my-2 h-px bg-[var(--color-border)]" />
+          <TreeRow
+            depth={0}
+            label={trashList.length > 0 ? `Prullenbak (${trashList.length})` : "Prullenbak"}
+            icon={<ToolIcon d={ICONS.trash} size={18} />}
+            active={inTrash}
+            hasChildren={false}
+            isExpanded={false}
+            highlighted={dropTarget === "tree:trash"}
+            onSelect={() => goTo(TRASH)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              goTo(TRASH);
+              setMenu({ x: e.clientX, y: e.clientY, key: null });
+            }}
+            dropProps={dropProps(TRASH, "tree:trash")}
+          />
         </aside>
 
         <section
@@ -723,18 +824,18 @@ export default function Explorer({
             if (!renaming) setSelected(new Set());
           }}
           onContextMenu={(e) => handleContextMenu(e, null)}
-          {...dropProps(effectiveCurrentId, "list")}
+          {...(inTrash ? {} : dropProps(effectiveCurrentId, "list"))}
         >
           {items.length === 0 ? (
-            <EmptyState searching={!!search.trim()} onUpload={() => fileInputRef.current?.click()} />
+            <EmptyState searching={!!search.trim()} trash={inTrash} onUpload={() => fileInputRef.current?.click()} />
           ) : view === "details" ? (
             <table className="w-full table-fixed border-collapse select-none">
               <thead className="sticky top-0 z-[1] bg-[var(--color-surface-solid)]">
                 <tr className="border-b border-border text-left text-xs text-muted">
                   <SortHeader label="Naam" active={sort.key === "name"} dir={sort.dir} onClick={() => toggleSort("name")} className="w-auto pl-4" />
-                  <SortHeader label="Datum toegevoegd" active={sort.key === "date"} dir={sort.dir} onClick={() => toggleSort("date")} className="hidden w-40 sm:table-cell" />
+                  <SortHeader label={inTrash ? "Verwijderd op" : "Datum toegevoegd"} active={sort.key === "date"} dir={sort.dir} onClick={() => toggleSort("date")} className="hidden w-40 sm:table-cell" />
                   <SortHeader label="Type" active={sort.key === "type"} dir={sort.dir} onClick={() => toggleSort("type")} className="hidden w-44 md:table-cell" />
-                  <th className="hidden w-52 px-3 py-2 font-normal lg:table-cell">Notitie</th>
+                  <th className="hidden w-60 px-3 py-2 font-normal lg:table-cell">{inTrash ? "Oorspronkelijke locatie" : "Notitie"}</th>
                   <th className="w-10" />
                 </tr>
               </thead>
@@ -743,14 +844,14 @@ export default function Explorer({
                   const isSelected = selected.has(item.key);
                   const isDrop = dropTarget === item.key;
                   const isCut = clipboard.includes(item.key);
-                  const location = search.trim() ? locationLabel(folders, item) : null;
+                  const location = search.trim() && !inTrash ? locationLabel(folders, item) : null;
                   return (
                     <tr
                       key={item.key}
-                      draggable={foldersEnabled && renaming !== item.key}
+                      draggable={foldersEnabled && !inTrash && renaming !== item.key}
                       onDragStart={(e) => handleDragStart(e, item)}
                       onDragEnd={handleDragEnd}
-                      {...(item.kind === "folder" ? dropProps(item.id, item.key) : {})}
+                      {...(item.kind === "folder" && !inTrash ? dropProps(item.id, item.key) : {})}
                       onClick={(e) => handleItemClick(e, item, index)}
                       onDoubleClick={() => !touch && renaming !== item.key && openItem(item)}
                       onContextMenu={(e) => handleContextMenu(e, item, index)}
@@ -783,9 +884,13 @@ export default function Explorer({
                       </td>
                       <td className="hidden px-3 py-1.5 text-muted sm:table-cell">{formatDate(item.date)}</td>
                       <td className="hidden truncate px-3 py-1.5 text-muted md:table-cell">{typeLabel(item)}</td>
-                      <td className="hidden truncate px-3 py-1.5 text-muted lg:table-cell" title={item.kind === "file" ? (item.doc.note ?? "") : ""}>
-                        {item.kind === "file" ? item.doc.note : ""}
-                      </td>
+                      {inTrash ? (
+                        <td className="hidden truncate px-3 py-1.5 text-muted lg:table-cell">{locationLabel(allFolders, item)}</td>
+                      ) : (
+                        <td className="hidden truncate px-3 py-1.5 text-muted lg:table-cell" title={item.kind === "file" ? (item.doc.note ?? "") : ""}>
+                          {item.kind === "file" ? item.doc.note : ""}
+                        </td>
+                      )}
                       <td className="pr-2 text-right">
                         <button
                           type="button"
@@ -810,10 +915,10 @@ export default function Explorer({
                   <li
                     key={item.key}
                     role="option"
-                    draggable={foldersEnabled && renaming !== item.key}
+                    draggable={foldersEnabled && !inTrash && renaming !== item.key}
                     onDragStart={(e) => handleDragStart(e, item)}
                     onDragEnd={handleDragEnd}
-                    {...(item.kind === "folder" ? dropProps(item.id, item.key) : {})}
+                    {...(item.kind === "folder" && !inTrash ? dropProps(item.id, item.key) : {})}
                     onClick={(e) => handleItemClick(e, item, index)}
                     onDoubleClick={() => !touch && renaming !== item.key && openItem(item)}
                     onContextMenu={(e) => handleContextMenu(e, item, index)}
@@ -852,12 +957,32 @@ export default function Explorer({
         )}
         {busy && <span className="ml-auto animate-pulse text-[var(--huis-accent)]">{busy}</span>}
         {!busy && touch && selectionCount === 0 && items.length > 0 && <span className="ml-auto">Tik om te openen, ⋯ voor meer opties</span>}
+        {!busy && !touch && insecure && (
+          <a href="/dashboard/beheer/toegangscode" className="ml-auto hover:text-[var(--huis-accent)] hover:underline" title="Stel een toegangscode in om Documenten extra te beveiligen">
+            Niet beveiligd met een toegangscode
+          </a>
+        )}
       </div>
 
       {/* Rechtermuisknop-menu */}
       {menu && (
         <ContextMenu x={menu.x} y={menu.y}>
-          {menuItem ? (
+          {menuItem && inTrash ? (
+            <>
+              {menuItem.kind === "file" && <MenuEntry icon={<ToolIcon d={ICONS.open} />} label="Openen" onClick={() => openItem(menuItem)} />}
+              <MenuEntry icon={<ToolIcon d={ICONS.restore} />} label="Terugzetten" bold onClick={() => restore(menuKeys)} />
+              <MenuDivider />
+              <MenuEntry icon={<ToolIcon d={ICONS.close} />} label="Definitief verwijderen" shortcut="Del" onClick={() => setDialog({ type: "delete", keys: menuKeys })} />
+            </>
+          ) : inTrash ? (
+            <>
+              <MenuEntry icon={<ToolIcon d={ICONS.restore} />} label="Alle items terugzetten" disabled={trashList.length === 0} onClick={() => restore(trashList.map((i) => i.key))} />
+              <MenuEntry icon={<ToolIcon d={ICONS.trash} />} label="Prullenbak leegmaken" disabled={trashList.length === 0} onClick={() => setDialog({ type: "empty" })} />
+              <MenuDivider />
+              <MenuEntry icon={<ToolIcon d={ICONS.refresh} />} label="Vernieuwen" onClick={refresh} />
+              <MenuEntry icon={<ToolIcon d={ICONS.selectAll} />} label="Alles selecteren" shortcut="Ctrl+A" onClick={() => setSelected(new Set(items.map((i) => i.key)))} />
+            </>
+          ) : menuItem ? (
             <>
               <MenuEntry icon={<ToolIcon d={ICONS.open} />} label="Openen" bold onClick={() => openItem(menuItem)} />
               {menuItem.kind === "file" && (
@@ -872,7 +997,7 @@ export default function Explorer({
               {menuKeys.length === 1 && (
                 <MenuEntry icon={<ToolIcon d={ICONS.rename} />} label="Naam wijzigen" shortcut="F2" onClick={() => setRenaming(menuItem.key)} />
               )}
-              <MenuEntry icon={<ToolIcon d={ICONS.trash} />} label="Verwijderen" shortcut="Del" onClick={() => setDialog({ type: "delete", keys: menuKeys })} />
+              <MenuEntry icon={<ToolIcon d={ICONS.trash} />} label="Verwijderen" shortcut="Del" onClick={() => trash(menuKeys)} />
               {menuItem.kind === "file" && menuKeys.length === 1 && (
                 <>
                   <MenuDivider />
@@ -905,9 +1030,28 @@ export default function Explorer({
       <EditDialog
         open={dialog?.type === "delete"}
         onClose={() => setDialog(null)}
-        title={dialog?.type === "delete" && dialog.keys.length > 1 ? "Items verwijderen" : "Verwijderen"}
+        title={dialog?.type === "delete" && dialog.keys.length > 1 ? "Items definitief verwijderen" : "Definitief verwijderen"}
       >
-        {dialog?.type === "delete" && <DeleteConfirm keys={dialog.keys} allItems={allItems} folders={folders} documents={documents} onCancel={() => setDialog(null)} onConfirm={() => confirmDelete(dialog.keys)} />}
+        {dialog?.type === "delete" && <DeleteConfirm keys={dialog.keys} allItems={allItems} folders={allFolders} documents={allDocuments} onCancel={() => setDialog(null)} onConfirm={() => confirmDelete(dialog.keys)} />}
+      </EditDialog>
+
+      <EditDialog open={dialog?.type === "empty"} onClose={() => setDialog(null)} title="Prullenbak leegmaken">
+        {dialog?.type === "empty" && (
+          <div className="flex flex-col gap-4">
+            <p className="text-sm">
+              Weet je zeker dat je {trashList.length === 1 ? "dit item" : `deze ${trashList.length} items`} definitief wilt verwijderen?
+            </p>
+            <p className="text-xs text-muted">Dit kan niet ongedaan worden gemaakt.</p>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="secondary" onClick={() => setDialog(null)} className="w-fit">
+                Annuleren
+              </Button>
+              <Button type="button" variant="danger" onClick={confirmEmptyTrash} className="w-fit">
+                Leegmaken
+              </Button>
+            </div>
+          </div>
+        )}
       </EditDialog>
 
       <EditDialog open={dialog?.type === "move"} onClose={() => setDialog(null)} title="Verplaatsen naar">
@@ -982,9 +1126,9 @@ function Crumb({
   active: boolean;
   highlighted: boolean;
   onClick: () => void;
-  onDragOver: (e: React.DragEvent) => void;
-  onDragLeave: (e: React.DragEvent) => void;
-  onDrop: (e: React.DragEvent) => void;
+  onDragOver?: (e: React.DragEvent) => void;
+  onDragLeave?: (e: React.DragEvent) => void;
+  onDrop?: (e: React.DragEvent) => void;
 }) {
   return (
     <button
@@ -1034,18 +1178,6 @@ function CommandButton({
 
 function Separator() {
   return <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-[var(--color-border)]" />;
-}
-
-function MenuPanel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div
-      role="menu"
-      onClick={(e) => e.stopPropagation()}
-      className={`absolute z-30 min-w-52 rounded-lg border border-border bg-[var(--color-surface-solid)] p-1 shadow-xl ${className}`}
-    >
-      {children}
-    </div>
-  );
 }
 
 function ContextMenu({ x, y, children }: { x: number; y: number; children: React.ReactNode }) {
@@ -1181,6 +1313,7 @@ function RenameInput({ item, onDone, onCancel }: { item: Item; onDone: (value: s
 function TreeRow({
   depth,
   label,
+  icon,
   active,
   hasChildren,
   isExpanded,
@@ -1196,6 +1329,7 @@ function TreeRow({
 }: {
   depth: number;
   label: string;
+  icon?: React.ReactNode;
   active: boolean;
   hasChildren: boolean;
   isExpanded: boolean;
@@ -1243,7 +1377,7 @@ function TreeRow({
           <ToolIcon d={ICONS.chevron} size={12} />
         </span>
       </button>
-      <FolderIcon size={18} open={active || highlighted} />
+      {icon ?? <FolderIcon size={18} open={active || highlighted} />}
       <span className="truncate" title={label}>
         {label}
       </span>
@@ -1340,12 +1474,17 @@ function FolderTree({
   );
 }
 
-function EmptyState({ searching, onUpload }: { searching: boolean; onUpload: () => void }) {
+function EmptyState({ searching, trash, onUpload }: { searching: boolean; trash: boolean; onUpload: () => void }) {
   return (
     <div className="flex h-full min-h-60 flex-col items-center justify-center gap-3 px-6 text-center text-muted">
-      <FolderIcon size={56} />
+      {trash ? <ToolIcon d={ICONS.trash} size={56} /> : <FolderIcon size={56} />}
       {searching ? (
         <p>Geen items gevonden die aan je zoekopdracht voldoen.</p>
+      ) : trash ? (
+        <>
+          <p>De prullenbak is leeg.</p>
+          <p className="text-xs">Wat je verwijdert komt eerst hier, zodat je het nog kunt terugzetten.</p>
+        </>
       ) : (
         <>
           <p>Deze map is leeg.</p>
@@ -1391,8 +1530,8 @@ function DeleteConfirm({
     <div className="flex flex-col gap-4">
       <p className="text-sm">
         {keys.length === 1 && first
-          ? `Weet je zeker dat je "${first.name}" wilt verwijderen?`
-          : `Weet je zeker dat je deze ${keys.length} items wilt verwijderen?`}
+          ? `Weet je zeker dat je "${first.name}" definitief wilt verwijderen?`
+          : `Weet je zeker dat je deze ${keys.length} items definitief wilt verwijderen?`}
       </p>
       {(nestedFiles > 0 || nestedFolders > 0) && (
         <p className="rounded-md bg-[var(--color-danger)]/10 px-3 py-2 text-sm text-danger">
@@ -1404,7 +1543,7 @@ function DeleteConfirm({
           ).
         </p>
       )}
-      <p className="text-xs text-muted">Er is geen prullenbak: verwijderen kan niet ongedaan worden gemaakt.</p>
+      <p className="text-xs text-muted">Dit kan niet ongedaan worden gemaakt.</p>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="secondary" onClick={onCancel} className="w-fit">
           Annuleren

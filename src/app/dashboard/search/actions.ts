@@ -27,7 +27,7 @@ export async function searchAll(query: string): Promise<SearchResult[]> {
     supabase.from("purchases").select("id, item").ilike("item", like).limit(5),
     supabase.from("build_costs").select("id, description").ilike("description", like).limit(5),
     supabase.from("gifts").select("id, arranged_by").ilike("arranged_by", like).limit(5),
-    supabase.from("documents").select("id, name").ilike("name", like).limit(5),
+    supabase.from("documents").select("id, name").is("deleted_at", null).ilike("name", like).limit(5),
     supabase.from("photos").select("id, caption").ilike("caption", like).limit(5),
     supabase.from("planning_tasks").select("id, name").ilike("name", like).limit(5),
     supabase.from("inspirations").select("id, note").ilike("note", like).limit(5),
