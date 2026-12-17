@@ -107,3 +107,38 @@ describe("shoppingNames", () => {
     expect(shoppingNames(["500 g gehakt", "zout", "peper", "2 el olijfolie", "1 ui", "1 ui"])).toEqual(["gehakt", "ui"]);
   });
 });
+
+import { formatAmount, packsFor, scaleIngredient } from "./recipes";
+
+describe("scaleIngredient", () => {
+  it("rekent hoeveelheden om", () => {
+    expect(scaleIngredient("500 g gehakt", 0.5)).toBe("250 g gehakt");
+    expect(scaleIngredient("2 uien", 1.5)).toBe("3 uien");
+    expect(scaleIngredient("1 ui", 0.5)).toBe("½ ui");
+    expect(scaleIngredient("1,5 el olie", 2)).toBe("3 el olie");
+    expect(scaleIngredient("½ bloemkool", 2)).toBe("1 bloemkool");
+    expect(scaleIngredient("1/2 citroen", 3)).toBe("1½ citroen");
+    expect(scaleIngredient("200g rijst", 1.5)).toBe("300g rijst");
+    expect(scaleIngredient("2-3 teentjes knoflook", 2)).toBe("4-6 teentjes knoflook");
+    expect(scaleIngredient("400 ml kokosmelk", 0.75)).toBe("300 ml kokosmelk");
+  });
+  it("laat regels zonder getal en factor 1 met rust", () => {
+    expect(scaleIngredient("snufje zout", 2)).toBe("snufje zout");
+    expect(scaleIngredient("peper", 3)).toBe("peper");
+    expect(scaleIngredient("500 g gehakt", 1)).toBe("500 g gehakt");
+  });
+  it("rondt netjes af", () => {
+    expect(formatAmount(333.3)).toBe("335");
+    expect(formatAmount(12.4)).toBe("12");
+    expect(formatAmount(0.1)).toBe("¼");
+    expect(formatAmount(2.7)).toBe("2¾");
+  });
+  it("koopt vaker bij meer personen", () => {
+    expect(packsFor(4, 2)).toBe(1);
+    expect(packsFor(4, 4)).toBe(1);
+    expect(packsFor(4, 5)).toBe(2);
+    expect(packsFor(4, 6)).toBe(2);
+    expect(packsFor(2, 6)).toBe(3);
+    expect(packsFor(null, 6)).toBe(1);
+  });
+});

@@ -6,15 +6,27 @@ import Button from "@/components/ui/Button";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import Input from "@/components/ui/Input";
 import { formatCurrency } from "@/lib/format";
-import type { Recipe } from "@/lib/recipes";
-import { addRecipe, deleteRecipe, importRecipe, saveMealPreferences, updateRecipeLabels } from "./actions";
+import { scaleIngredient, type Recipe } from "@/lib/recipes";
+import { addRecipe, deleteRecipe, importRecipe, saveMealPreferences, updateRecipeLabels, updateRecipeServings } from "./actions";
 
 type Row = { recipe: Recipe; cost: number | null; allergies: string[] };
 
 const fieldClass =
   "rounded-xl border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-[var(--huis-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--huis-accent)]/25";
 
-export default function RecipeBook({ rows, wishes, allergies, storeName }: { rows: Row[]; wishes: string[]; allergies: string[]; storeName: string }) {
+export default function RecipeBook({
+  rows,
+  wishes,
+  allergies,
+  people,
+  storeName,
+}: {
+  rows: Row[];
+  wishes: string[];
+  allergies: string[];
+  people: number | null;
+  storeName: string;
+}) {
   const [filter, setFilter] = useState("");
   const shown = rows.filter((r) => {
     const q = filter.trim().toLowerCase();
@@ -23,14 +35,19 @@ export default function RecipeBook({ rows, wishes, allergies, storeName }: { row
 
   return (
     <div className="flex flex-col gap-6">
-      <Preferences wishes={wishes} allergies={allergies} />
+      <Preferences wishes={wishes} allergies={allergies} people={people} />
       <AddRecipe />
 
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-end justify-between gap-3 px-1">
           <div>
             <h2 className="text-sm font-semibold text-foreground">Je recepten ({rows.length})</h2>
-            {storeName && <p className="text-xs text-muted">Prijs per keer koken bij {storeName}, zonder zout, peper en olie.</p>}
+            {storeName && (
+              <p className="text-xs text-muted">
+                Prijs per keer koken bij {storeName}
+                {people ? ` voor ${people} ${people === 1 ? "persoon" : "personen"}` : ""}, zonder zout, peper en olie.
+              </p>
+            )}
           </div>
           {rows.length > 5 && <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Zoek op naam of label" aria-label="Recepten zoeken" className={`${fieldClass} w-48`} />}
         </div>
@@ -39,7 +56,7 @@ export default function RecipeBook({ rows, wishes, allergies, storeName }: { row
         ) : (
           <ul className="flex flex-col divide-y divide-border rounded-xl bg-surface shadow-sm">
             {shown.map((row) => (
-              <RecipeRow key={row.recipe.id} row={row} />
+              <RecipeRow key={row.recipe.id} row={row} people={people} />
             ))}
           </ul>
         )}
@@ -48,7 +65,7 @@ export default function RecipeBook({ rows, wishes, allergies, storeName }: { row
   );
 }
 
-function Preferences({ wishes, allergies }: { wishes: string[]; allergies: string[] }) {
+function Preferences({ wishes, allergies, people }: { wishes: string[]; allergies: string[]; people: number | null }) {
   const { showToast } = useToast();
   const [saving, setSaving] = useState(false);
 
@@ -70,9 +87,12 @@ function Preferences({ wishes, allergies }: { wishes: string[]; allergies: strin
     <form onSubmit={handleSubmit} className="flex flex-col gap-3 rounded-xl bg-surface p-5 shadow-sm">
       <div>
         <h2 className="text-sm font-semibold text-foreground">Je wensen</h2>
-        <p className="text-xs text-muted">Stekkie kiest eerst recepten met deze labels, en slaat recepten met je allergieën over.</p>
+        <p className="text-xs text-muted">
+          Stekkie rekent recepten om naar het aantal personen, kiest eerst recepten met je labels, en slaat recepten met je allergieën over.
+        </p>
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[10rem_1fr_1fr]">
+        <Input label="Met hoeveel personen eet je?" name="people" type="number" min={1} max={20} inputMode="numeric" defaultValue={people ?? ""} placeholder="bijv. 2" />
         <Input label="Wat voor gerechten wil je? (labels)" name="wishes" defaultValue={wishes.join(", ")} placeholder="vega, snel, pasta" />
         <Input label="Allergieën of wat je niet eet" name="allergies" defaultValue={allergies.join(", ")} placeholder="noten, gluten, koriander" />
       </div>
@@ -157,7 +177,10 @@ function AddRecipe() {
             Ingrediënten (één per regel)
             <textarea name="ingredients" rows={5} required className={fieldClass} placeholder={"500 g gehakt\n1 ui\n1 blik tomatenblokjes"} />
           </label>
-          <Input label="Labels" name="labels" placeholder="vlees, oven" />
+          <div className="grid grid-cols-[8rem_1fr] gap-3">
+            <Input label="Voor personen" name="servings" type="number" min={1} max={50} inputMode="numeric" placeholder="4" />
+            <Input label="Labels" name="labels" placeholder="vlees, oven" />
+          </div>
           <Input label="Link (mag leeg)" name="url" defaultValue={link} placeholder="https://..." />
           <Button type="submit" disabled={busy} className="w-fit">
             {busy ? "Bezig…" : "Bewaren"}
@@ -172,10 +195,19 @@ function AddRecipe() {
   );
 }
 
-function RecipeRow({ row }: { row: Row }) {
+function RecipeRow({ row, people }: { row: Row; people: number | null }) {
   const { showToast } = useToast();
   const { recipe, cost, allergies } = row;
   const [open, setOpen] = useState(false);
+  const [count, setCount] = useState(people ?? recipe.servings ?? 2);
+  const factor = recipe.servings ? count / recipe.servings : 1;
+
+  async function saveServings(value: string) {
+    const n = Number(value);
+    if (!value || n === recipe.servings) return;
+    const result = await updateRecipeServings(recipe.id, n);
+    if (!result.ok) showToast(result.error, "error");
+  }
   const [labels, setLabels] = useState(recipe.labels.join(", "));
 
   async function saveLabels() {
@@ -202,9 +234,30 @@ function RecipeRow({ row }: { row: Row }) {
       </button>
       {open && (
         <div className="flex flex-col gap-3 rounded-lg bg-black/5 p-3">
+          {recipe.servings ? (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+              <span>Personen</span>
+              <button type="button" onClick={() => setCount(Math.max(1, count - 1))} aria-label="Eén persoon minder" className="h-8 w-8 rounded-full border border-border bg-surface text-base text-foreground">
+                −
+              </button>
+              <span className="w-6 text-center text-sm font-semibold text-foreground" aria-live="polite">
+                {count}
+              </span>
+              <button type="button" onClick={() => setCount(Math.min(20, count + 1))} aria-label="Eén persoon meer" className="h-8 w-8 rounded-full border border-border bg-surface text-base text-foreground">
+                +
+              </button>
+              {count !== recipe.servings && <span>(het recept is voor {recipe.servings})</span>}
+            </div>
+          ) : (
+            <label className="flex flex-wrap items-center gap-2 text-xs text-muted">
+              Voor hoeveel personen is dit recept?
+              <input type="number" min={1} max={50} inputMode="numeric" onBlur={(e) => saveServings(e.target.value)} className={`${fieldClass} w-20`} placeholder="4" />
+              <span>Dan kan Stekkie het omrekenen.</span>
+            </label>
+          )}
           <ul className="list-disc pl-5 text-xs text-foreground">
             {recipe.ingredients.map((line, i) => (
-              <li key={i}>{line}</li>
+              <li key={i}>{scaleIngredient(line, factor)}</li>
             ))}
           </ul>
           <label className="flex flex-col gap-1 text-xs text-muted">

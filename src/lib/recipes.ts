@@ -171,3 +171,52 @@ export function sanitizeRecipe(row: Record<string, unknown>): Recipe | null {
     labels: Array.isArray(row.labels) ? cleanLabels(row.labels.filter((l): l is string => typeof l === "string")) : [],
   };
 }
+
+const FRACTIONS: Record<string, number> = { "½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3 };
+const NUMBER = String.raw`(?:\d+(?:[.,]\d+)?(?:\s*[½¼¾⅓⅔])?|\d+\s+\d+\/\d+|\d+\/\d+|[½¼¾⅓⅔])`;
+const LEADING_AMOUNT = new RegExp(String.raw`^(${NUMBER})(\s*(?:-|–|tot)\s*(${NUMBER}))?(?=\s|[a-zA-Z]|$)`);
+
+function readNumber(value: string): number {
+  const v = value.trim();
+  const mixed = v.match(/^(\d+)\s+(\d+)\/(\d+)$/);
+  if (mixed) return Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]);
+  const fraction = v.match(/^(\d+)\/(\d+)$/);
+  if (fraction) return Number(fraction[1]) / Number(fraction[2]);
+  const withChar = v.match(/^(\d+(?:[.,]\d+)?)?\s*([½¼¾⅓⅔])$/);
+  if (withChar) return Number((withChar[1] ?? "0").replace(",", ".")) + FRACTIONS[withChar[2]];
+  return Number(v.replace(",", "."));
+}
+
+/** Een hoeveelheid netjes: grote getallen afgerond op 5 (gram, ml), kleine op een kwart (½, ¼, ¾). */
+export function formatAmount(value: number): string {
+  if (value >= 50) return String(Math.round(value / 5) * 5);
+  if (value >= 10) return String(Math.round(value));
+  const quarters = Math.max(1, Math.round(value * 4));
+  const whole = Math.floor(quarters / 4);
+  const rest = ["", "¼", "½", "¾"][quarters % 4];
+  return whole === 0 ? rest : `${whole}${rest}`;
+}
+
+/**
+ * Rekent een ingrediëntregel om voor een ander aantal personen: "500 g gehakt" voor 4 wordt "250 g gehakt" voor 2.
+ * Regels zonder getal vooraan ("snufje zout", "peper") blijven zoals ze zijn.
+ */
+export function scaleIngredient(line: string, factor: number): string {
+  if (!Number.isFinite(factor) || factor <= 0 || Math.abs(factor - 1) < 0.001) return line;
+  const match = line.match(LEADING_AMOUNT);
+  if (!match) return line;
+  const from = readNumber(match[1]);
+  if (!Number.isFinite(from) || from <= 0) return line;
+  let amount = formatAmount(from * factor);
+  if (match[3]) {
+    const to = readNumber(match[3]);
+    if (Number.isFinite(to) && to > 0) amount += `-${formatAmount(to * factor)}`;
+  }
+  return amount + line.slice(match[0].length);
+}
+
+/** Hoe vaak je de producten van een recept moet kopen voor dit aantal personen (minstens 1 keer). */
+export function packsFor(servings: number | null, people: number | null): number {
+  if (!servings || !people) return 1;
+  return Math.max(1, Math.ceil(people / servings - 0.2));
+}

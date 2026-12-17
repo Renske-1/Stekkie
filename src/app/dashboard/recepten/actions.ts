@@ -71,9 +71,30 @@ async function addRecipeImpl(formData: FormData) {
   const supabase = await createClient();
   await checkRoom(supabase);
   const link = safeHttpUrl(String(formData.get("url") ?? ""));
-  const { error } = await supabase.from("recipes").insert({ name, url: link, ingredients, labels: splitList(String(formData.get("labels") ?? "")) });
+  const servings = readPeople(formData.get("servings"), 50);
+  const { error } = await supabase.from("recipes").insert({ name, url: link, servings, ingredients, labels: splitList(String(formData.get("labels") ?? "")) });
   if (error) throw new Error(friendlyError(error));
   done();
+}
+
+/** Een aantal personen uit een formulier: leeg wordt null, anders een heel getal van 1 tot `max`. */
+function readPeople(value: unknown, max: number): number | null {
+  const text = String(value ?? "").trim();
+  if (!text) return null;
+  const n = Number(text);
+  if (!Number.isInteger(n) || n < 1 || n > max) throw new Error(`Vul een aantal personen in van 1 tot ${max}.`);
+  return n;
+}
+
+/** Voor hoeveel personen een recept is (zoals het op de website staat). */
+export async function updateRecipeServings(id: string, servings: number): Promise<ActionResult<void>> {
+  return attempt(async () => {
+    const n = readPeople(servings, 50);
+    const supabase = await createClient();
+    const { error } = await supabase.from("recipes").update({ servings: n }).eq("id", String(id));
+    if (error) throw new Error(friendlyError(error));
+    done();
+  });
 }
 
 export async function updateRecipeLabels(id: string, labels: string) {
@@ -102,6 +123,7 @@ async function saveMealPreferencesImpl(formData: FormData) {
     owner_id: ownerId,
     meal_wishes: splitList(String(formData.get("wishes") ?? "")),
     meal_allergies: splitList(String(formData.get("allergies") ?? "")),
+    meal_people: readPeople(formData.get("people"), 20),
     updated_at: new Date().toISOString(),
   });
   if (error) throw new Error(friendlyError(error));

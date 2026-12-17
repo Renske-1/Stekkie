@@ -1847,3 +1847,7 @@ begin
     t
   );
 end $$;
+
+-- 79. Aantal personen: voor hoeveel mensen het huishouden kookt. Recepten worden daarnaar omgerekend, en het
+-- weekmenu koopt de producten zo vaak als nodig.
+alter table household_settings add column if not exists meal_people int check (meal_people is null or meal_people between 1 and 20);
