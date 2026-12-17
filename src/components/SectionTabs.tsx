@@ -17,7 +17,7 @@ export default function SectionTabs({ sections }: { sections: NavSection[] }) {
     <nav
       data-section-tabs=""
       aria-label={section.label}
-      className="-mx-1 mb-6 flex shrink-0 gap-1 overflow-x-auto border-b border-border px-1 print:hidden"
+      className="mb-6 flex shrink-0 overflow-hidden border-b border-border print:hidden"
     >
       {section.links.map((link) => {
         const active = isLinkActive(link, pathname);
@@ -26,7 +26,7 @@ export default function SectionTabs({ sections }: { sections: NavSection[] }) {
             key={link.key}
             href={link.href}
             aria-current={active ? "page" : undefined}
-            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm transition ${
+            className={`-mb-px flex min-w-0 flex-1 items-center justify-center border-b-2 px-1 py-2 text-center text-xs leading-tight break-words transition sm:flex-none sm:px-3 sm:text-sm ${
               active
                 ? "border-[var(--huis-accent)] font-medium text-foreground"
                 : "border-transparent text-muted hover:text-foreground"
