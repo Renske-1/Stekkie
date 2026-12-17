@@ -45,7 +45,7 @@ export default function RecipeBook({
             {storeName && (
               <p className="text-xs text-muted">
                 Prijs per keer koken bij {storeName}
-                {people ? ` voor ${people} ${people === 1 ? "persoon" : "personen"}` : ""}, zonder zout, peper en olie.
+                {people ? ` voor ${people} ${people === 1 ? "persoon" : "personen"}` : ""}: steeds de kleinste verpakking die genoeg is, zonder zout, peper en olie.
               </p>
             )}
           </div>

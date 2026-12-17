@@ -6,7 +6,7 @@ import { friendlyError } from "@/lib/errors";
 import { newIngredients, parseIngredients } from "@/lib/meals";
 import { getHouseholdOwnerId } from "@/lib/household";
 import { bestMatch, isStore, mealCost, priceItems, sanitizeItems, searchProducts, type GroceryProduct } from "@/lib/groceries";
-import { packsFor, planWeek, sanitizeRecipe, shoppingNames, type Recipe } from "@/lib/recipes";
+import { peopleFactor, planWeek, recipeItems, sanitizeRecipe, type Recipe } from "@/lib/recipes";
 import { getStoreProducts } from "@/lib/groceryPrices";
 import { attempt, type ActionResult } from "@/lib/actionResult";
 
@@ -152,11 +152,8 @@ async function suggestWeekImpl(dates: string[]) {
   const store = isStore(settings?.meal_store) ? (settings.meal_store as string) : null;
   const products = store ? await getStoreProducts(store) : [];
   const people = typeof settings?.meal_people === "number" ? settings.meal_people : null;
-  // Kook je voor meer mensen dan het recept, dan koop je de producten vaker.
-  const itemsFor = (recipe: Recipe) => {
-    const qty = packsFor(recipe.servings, people);
-    return priceItems(shoppingNames(recipe.ingredients).map((name) => ({ name, qty })), products);
-  };
+  // Per ingrediënt de verpakking die genoeg is voor het minste geld, voor het aantal personen waarvoor je kookt.
+  const itemsFor = (recipe: Recipe) => recipeItems(recipe.ingredients, peopleFactor(recipe.servings, people), products);
 
   const planned = new Set((existing ?? []).map((m) => m.date as string));
   const empty = dates.filter((d) => !planned.has(d));

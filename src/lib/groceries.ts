@@ -102,6 +102,48 @@ export function searchProducts(products: GroceryProduct[], query: string, limit 
   return scored.slice(0, limit).map((s) => s.product);
 }
 
+/** Een hoeveelheid in gram, milliliter of stuks. */
+export type Amount = { value: number; unit: "g" | "ml" | "st" };
+
+const UNIT_OF: Record<string, Amount["unit"] | undefined> = { g: "g", gr: "g", gram: "g", grm: "g", kg: "g", kilo: "g", ml: "ml", mililiters: "ml", milliliter: "ml", cl: "ml", dl: "ml", l: "ml", liter: "ml", st: "st", stuk: "st", stuks: "st" };
+const FACTOR_OF: Record<string, number> = { kg: 1000, kilo: 1000, cl: 10, dl: 100, l: 1000, liter: 1000 };
+
+/** De inhoud van een verpakking: "500 g", "1,5 l", "4 x 125 g", "6 stuks", "per stuk". Onbekend wordt null. */
+export function parseSize(text: string): Amount | null {
+  const t = text.toLowerCase().replace(/\bca\.?\s*/g, "");
+  if (/^\s*per stuk\b/.test(t)) return { value: 1, unit: "st" };
+  const m = t.match(/(?:(\d+)\s*x\s*)?(\d+(?:[.,]\d+)?)\s*(kg|kilo|gram|grm|gr|g|mililiters|milliliter|ml|cl|dl|liter|l|stuks|stuk|st)\b/);
+  if (!m) return null;
+  const unit = UNIT_OF[m[3]];
+  const value = Number(m[2].replace(",", ".")) * (FACTOR_OF[m[3]] ?? 1) * (m[1] ? Number(m[1]) : 1);
+  return unit && value > 0 ? { value, unit } : null;
+}
+
+/** De inhoud van een product: uit het veld met de inhoud, en anders uit de naam ("Rundergehakt 300 g"). */
+export const productSize = (product: GroceryProduct) => parseSize(product.size) ?? parseSize(product.name);
+
+/**
+ * Het product en hoeveel verpakkingen je moet kopen voor een ingrediënt. Stekkie kijkt naar alle verpakkingen van het
+ * best passende product (300 g, 500 g, 1 kg) en neemt de goedkoopste manier om genoeg te hebben: vaak de kleinste
+ * verpakking die genoeg is. Weet Stekkie niet hoeveel je nodig hebt, dan de goedkoopste verpakking, één keer.
+ */
+export function pickPack(products: GroceryProduct[], query: string, need: Amount | null): { product: GroceryProduct; qty: number } | undefined {
+  const ranked = searchProducts(products, query, 40);
+  if (ranked.length === 0) return undefined;
+  const core = productCore(ranked[0].name);
+  const sameKind = ranked.filter((p) => productCore(p.name) === core);
+  let best: { product: GroceryProduct; qty: number; total: number } | undefined;
+  for (const product of sameKind) {
+    const size = productSize(product);
+    const qty = need && size && size.unit === need.unit ? Math.max(1, Math.ceil(need.value / size.value - 0.05)) : 1;
+    // Past de inhoud niet bij wat je nodig hebt, dan telt deze verpakking alleen als er niets beters is.
+    const fits = !need || (size !== null && size.unit === need.unit);
+    const total = product.price * qty + (fits ? 0 : 1000);
+    if (qty <= 20 && (!best || total < best.total)) best = { product, qty, total };
+  }
+  return best ?? { product: ranked[0], qty: 1 };
+}
+
 /** Het product dat Stekkie zelf kiest bij een ingrediënt: de beste treffer (bij gelijke stand de goedkoopste). */
 export function bestMatch(products: GroceryProduct[], query: string): GroceryProduct | undefined {
   return searchProducts(products, query, 1)[0];

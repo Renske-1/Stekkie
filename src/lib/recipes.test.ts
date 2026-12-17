@@ -108,7 +108,7 @@ describe("shoppingNames", () => {
   });
 });
 
-import { formatAmount, packsFor, scaleIngredient } from "./recipes";
+import { formatAmount, neededAmount, peopleFactor, recipeItems, scaleIngredient } from "./recipes";
 
 describe("scaleIngredient", () => {
   it("rekent hoeveelheden om", () => {
@@ -133,12 +133,38 @@ describe("scaleIngredient", () => {
     expect(formatAmount(0.1)).toBe("¼");
     expect(formatAmount(2.7)).toBe("2¾");
   });
-  it("koopt vaker bij meer personen", () => {
-    expect(packsFor(4, 2)).toBe(1);
-    expect(packsFor(4, 4)).toBe(1);
-    expect(packsFor(4, 5)).toBe(2);
-    expect(packsFor(4, 6)).toBe(2);
-    expect(packsFor(2, 6)).toBe(3);
-    expect(packsFor(null, 6)).toBe(1);
+});
+
+describe("recipeItems", () => {
+  const products = [
+    { name: "AH Rundergehakt", link: "a", price: 3.5, size: "300 g" },
+    { name: "AH Rundergehakt", link: "b", price: 5.29, size: "500 g" },
+    { name: "AH Rundergehakt", link: "c", price: 9.99, size: "1 kg" },
+    { name: "AH Uien", link: "d", price: 1.29, size: "1 kg" },
+    { name: "AH Ui", link: "e", price: 0.25, size: "per stuk" },
+    { name: "AH Tomatenblokjes", link: "f", price: 0.79, size: "400 g" },
+  ];
+  it("weet hoeveel je nodig hebt", () => {
+    expect(neededAmount("250 g gehakt")).toEqual({ amount: { value: 250, unit: "g" }, packs: null });
+    expect(neededAmount("1,5 kg aardappels")).toEqual({ amount: { value: 1500, unit: "g" }, packs: null });
+    expect(neededAmount("2 uien")).toEqual({ amount: { value: 2, unit: "st" }, packs: null });
+    expect(neededAmount("2 blikken tomaten")).toEqual({ amount: null, packs: 2 });
+    expect(neededAmount("2 el olie")).toEqual({ amount: null, packs: null });
+    expect(neededAmount("peper")).toEqual({ amount: null, packs: null });
+  });
+  it("neemt de kleinste verpakking die genoeg is", () => {
+    const [gehakt] = recipeItems(["250 g rundergehakt"], 1, products);
+    expect(gehakt).toMatchObject({ link: "a", qty: 1, price: 3.5 });
+    const [meer] = recipeItems(["500 g rundergehakt"], 1, products);
+    expect(meer).toMatchObject({ link: "b", qty: 1 });
+  });
+  it("koopt vaker als je voor meer personen kookt", () => {
+    const [gehakt] = recipeItems(["300 g rundergehakt"], peopleFactor(2, 4), products);
+    expect(gehakt).toMatchObject({ link: "a", qty: 2 });
+    const items = recipeItems(["2 blikken tomatenblokjes"], 2, products);
+    expect(items[0]).toMatchObject({ link: "f", qty: 4 });
+  });
+  it("laat zout, peper en olie weg", () => {
+    expect(recipeItems(["zout", "2 el olijfolie", "1 ui"], 1, products).map((i) => i.name)).toEqual(["ui"]);
   });
 });

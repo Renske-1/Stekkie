@@ -2,7 +2,7 @@
  * Recepten: inlezen van een receptpagina (de gegevens die receptensites voor andere apps in hun pagina zetten,
  * schema.org/Recipe), allergieën herkennen en een week voorstellen. Alleen pure functies; ophalen staat in recipeFetch.ts.
  */
-import { normalize } from "./groceries";
+import { normalize, parseSize, pickPack, type Amount, type GroceryProduct, type MealItem } from "./groceries";
 
 export type Recipe = { id: string; name: string; url: string | null; servings: number | null; ingredients: string[]; labels: string[] };
 export type ImportedRecipe = Omit<Recipe, "id" | "url">;
@@ -215,8 +215,44 @@ export function scaleIngredient(line: string, factor: number): string {
   return amount + line.slice(match[0].length);
 }
 
-/** Hoe vaak je de producten van een recept moet kopen voor dit aantal personen (minstens 1 keer). */
-export function packsFor(servings: number | null, people: number | null): number {
-  if (!servings || !people) return 1;
-  return Math.max(1, Math.ceil(people / servings - 0.2));
+/** Met hoeveel je een recept vermenigvuldigt voor dit aantal personen (1 als een van beide onbekend is). */
+export const peopleFactor = (servings: number | null, people: number | null) => (servings && people ? people / servings : 1);
+
+const PACK_WORDS = /^(blik(ken|je)?|pak(ken|je)?|zak(ken|je)?|potjes?|pot|bos(je)?|bakjes?|flesjes?|netje|kroppen|krop)$/;
+
+/**
+ * Hoeveel je van een ingrediënt nodig hebt, uit een (omgerekende) regel: "250 g gehakt" is 250 g, "2 uien" is 2
+ * stuks, "2 blikken tomaten" is 2 verpakkingen. Eetlepels, snufjes en regels zonder getal: onbekend.
+ */
+export function neededAmount(line: string): { amount: Amount | null; packs: number | null } {
+  const match = line.match(LEADING_AMOUNT);
+  if (!match) return { amount: null, packs: null };
+  const value = readNumber(match[3] ?? match[1]);
+  if (!Number.isFinite(value) || value <= 0) return { amount: null, packs: null };
+  const next = line.slice(match[0].length).trim().split(/\s+/)[0]?.toLowerCase().replace(/[.:]$/, "") ?? "";
+  if (PACK_WORDS.test(next)) return { amount: null, packs: Math.ceil(value) };
+  const sized = parseSize(`${value} ${next}`);
+  if (sized) return { amount: sized, packs: null };
+  if (UNITS.test(next)) return { amount: null, packs: null }; // el, tl, snufje, teentjes, ...
+  return { amount: { value, unit: "st" }, packs: null };
+}
+
+/**
+ * Wat je moet kopen voor een recept, voor het gekozen aantal personen, met de prijzen van de gekozen supermarkt:
+ * per ingrediënt de verpakking die genoeg is voor het minste geld, en hoe vaak.
+ */
+export function recipeItems(ingredients: string[], factor: number, products: GroceryProduct[]): MealItem[] {
+  const seen = new Set<string>();
+  const items: MealItem[] = [];
+  for (const line of ingredients) {
+    const name = ingredientName(line);
+    const key = normalize(name);
+    if (!key || PANTRY.has(key) || seen.has(key)) continue;
+    seen.add(key);
+    const { amount, packs } = neededAmount(scaleIngredient(line, factor));
+    const pick = products.length > 0 ? pickPack(products, name, amount) : undefined;
+    const qty = Math.min(20, packs ?? pick?.qty ?? 1);
+    items.push(pick ? { name, qty, product: pick.product.name, link: pick.product.link, price: pick.product.price, size: pick.product.size } : { name, qty });
+  }
+  return items;
 }

@@ -84,3 +84,18 @@ describe("priceItems", () => {
     expect(priceItems(items, [])).toEqual(items);
   });
 });
+
+import { parseSize } from "./groceries";
+
+describe("parseSize", () => {
+  it("leest de inhoud van een verpakking", () => {
+    expect(parseSize("500 g")).toEqual({ value: 500, unit: "g" });
+    expect(parseSize("1,5 l")).toEqual({ value: 1500, unit: "ml" });
+    expect(parseSize("4 x 125 g")).toEqual({ value: 500, unit: "g" });
+    expect(parseSize("ca. 110 g")).toEqual({ value: 110, unit: "g" });
+    expect(parseSize("6 stuks")).toEqual({ value: 6, unit: "st" });
+    expect(parseSize("per stuk")).toEqual({ value: 1, unit: "st" });
+    expect(parseSize("Jumbo Rundergehakt 1 Kg")).toEqual({ value: 1000, unit: "g" });
+    expect(parseSize("per pakket")).toBeNull();
+  });
+});

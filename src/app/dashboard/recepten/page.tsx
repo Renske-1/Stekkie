@@ -1,8 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
-import { isStore, mealCost, priceItems, storeLabel } from "@/lib/groceries";
+import { isStore, mealCost, storeLabel } from "@/lib/groceries";
 import { getStoreProducts } from "@/lib/groceryPrices";
-import { allergiesIn, packsFor, sanitizeRecipe, shoppingNames, type Recipe } from "@/lib/recipes";
+import { allergiesIn, peopleFactor, recipeItems, sanitizeRecipe, type Recipe } from "@/lib/recipes";
 import PageHeader from "@/components/PageHeader";
 import RecipeBook from "./RecipeBook";
 
@@ -23,7 +23,7 @@ export default async function ReceptenPage() {
   const recipes = (data ?? []).map((row) => sanitizeRecipe(row)).filter((r): r is Recipe => r !== null);
   const rows = recipes.map((recipe) => ({
     recipe,
-    cost: store ? mealCost(priceItems(shoppingNames(recipe.ingredients).map((name) => ({ name, qty: packsFor(recipe.servings, people) })), products)) : null,
+    cost: store ? mealCost(recipeItems(recipe.ingredients, peopleFactor(recipe.servings, people), products)) : null,
     allergies: allergiesIn(recipe.ingredients, allergies),
   }));
 
