@@ -9,9 +9,10 @@ import Input from "@/components/ui/Input";
 import { formatCurrency } from "@/lib/format";
 import { parseIngredients } from "@/lib/meals";
 import type { GroceryProduct, MealItem } from "@/lib/groceries";
-import { addIngredientsToList, saveMeal, searchGroceries, suggestWeek } from "./actions";
+import { addIngredientsToList, recipeForMeal, saveMeal, searchGroceries, suggestWeek } from "./actions";
 
 export type Meal = { date: string; meal: string; items: MealItem[]; cost: number };
+type RecipeOption = { id: string; name: string };
 
 const dayFormat = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const dayName = (date: string) => {
@@ -28,6 +29,7 @@ export default function MealWeek({
   previousWeek,
   nextWeek,
   hasStore,
+  recipes,
 }: {
   days: string[];
   meals: Meal[];
@@ -35,6 +37,7 @@ export default function MealWeek({
   previousWeek: string;
   nextWeek: string;
   hasStore: boolean;
+  recipes: RecipeOption[];
 }) {
   const { showToast } = useToast();
   const [editing, setEditing] = useState<string | null>(null);
@@ -143,15 +146,17 @@ export default function MealWeek({
       </p>
 
       <EditDialog open={editing !== null} onClose={() => setEditing(null)} title={editing ? dayName(editing) : "Maaltijd"}>
-        {editing && <MealForm key={editing} date={editing} meal={byDate.get(editing)} hasStore={hasStore} onDone={() => setEditing(null)} />}
+        {editing && <MealForm key={editing} date={editing} meal={byDate.get(editing)} hasStore={hasStore} recipes={recipes} onDone={() => setEditing(null)} />}
       </EditDialog>
     </>
   );
 }
 
 /** Het formulier van één dag: de maaltijd en de ingrediënten, elk met het product en de prijs bij je supermarkt. */
-function MealForm({ date, meal, hasStore, onDone }: { date: string; meal?: Meal; hasStore: boolean; onDone: () => void }) {
+function MealForm({ date, meal, hasStore, recipes, onDone }: { date: string; meal?: Meal; hasStore: boolean; recipes: RecipeOption[]; onDone: () => void }) {
+  const [name, setName] = useState(meal?.meal ?? "");
   const [items, setItems] = useState<MealItem[]>(meal?.items ?? []);
+  const [loadingRecipe, setLoadingRecipe] = useState(false);
   const [newName, setNewName] = useState("");
   const [picking, setPicking] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
@@ -166,6 +171,26 @@ function MealForm({ date, meal, hasStore, onDone }: { date: string; meal?: Meal;
   }
 
   const update = (index: number, change: Partial<MealItem>) => setItems(items.map((item, i) => (i === index ? { ...item, ...change } : item)));
+
+  async function chooseRecipe(id: string) {
+    if (!id) return;
+    setError(null);
+    setLoadingRecipe(true);
+    try {
+      const result = await recipeForMeal(id);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setName(result.value.name);
+      setItems(result.value.items);
+      setPicking(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Het recept kon niet worden geladen.");
+    } finally {
+      setLoadingRecipe(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -192,7 +217,34 @@ function MealForm({ date, meal, hasStore, onDone }: { date: string; meal?: Meal;
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <input type="hidden" name="date" value={date} />
-      <Input label="Wat eten we?" name="meal" defaultValue={meal?.meal ?? ""} placeholder="Spaghetti bolognese" maxLength={120} autoFocus={!meal} />
+      {recipes.length > 0 ? (
+        <label className="flex flex-col gap-1 text-xs text-muted">
+          Kies uit je recepten
+          <select
+            defaultValue=""
+            disabled={loadingRecipe}
+            onChange={(e) => chooseRecipe(e.target.value)}
+            className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-[var(--huis-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--huis-accent)]/25"
+          >
+            <option value="">{loadingRecipe ? "Bezig met laden…" : "Kies een recept…"}</option>
+            {recipes.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+          <span>De ingrediënten worden omgerekend naar je aantal personen. Of vul hieronder zelf iets in.</span>
+        </label>
+      ) : (
+        <p className="text-xs text-muted">
+          Tip: zet recepten in je{" "}
+          <Link href="/dashboard/recepten" className="text-[var(--huis-accent)] underline">
+            receptenboek
+          </Link>
+          , dan kun je ze hier kiezen.
+        </p>
+      )}
+      <Input label="Wat eten we?" name="meal" value={name} onChange={(e) => setName(e.target.value)} placeholder="Spaghetti bolognese" maxLength={120} autoFocus={!meal && recipes.length === 0} />
 
       <div className="flex flex-col gap-2">
         <span className="text-xs text-muted">Ingrediënten</span>

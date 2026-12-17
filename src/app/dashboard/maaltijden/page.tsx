@@ -17,10 +17,12 @@ export default async function MaaltijdenPage({ searchParams }: { searchParams: P
   const days = weekDates(monday);
 
   const supabase = await createClient();
-  const [{ data, error }, { data: settings }] = await Promise.all([
+  const [{ data, error }, { data: settings }, { data: recipeRows }] = await Promise.all([
     supabase.from("meal_plan").select("date, meal, ingredients, items").gte("date", days[0]).lte("date", days[6]),
     supabase.from("household_settings").select("meal_store, meal_budget").maybeSingle(),
+    supabase.from("recipes").select("id, name").order("name").limit(300),
   ]);
+  const recipes = (recipeRows ?? []).map((r) => ({ id: r.id as string, name: r.name as string }));
 
   const store = isStore(settings?.meal_store) ? (settings.meal_store as string) : null;
   const budget = settings?.meal_budget === null || settings?.meal_budget === undefined ? null : Number(settings.meal_budget);
@@ -55,6 +57,7 @@ export default async function MaaltijdenPage({ searchParams }: { searchParams: P
             previousWeek={addDays(monday, -7)}
             nextWeek={addDays(monday, 7)}
             hasStore={store !== null}
+            recipes={recipes}
           />
         </>
       )}

@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
 import { newIngredients, parseIngredients } from "@/lib/meals";
 import { getHouseholdOwnerId } from "@/lib/household";
-import { bestMatch, isStore, mealCost, priceItems, sanitizeItems, searchProducts, type GroceryProduct } from "@/lib/groceries";
+import { bestMatch, isStore, mealCost, priceItems, sanitizeItems, searchProducts, type GroceryProduct, type MealItem } from "@/lib/groceries";
 import { peopleFactor, planWeek, recipeItems, sanitizeRecipe, type Recipe } from "@/lib/recipes";
 import { getStoreProducts } from "@/lib/groceryPrices";
 import { attempt, type ActionResult } from "@/lib/actionResult";
@@ -181,4 +181,25 @@ async function suggestWeekImpl(dates: string[]) {
 
   revalidatePath("/dashboard/maaltijden");
   return { added: rows.length };
+}
+
+/**
+ * Een recept uit je receptenboek klaarzetten voor een dag: de naam en de ingrediënten om te kopen, omgerekend naar
+ * het aantal personen en met de kleinste verpakking die genoeg is bij je supermarkt. Bewaren gebeurt met saveMeal.
+ */
+export async function recipeForMeal(id: string): Promise<ActionResult<{ name: string; items: MealItem[] }>> {
+  return attempt(async () => {
+    const supabase = await createClient();
+    const [{ data: row, error }, { data: settings }] = await Promise.all([
+      supabase.from("recipes").select("id, name, url, servings, ingredients, labels").eq("id", String(id)).maybeSingle(),
+      supabase.from("household_settings").select("meal_store, meal_people").maybeSingle(),
+    ]);
+    if (error) throw new Error(friendlyError(error));
+    const recipe = row ? sanitizeRecipe(row) : null;
+    if (!recipe) throw new Error("Dit recept bestaat niet meer.");
+    const store = isStore(settings?.meal_store) ? (settings.meal_store as string) : null;
+    const products = store ? await getStoreProducts(store) : [];
+    const people = typeof settings?.meal_people === "number" ? settings.meal_people : null;
+    return { name: recipe.name.slice(0, 120), items: recipeItems(recipe.ingredients, peopleFactor(recipe.servings, people), products) };
+  });
 }
