@@ -56,8 +56,9 @@ function Preferences({ wishes, allergies }: { wishes: string[]; allergies: strin
     e.preventDefault();
     setSaving(true);
     try {
-      await saveMealPreferences(new FormData(e.currentTarget));
-      showToast("Je wensen zijn bewaard.");
+      const result = await saveMealPreferences(new FormData(e.currentTarget));
+      if (result.ok) showToast("Je wensen zijn bewaard.");
+      else showToast(result.error, "error");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Opslaan mislukt.", "error");
     } finally {
@@ -98,9 +99,15 @@ function AddRecipe() {
     setError(null);
     setBusy(true);
     try {
-      const { name } = await importRecipe(link);
+      const result = await importRecipe(link);
+      if (!result.ok) {
+        // Lukt inlezen niet, dan meteen het formulier om het zelf in te vullen, met de link er al in.
+        setError(result.error);
+        setManual(true);
+        return;
+      }
       setLink("");
-      showToast(`"${name}" staat in je receptenboek.`);
+      showToast(`"${result.name}" staat in je receptenboek.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Inlezen mislukt.");
     } finally {
@@ -114,8 +121,13 @@ function AddRecipe() {
     setBusy(true);
     const form = e.currentTarget;
     try {
-      await addRecipe(new FormData(form));
+      const result = await addRecipe(new FormData(form));
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
       form.reset();
+      setLink("");
       setManual(false);
       showToast("Het recept staat in je receptenboek.");
     } catch (err) {
@@ -139,13 +151,14 @@ function AddRecipe() {
           </Button>
         </form>
       ) : (
-        <form onSubmit={handleManual} className="flex flex-col gap-3">
+        <form key={link} onSubmit={handleManual} className="flex flex-col gap-3">
           <Input label="Naam" name="name" required maxLength={120} placeholder="Ovenschotel van oma" />
           <label className="flex flex-col gap-1 text-xs text-muted">
             Ingrediënten (één per regel)
             <textarea name="ingredients" rows={5} required className={fieldClass} placeholder={"500 g gehakt\n1 ui\n1 blik tomatenblokjes"} />
           </label>
           <Input label="Labels" name="labels" placeholder="vlees, oven" />
+          <Input label="Link (mag leeg)" name="url" defaultValue={link} placeholder="https://..." />
           <Button type="submit" disabled={busy} className="w-fit">
             {busy ? "Bezig…" : "Bewaren"}
           </Button>

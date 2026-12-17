@@ -6,6 +6,8 @@ import { friendlyError } from "@/lib/errors";
 import { getHouseholdOwnerId } from "@/lib/household";
 import { cleanLabels, splitList } from "@/lib/recipes";
 import { fetchRecipe } from "@/lib/recipeFetch";
+import { safeHttpUrl } from "@/lib/safeUrl";
+import { attempt, type ActionResult } from "@/lib/actionResult";
 
 const MAX_RECIPES = 300;
 
@@ -19,25 +21,45 @@ async function checkRoom(supabase: Awaited<ReturnType<typeof createClient>>) {
   if ((count ?? 0) >= MAX_RECIPES) throw new Error(`Je kunt maximaal ${MAX_RECIPES} recepten bewaren.`);
 }
 
-/** Leest een recept van een website (via de link) en bewaart het in je receptenboek. */
-export async function importRecipe(link: string) {
-  const supabase = await createClient();
-  await checkRoom(supabase);
-  const { url, recipe } = await fetchRecipe(String(link ?? ""));
-  const { error } = await supabase.from("recipes").insert({
-    name: recipe.name,
-    url,
-    servings: recipe.servings,
-    ingredients: recipe.ingredients,
-    labels: recipe.labels,
-  });
-  if (error) throw new Error(friendlyError(error));
-  done();
-  return { name: recipe.name };
+/**
+ * Leest een recept van een website (via de link) en bewaart het in je receptenboek. Geeft de fout terug in plaats van
+ * hem te gooien: in de live versie verbergt Next de tekst van gegooide fouten, en dan ziet de gebruiker alleen een code.
+ */
+export async function importRecipe(link: string): Promise<{ ok: true; name: string } | { ok: false; error: string }> {
+  try {
+    const supabase = await createClient();
+    await checkRoom(supabase);
+    const { url, recipe } = await fetchRecipe(String(link ?? ""));
+    const { error } = await supabase.from("recipes").insert({
+      name: recipe.name,
+      url,
+      servings: recipe.servings,
+      ingredients: recipe.ingredients,
+      labels: recipe.labels,
+    });
+    if (error) throw new Error(friendlyError(error));
+    done();
+    return { ok: true, name: recipe.name };
+  } catch (err) {
+    const message = err instanceof Error && err.message ? err.message : "";
+    const timeout = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+    return {
+      ok: false,
+      error: timeout
+        ? "De website reageerde niet op tijd. Probeer het nog eens, of vul het recept zelf in."
+        : message.startsWith("fetch failed") || !message
+          ? "Deze website kon niet worden gelezen. Vul het recept hieronder zelf in."
+          : message,
+    };
+  }
 }
 
 /** Bewaart een recept dat je zelf invult. */
-export async function addRecipe(formData: FormData) {
+export async function addRecipe(formData: FormData): Promise<ActionResult<void>> {
+  return attempt(() => addRecipeImpl(formData));
+}
+
+async function addRecipeImpl(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
   if (!name || name.length > 120) throw new Error("Geef het recept een naam (maximaal 120 tekens).");
   const ingredients = String(formData.get("ingredients") ?? "")
@@ -48,7 +70,8 @@ export async function addRecipe(formData: FormData) {
   if (ingredients.length === 0) throw new Error("Vul minstens één ingrediënt in.");
   const supabase = await createClient();
   await checkRoom(supabase);
-  const { error } = await supabase.from("recipes").insert({ name, ingredients, labels: splitList(String(formData.get("labels") ?? "")) });
+  const link = safeHttpUrl(String(formData.get("url") ?? ""));
+  const { error } = await supabase.from("recipes").insert({ name, url: link, ingredients, labels: splitList(String(formData.get("labels") ?? "")) });
   if (error) throw new Error(friendlyError(error));
   done();
 }
@@ -68,7 +91,11 @@ export async function deleteRecipe(id: string) {
 }
 
 /** Bewaart de wensen (soorten gerechten) en allergieën van het huishouden. */
-export async function saveMealPreferences(formData: FormData) {
+export async function saveMealPreferences(formData: FormData): Promise<ActionResult<void>> {
+  return attempt(() => saveMealPreferencesImpl(formData));
+}
+
+async function saveMealPreferencesImpl(formData: FormData) {
   const supabase = await createClient();
   const ownerId = await getHouseholdOwnerId(supabase);
   const { error } = await supabase.from("household_settings").upsert({

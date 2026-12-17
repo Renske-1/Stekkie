@@ -31,7 +31,11 @@ export default function MealBudget({
     setError(null);
     setSaving(true);
     try {
-      await saveMealSettings(new FormData(e.currentTarget));
+      const result = await saveMealSettings(new FormData(e.currentTarget));
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
       setEditing(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Opslaan mislukt.");

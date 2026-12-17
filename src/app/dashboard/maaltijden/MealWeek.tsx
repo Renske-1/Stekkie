@@ -46,7 +46,12 @@ export default function MealWeek({
   async function handleSuggest() {
     setAdding("suggest");
     try {
-      const { added } = await suggestWeek(days);
+      const result = await suggestWeek(days);
+      if (!result.ok) {
+        showToast(result.error, "error");
+        return;
+      }
+      const { added } = result.value;
       showToast(added === 0 ? "Alle dagen hebben al een maaltijd." : `${added} ${added === 1 ? "maaltijd" : "maaltijden"} uit je recepten ingepland.`);
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Voorstellen mislukt.", "error");
@@ -171,7 +176,11 @@ function MealForm({ date, meal, hasStore, onDone }: { date: string; meal?: Meal;
       // Nog getypt maar niet toegevoegd: neem het toch mee.
       const extra = parseIngredients(newName).map((name) => ({ name, qty: 1 }));
       formData.set("items", JSON.stringify([...items, ...extra]));
-      await saveMeal(formData);
+      const result = await saveMeal(formData);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
       onDone();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Opslaan mislukt.");
@@ -270,7 +279,9 @@ function ProductPicker({ initial, onPick }: { initial: string; onPick: (p: Groce
     setBusy(true);
     setError(null);
     try {
-      setResults(await searchGroceries(query));
+      const result = await searchGroceries(query);
+      if (result.ok) setResults(result.value);
+      else setError(result.error);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Zoeken mislukt.");
     } finally {

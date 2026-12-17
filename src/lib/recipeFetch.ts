@@ -60,11 +60,14 @@ export async function fetchRecipe(link: string): Promise<{ url: string; recipe: 
       current = new URL(location, url).toString();
       continue;
     }
-    if (!response.ok) throw new Error(`De website gaf een foutmelding (${response.status}).`);
+    if (response.status === 401 || response.status === 403 || response.status === 429) {
+      throw new Error("Deze website laat Stekkie het recept niet ophalen. Vul het recept hieronder zelf in: kopieer de ingrediënten van de site.");
+    }
+    if (!response.ok) throw new Error(`De website gaf een foutmelding (${response.status}). Vul het recept hieronder zelf in.`);
     const html = await response.text();
     if (html.length > MAX_BYTES) throw new Error("Deze pagina is te groot.");
     const recipe = findRecipe(html);
-    if (!recipe) throw new Error("Op deze pagina staat geen recept dat Stekkie kan lezen. Vul het recept dan zelf in.");
+    if (!recipe) throw new Error("Op deze pagina staat geen recept dat Stekkie kan lezen. Vul het recept hieronder zelf in.");
     return { url: url.toString(), recipe };
   }
   throw new Error("De website verwees te vaak door.");

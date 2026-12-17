@@ -8,6 +8,7 @@ import { getHouseholdOwnerId } from "@/lib/household";
 import { bestMatch, isStore, mealCost, priceItems, sanitizeItems, searchProducts, type GroceryProduct } from "@/lib/groceries";
 import { planWeek, sanitizeRecipe, shoppingNames, type Recipe } from "@/lib/recipes";
 import { getStoreProducts } from "@/lib/groceryPrices";
+import { attempt, type ActionResult } from "@/lib/actionResult";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -21,7 +22,11 @@ async function chosenStore(supabase: Awaited<ReturnType<typeof createClient>>): 
  * Bewaart wat er die dag gegeten wordt, met de ingrediënten. Een ingrediënt zonder gekozen product krijgt er zelf een
  * uit de gekozen supermarkt (als die er is). Een lege maaltijd haalt de dag weer leeg.
  */
-export async function saveMeal(formData: FormData) {
+export async function saveMeal(formData: FormData): Promise<ActionResult<void>> {
+  return attempt(() => saveMealImpl(formData));
+}
+
+async function saveMealImpl(formData: FormData) {
   const date = String(formData.get("date") ?? "");
   if (!DATE.test(date)) throw new Error("De datum klopt niet.");
   const meal = String(formData.get("meal") ?? "").trim();
@@ -56,7 +61,11 @@ export async function saveMeal(formData: FormData) {
 }
 
 /** Zoekt producten bij de gekozen supermarkt, om bij een ingrediënt een ander product te kiezen. */
-export async function searchGroceries(query: string): Promise<GroceryProduct[]> {
+export async function searchGroceries(query: string): Promise<ActionResult<GroceryProduct[]>> {
+  return attempt(() => searchGroceriesImpl(query));
+}
+
+async function searchGroceriesImpl(query: string): Promise<GroceryProduct[]> {
   const q = String(query ?? "").trim().slice(0, 60);
   if (!q) return [];
   const supabase = await createClient();
@@ -66,7 +75,11 @@ export async function searchGroceries(query: string): Promise<GroceryProduct[]> 
 }
 
 /** Bewaart de supermarkt en het weekbudget voor het weekmenu (voor het hele huishouden). */
-export async function saveMealSettings(formData: FormData) {
+export async function saveMealSettings(formData: FormData): Promise<ActionResult<void>> {
+  return attempt(() => saveMealSettingsImpl(formData));
+}
+
+async function saveMealSettingsImpl(formData: FormData) {
   const store = String(formData.get("store") ?? "");
   if (store && !isStore(store)) throw new Error("Kies een supermarkt uit de lijst.");
   const budgetText = String(formData.get("budget") ?? "").trim().replace(",", ".");
@@ -118,7 +131,11 @@ export async function addIngredientsToList(dates: string[]) {
  * Vult de lege dagen van een week met recepten uit je receptenboek: zonder je allergieën, liefst met je wensen, en
  * binnen wat er van je weekbudget over is. Dagen waar al iets staat blijven zoals ze zijn.
  */
-export async function suggestWeek(dates: string[]) {
+export async function suggestWeek(dates: string[]): Promise<ActionResult<{ added: number }>> {
+  return attempt(() => suggestWeekImpl(dates));
+}
+
+async function suggestWeekImpl(dates: string[]) {
   if (!Array.isArray(dates) || dates.length === 0 || dates.length > 7 || dates.some((d) => !DATE.test(d))) throw new Error("Deze week klopt niet.");
 
   const supabase = await createClient();
