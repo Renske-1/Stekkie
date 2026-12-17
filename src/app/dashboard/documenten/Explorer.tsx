@@ -77,6 +77,7 @@ export default function Explorer({
   const { showToast } = useToast();
   const rootRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const renameTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [history, setHistory] = useState<{ stack: (string | null)[]; index: number }>({ stack: [null], index: 0 });
@@ -290,11 +291,34 @@ export default function Explorer({
     else showToast("Downloaden mislukt.", "error");
   }
 
+  /** Naam wijzigen starten. Staat de map niet in de lijst rechts (bv. diep in de boom), dan eerst naar de map erboven. */
+  function startRename(key: string) {
+    const item = allItems.get(key);
+    if (!item || inTrash) return;
+    if (!items.some((i) => i.key === key)) {
+      goTo(item.kind === "folder" ? item.folder.parent_id : item.doc.folder_id);
+    }
+    setSelected(new Set([key]));
+    setRenaming(key);
+  }
+
+  function cancelSlowClick() {
+    if (renameTimer.current) clearTimeout(renameTimer.current);
+    renameTimer.current = null;
+  }
+
   // ---------- Selecteren ----------
 
   function handleItemClick(e: React.MouseEvent, item: Item, index: number) {
     e.stopPropagation();
     if (renaming) return;
+    cancelSlowClick();
+    // Zoals Windows: nog een keer (rustig) klikken op een al geselecteerd item = naam wijzigen.
+    const plain = !e.ctrlKey && !e.metaKey && !e.shiftKey;
+    if (plain && !touch && !inTrash && selected.size === 1 && selected.has(item.key)) {
+      renameTimer.current = setTimeout(() => startRename(item.key), 600);
+      return;
+    }
     if (touch && !e.ctrlKey && !e.metaKey && !e.shiftKey && selected.size === 0) {
       openItem(item);
       return;
@@ -582,7 +606,7 @@ export default function Explorer({
     }
     if (ctrl && e.key.toLowerCase() === "a") return void (e.preventDefault(), setSelected(new Set(items.map((i) => i.key))));
     if (inTrash) return;
-    if (e.key === "F2" && single) return void (e.preventDefault(), setRenaming(single.key));
+    if (e.key === "F2" && single) return void (e.preventDefault(), startRename(single.key));
     if (e.key === "Escape") {
       setSelected(new Set());
       setClipboard([]);
@@ -605,7 +629,12 @@ export default function Explorer({
   // ---------- Weergave ----------
 
   const menuItem = menu?.key ? allItems.get(menu.key) : null;
-  const menuKeys = menu?.key ? (selected.has(menu.key) ? visibleSelection.map((i) => i.key) : [menu.key]) : [];
+  // Rechtsklik in de boom op een map die rechts niet in beeld is: dan alleen die map.
+  const menuKeys = menu?.key
+    ? visibleSelection.some((i) => i.key === menu.key)
+      ? visibleSelection.map((i) => i.key)
+      : [menu.key]
+    : [];
   const selectionCount = visibleSelection.length;
 
   function openToolbarMenu(e: React.MouseEvent, kind: "new" | "sort" | "view") {
@@ -701,7 +730,7 @@ export default function Explorer({
             <Separator />
             <CommandButton icon={ICONS.cut} label="Knippen" hideLabel disabled={!foldersEnabled || selectionCount === 0} onClick={() => cut(selectedKeys)} />
             <CommandButton icon={ICONS.paste} label="Plakken" hideLabel disabled={clipboard.length === 0} onClick={() => paste()} />
-            <CommandButton icon={ICONS.rename} label="Naam wijzigen" hideLabel disabled={!single} onClick={() => single && setRenaming(single.key)} />
+            <CommandButton icon={ICONS.rename} label="Naam wijzigen" disabled={!single} onClick={() => single && startRename(single.key)} />
             <CommandButton icon={ICONS.move} label="Verplaatsen naar" hideLabel disabled={!foldersEnabled || selectionCount === 0} onClick={() => setDialog({ type: "move", keys: selectedKeys })} />
             <CommandButton icon={ICONS.trash} label="Verwijderen" hideLabel disabled={selectionCount === 0} onClick={() => trash(selectedKeys)} />
           </>
@@ -853,7 +882,10 @@ export default function Explorer({
                       onDragEnd={handleDragEnd}
                       {...(item.kind === "folder" && !inTrash ? dropProps(item.id, item.key) : {})}
                       onClick={(e) => handleItemClick(e, item, index)}
-                      onDoubleClick={() => !touch && renaming !== item.key && openItem(item)}
+                      onDoubleClick={() => {
+                        cancelSlowClick();
+                        if (!touch && renaming !== item.key) openItem(item);
+                      }}
                       onContextMenu={(e) => handleContextMenu(e, item, index)}
                       aria-selected={isSelected}
                       className={`group cursor-default ${isCut ? "opacity-50" : ""} ${
@@ -920,7 +952,10 @@ export default function Explorer({
                     onDragEnd={handleDragEnd}
                     {...(item.kind === "folder" && !inTrash ? dropProps(item.id, item.key) : {})}
                     onClick={(e) => handleItemClick(e, item, index)}
-                    onDoubleClick={() => !touch && renaming !== item.key && openItem(item)}
+                    onDoubleClick={() => {
+                        cancelSlowClick();
+                        if (!touch && renaming !== item.key) openItem(item);
+                      }}
                     onContextMenu={(e) => handleContextMenu(e, item, index)}
                     aria-selected={isSelected}
                     title={item.kind === "file" && item.doc.note ? `${item.name}\n${item.doc.note}` : item.name}
@@ -995,7 +1030,7 @@ export default function Explorer({
               )}
               <MenuEntry icon={<ToolIcon d={ICONS.move} />} label="Verplaatsen naar…" disabled={!foldersEnabled} onClick={() => setDialog({ type: "move", keys: menuKeys })} />
               {menuKeys.length === 1 && (
-                <MenuEntry icon={<ToolIcon d={ICONS.rename} />} label="Naam wijzigen" shortcut="F2" onClick={() => setRenaming(menuItem.key)} />
+                <MenuEntry icon={<ToolIcon d={ICONS.rename} />} label="Naam wijzigen" shortcut="F2" onClick={() => startRename(menuItem.key)} />
               )}
               <MenuEntry icon={<ToolIcon d={ICONS.trash} />} label="Verwijderen" shortcut="Del" onClick={() => trash(menuKeys)} />
               {menuItem.kind === "file" && menuKeys.length === 1 && (
@@ -1170,7 +1205,7 @@ function CommandButton({
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 whitespace-nowrap hover:bg-black/5 disabled:opacity-35 disabled:hover:bg-transparent dark:hover:bg-white/10 ${primary ? "font-medium text-[var(--huis-accent)]" : ""}`}
     >
       <ToolIcon d={icon} />
-      <span className={hideLabel ? "hidden xl:inline" : ""}>{label}</span>
+      <span className={hideLabel ? "hidden lg:inline" : ""}>{label}</span>
       {dropdown && <ToolIcon d={ICONS.chevronDown} size={12} />}
     </button>
   );
