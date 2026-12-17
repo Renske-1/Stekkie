@@ -1809,3 +1809,9 @@ alter table document_folders add column if not exists deleted_at timestamptz;
 
 create index if not exists documents_deleted_idx on documents (deleted_at) where deleted_at is not null;
 create index if not exists document_folders_deleted_idx on document_folders (deleted_at) where deleted_at is not null;
+
+-- 77. Weekmenu met budget: per huishouden een supermarkt en weekbudget voor de maaltijden, en per maaltijd de
+-- gekozen producten met prijs (uit het open prijzenbestand van Checkjebon). `ingredients` blijft de namen bevatten.
+alter table household_settings add column if not exists meal_store text;
+alter table household_settings add column if not exists meal_budget numeric(8, 2) check (meal_budget is null or meal_budget >= 0);
+alter table meal_plan add column if not exists items jsonb;

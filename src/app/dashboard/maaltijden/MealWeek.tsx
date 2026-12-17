@@ -6,10 +6,12 @@ import { useToast } from "@/components/ToastProvider";
 import Button from "@/components/ui/Button";
 import EditDialog from "@/components/ui/EditDialog";
 import Input from "@/components/ui/Input";
+import { formatCurrency } from "@/lib/format";
 import { parseIngredients } from "@/lib/meals";
-import { addIngredientsToList, saveMeal } from "./actions";
+import type { GroceryProduct, MealItem } from "@/lib/groceries";
+import { addIngredientsToList, saveMeal, searchGroceries } from "./actions";
 
-export type Meal = { date: string; meal: string; ingredients: string | null };
+export type Meal = { date: string; meal: string; items: MealItem[]; cost: number };
 
 const dayFormat = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const dayName = (date: string) => {
@@ -19,30 +21,27 @@ const dayName = (date: string) => {
 const shortFormat = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", timeZone: "UTC" });
 const short = (date: string) => shortFormat.format(new Date(`${date}T00:00:00Z`)).replace(".", "");
 
-export default function MealWeek({ days, meals, today, previousWeek, nextWeek }: { days: string[]; meals: Meal[]; today: string; previousWeek: string; nextWeek: string }) {
+export default function MealWeek({
+  days,
+  meals,
+  today,
+  previousWeek,
+  nextWeek,
+  hasStore,
+}: {
+  days: string[];
+  meals: Meal[];
+  today: string;
+  previousWeek: string;
+  nextWeek: string;
+  hasStore: boolean;
+}) {
   const { showToast } = useToast();
   const [editing, setEditing] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const [adding, setAdding] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   const byDate = new Map(meals.map((m) => [m.date, m]));
-  const editingMeal = editing ? byDate.get(editing) : undefined;
   const planned = days.filter((d) => byDate.has(d));
-
-  async function handleSave(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError(null);
-    setSaving(true);
-    try {
-      await saveMeal(new FormData(e.currentTarget));
-      setEditing(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
-    } finally {
-      setSaving(false);
-    }
-  }
 
   async function handleAdd(dates: string[], key: string) {
     setAdding(key);
@@ -78,21 +77,21 @@ export default function MealWeek({ days, meals, today, previousWeek, nextWeek }:
       <ul className="flex flex-col divide-y divide-border rounded-xl bg-surface shadow-sm">
         {days.map((date) => {
           const meal = byDate.get(date);
-          const items = parseIngredients(meal?.ingredients);
           return (
             <li key={date} className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 ${date === today ? "bg-accent/5" : ""}`}>
-              <button type="button" onClick={() => { setError(null); setEditing(date); }} className="min-w-0 flex-1 text-left">
+              <button type="button" onClick={() => setEditing(date)} className="min-w-0 flex-1 text-left">
                 <span className="block text-xs text-muted">{dayName(date)}</span>
                 {meal ? (
                   <>
                     <span className="block truncate text-sm font-medium text-foreground">{meal.meal}</span>
-                    {items.length > 0 && <span className="block truncate text-xs text-muted">{items.join(", ")}</span>}
+                    {meal.items.length > 0 && <span className="block truncate text-xs text-muted">{meal.items.map((i) => i.name).join(", ")}</span>}
                   </>
                 ) : (
                   <span className="block text-sm text-muted">Nog niets gepland. Tik om in te vullen.</span>
                 )}
               </button>
-              {meal && items.length > 0 && (
+              {meal && meal.cost > 0 && <span className="shrink-0 text-sm font-medium text-foreground">{formatCurrency(meal.cost)}</span>}
+              {meal && meal.items.length > 0 && (
                 <button
                   type="button"
                   disabled={adding !== null}
@@ -115,29 +114,182 @@ export default function MealWeek({ days, meals, today, previousWeek, nextWeek }:
       </p>
 
       <EditDialog open={editing !== null} onClose={() => setEditing(null)} title={editing ? dayName(editing) : "Maaltijd"}>
-        {editing && (
-          <form key={editing} onSubmit={handleSave} className="flex flex-col gap-4">
-            <input type="hidden" name="date" value={editing} />
-            <Input label="Wat eten we?" name="meal" defaultValue={editingMeal?.meal ?? ""} placeholder="Spaghetti bolognese" maxLength={120} autoFocus />
-            <label className="flex flex-col gap-1 text-xs text-muted">
-              Ingrediënten (gescheiden door komma&apos;s of regels)
-              <textarea
-                name="ingredients"
-                defaultValue={editingMeal?.ingredients ?? ""}
-                rows={4}
-                maxLength={1000}
-                placeholder="gehakt, tomatenblokjes, ui, spaghetti"
-                className="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-[var(--huis-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--huis-accent)]/25"
-              />
-            </label>
-            <p className="text-xs text-muted">Maak de naam leeg en sla op om de dag weer leeg te maken.</p>
-            {error && <p className="text-xs text-danger">{error}</p>}
-            <Button type="submit" disabled={saving} className="w-fit">
-              {saving ? "Bezig…" : "Opslaan"}
-            </Button>
-          </form>
-        )}
+        {editing && <MealForm key={editing} date={editing} meal={byDate.get(editing)} hasStore={hasStore} onDone={() => setEditing(null)} />}
       </EditDialog>
     </>
+  );
+}
+
+/** Het formulier van één dag: de maaltijd en de ingrediënten, elk met het product en de prijs bij je supermarkt. */
+function MealForm({ date, meal, hasStore, onDone }: { date: string; meal?: Meal; hasStore: boolean; onDone: () => void }) {
+  const [items, setItems] = useState<MealItem[]>(meal?.items ?? []);
+  const [newName, setNewName] = useState("");
+  const [picking, setPicking] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const total = items.reduce((sum, i) => sum + (i.price ?? 0) * i.qty, 0);
+
+  function addItems() {
+    const names = parseIngredients(newName).filter((n) => !items.some((i) => i.name.toLowerCase() === n.toLowerCase()));
+    if (names.length > 0) setItems([...items, ...names.map((name) => ({ name, qty: 1 }))]);
+    setNewName("");
+  }
+
+  const update = (index: number, change: Partial<MealItem>) => setItems(items.map((item, i) => (i === index ? { ...item, ...change } : item)));
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setSaving(true);
+    try {
+      const formData = new FormData(e.currentTarget);
+      // Nog getypt maar niet toegevoegd: neem het toch mee.
+      const extra = parseIngredients(newName).map((name) => ({ name, qty: 1 }));
+      formData.set("items", JSON.stringify([...items, ...extra]));
+      await saveMeal(formData);
+      onDone();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <input type="hidden" name="date" value={date} />
+      <Input label="Wat eten we?" name="meal" defaultValue={meal?.meal ?? ""} placeholder="Spaghetti bolognese" maxLength={120} autoFocus={!meal} />
+
+      <div className="flex flex-col gap-2">
+        <span className="text-xs text-muted">Ingrediënten</span>
+        {items.length > 0 && (
+          <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
+            {items.map((item, index) => (
+              <li key={`${item.name}-${index}`} className="flex flex-col gap-1 px-3 py-2">
+                <div className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate text-sm text-foreground">{item.name}</span>
+                  <div className="flex items-center gap-1">
+                    <button type="button" aria-label="Minder" onClick={() => update(index, { qty: Math.max(1, item.qty - 1) })} className="h-7 w-7 rounded-full border border-border text-sm">
+                      −
+                    </button>
+                    <span className="w-5 text-center text-sm">{item.qty}</span>
+                    <button type="button" aria-label="Meer" onClick={() => update(index, { qty: Math.min(20, item.qty + 1) })} className="h-7 w-7 rounded-full border border-border text-sm">
+                      +
+                    </button>
+                  </div>
+                  <span className="w-16 shrink-0 text-right text-sm">{item.price ? formatCurrency(item.price * item.qty) : "–"}</span>
+                  <button type="button" aria-label={`${item.name} weghalen`} onClick={() => setItems(items.filter((_, i) => i !== index))} className="shrink-0 px-1 text-muted hover:text-danger">
+                    ×
+                  </button>
+                </div>
+                {hasStore && (
+                  <button type="button" onClick={() => setPicking(picking === index ? null : index)} className="w-fit text-left text-xs text-muted hover:text-[var(--huis-accent)]">
+                    {item.product ? `${item.product}${item.size ? ` (${item.size})` : ""}` : "Stekkie kiest een product bij het opslaan"} ·{" "}
+                    <span className="text-[var(--huis-accent)]">ander product</span>
+                  </button>
+                )}
+                {picking === index && (
+                  <ProductPicker
+                    initial={item.name}
+                    onPick={(p) => {
+                      update(index, { product: p.name, link: p.link, price: p.price, size: p.size });
+                      setPicking(null);
+                    }}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="flex gap-2">
+          <input
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addItems();
+              }
+            }}
+            placeholder="Ingrediënt, bijv. gehakt"
+            aria-label="Ingrediënt toevoegen"
+            className="min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 py-2 text-sm focus:border-[var(--huis-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--huis-accent)]/25"
+          />
+          <Button type="button" variant="secondary" onClick={addItems}>
+            Toevoegen
+          </Button>
+        </div>
+        {items.length > 0 && (
+          <p className="text-right text-sm font-medium text-foreground">Samen {formatCurrency(total)}</p>
+        )}
+        {!hasStore && <p className="text-xs text-muted">Kies bovenaan de pagina je supermarkt, dan zoekt Stekkie de prijzen erbij.</p>}
+      </div>
+
+      <p className="text-xs text-muted">Maak de naam leeg en sla op om de dag weer leeg te maken.</p>
+      {error && <p className="text-xs text-danger">{error}</p>}
+      <Button type="submit" disabled={saving} className="w-fit">
+        {saving ? "Bezig…" : "Opslaan"}
+      </Button>
+    </form>
+  );
+}
+
+/** Zoeken in de producten van je supermarkt, om zelf het product bij een ingrediënt te kiezen. */
+function ProductPicker({ initial, onPick }: { initial: string; onPick: (p: GroceryProduct) => void }) {
+  const [query, setQuery] = useState(initial);
+  const [results, setResults] = useState<GroceryProduct[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function search() {
+    setBusy(true);
+    setError(null);
+    try {
+      setResults(await searchGroceries(query));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Zoeken mislukt.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-1 flex flex-col gap-2 rounded-lg bg-black/5 p-2">
+      <div className="flex gap-2">
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              search();
+            }
+          }}
+          aria-label="Product zoeken"
+          className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-2 py-1 text-sm"
+        />
+        <Button type="button" variant="secondary" onClick={search} disabled={busy}>
+          {busy ? "…" : "Zoek"}
+        </Button>
+      </div>
+      {error && <p className="text-xs text-danger">{error}</p>}
+      {results && results.length === 0 && <p className="text-xs text-muted">Niets gevonden. Probeer een ander woord.</p>}
+      {results && results.length > 0 && (
+        <ul className="flex flex-col">
+          {results.map((p) => (
+            <li key={p.link}>
+              <button type="button" onClick={() => onPick(p)} className="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-xs hover:bg-black/5">
+                <span className="min-w-0 flex-1">
+                  {p.name}
+                  {p.size && <span className="text-muted"> · {p.size}</span>}
+                </span>
+                <span className="shrink-0 font-medium">{formatCurrency(p.price)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
