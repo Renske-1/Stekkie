@@ -1851,3 +1851,25 @@ end $$;
 -- 79. Aantal personen: voor hoeveel mensen het huishouden kookt. Recepten worden daarnaar omgerekend, en het
 -- weekmenu koopt de producten zo vaak als nodig.
 alter table household_settings add column if not exists meal_people int check (meal_people is null or meal_people between 1 and 20);
+
+-- 80. Buffer in Vast budget: een hoofdpost kan de soort 'buffer' hebben. Die staat onder een eigen kopje en telt niet
+-- mee in de echte uitgaven, wel in het overschot.
+alter table budget_sections drop constraint if exists budget_sections_role_check;
+alter table budget_sections add constraint budget_sections_role_check check (role in ('normaal', 'sparen', 'wonen', 'buffer'));
+alter table budget_section_template drop constraint if exists budget_section_template_role_check;
+alter table budget_section_template add constraint budget_section_template_role_check check (role in ('normaal', 'sparen', 'wonen', 'buffer'));
+
+-- Heb je al een hoofdpost die precies "Buffer" heet, dan wordt dat het kopje. Anders komt er een lege bij.
+update budget_sections set role = 'buffer'
+where type = 'uitgaven' and role = 'normaal' and lower(btrim(label)) = 'buffer'
+  and user_id = (select id from auth.users where email = 'renskeroovers7@gmail.com');
+
+insert into budget_sections (user_id, label, type, role, sort_order)
+select u.id, 'Buffer', 'uitgaven', 'buffer',
+  coalesce((select max(s.sort_order) + 1 from budget_sections s where s.user_id = u.id and s.type = 'uitgaven'), 0)
+from auth.users u
+where u.email = 'renskeroovers7@gmail.com'
+  and not exists (select 1 from budget_sections s where s.user_id = u.id and s.role = 'buffer');
+
+-- 81. Vast budget: posten in een zelf gekozen volgorde (slepen). Leeg = nog nooit versleept, dan onderaan op aanmaakdatum.
+alter table budget_items add column if not exists sort_order integer;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageMonthly, isSeasonal, monthlyAmount, monthsLabel, moveInOrder, plannedInMonth } from "./budget";
+import { averageMonthly, isSeasonal, monthlyAmount, monthsLabel, moveInOrder, moveSection, placeItem, sortItems, isBufferSection, isRealExpense, plannedInMonth } from "./budget";
 
 describe("monthlyAmount", () => {
   it("rekent frequenties om naar een maandbedrag", () => {
@@ -13,6 +13,54 @@ describe("monthlyAmount", () => {
 
   it("behandelt een onbekende frequentie als maandelijks", () => {
     expect(monthlyAmount(80, "onbekend")).toBe(80);
+  });
+});
+
+describe("buffer", () => {
+  it("telt niet als echte uitgave, net als sparen", () => {
+    expect(isRealExpense({ type: "uitgaven", role: "normaal" })).toBe(true);
+    expect(isRealExpense({ type: "uitgaven", role: "wonen" })).toBe(true);
+    expect(isRealExpense({ type: "uitgaven", role: "sparen" })).toBe(false);
+    expect(isRealExpense({ type: "uitgaven", role: "buffer" })).toBe(false);
+    expect(isRealExpense({ type: "inkomsten", role: "normaal" })).toBe(false);
+    expect(isBufferSection({ type: "uitgaven", role: "buffer" })).toBe(true);
+    expect(isBufferSection(undefined)).toBe(false);
+  });
+
+  it("schuift alleen binnen de eigen groep, met de buffer onderaan", () => {
+    const sections = [
+      { id: "a", role: "normaal" },
+      { id: "x", role: "buffer" },
+      { id: "b", role: "wonen" },
+      { id: "y", role: "buffer" },
+    ];
+    expect(moveSection(sections, "b", "up")).toEqual(["b", "a", "x", "y"]);
+    expect(moveSection(sections, "y", "up")).toEqual(["a", "b", "y", "x"]);
+    expect(moveSection(sections, "b", "down")).toBeNull();
+    expect(moveSection(sections, "x", "up")).toBeNull();
+    expect(moveSection(sections, "onbekend", "up")).toBeNull();
+  });
+});
+
+describe("posten slepen", () => {
+  const items = [
+    { id: "a", section_id: "1" },
+    { id: "b", section_id: "1" },
+    { id: "c", section_id: "2" },
+  ];
+  const show = (list: typeof items) => list.map((i) => i.id + i.section_id).join(" ");
+
+  it("zet een post in een andere hoofdpost of op een andere plek", () => {
+    expect(show(placeItem(items, "a", "2", "c"))).toBe("b1 a2 c2");
+    expect(show(placeItem(items, "a", "2", null))).toBe("b1 c2 a2");
+    expect(show(placeItem(items, "b", "1", "a"))).toBe("b1 a1 c2");
+    expect(placeItem(items, "a", "1", "a")).toBe(items);
+    expect(placeItem(items, "x", "1", null)).toBe(items);
+  });
+
+  it("zet posten zonder plek onderaan, in de bestaande volgorde", () => {
+    const list = [{ id: "a" }, { id: "b", sort_order: 1 }, { id: "c", sort_order: null }, { id: "d", sort_order: 0 }];
+    expect(sortItems(list).map((i) => i.id)).toEqual(["d", "b", "a", "c"]);
   });
 });
 

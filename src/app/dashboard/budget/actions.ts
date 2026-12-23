@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
-import { moveInOrder } from "@/lib/budget";
+import { moveSection, placeItem, sortItems } from "@/lib/budget";
 import { todayISO } from "@/lib/format";
 
 /**
@@ -72,6 +72,43 @@ export async function confirmBudgetItem(id: string) {
   revalidatePath("/dashboard");
 }
 
+/**
+ * Zet een post in een (andere) hoofdpost, vóór `beforeId` of onderaan. Fouten komen terug als tekst, omdat een
+ * gegooide fout in de live versie onleesbaar is.
+ */
+export async function moveBudgetItem(id: string, sectionId: string, beforeId: string | null): Promise<{ error?: string }> {
+  const supabase = await createClient();
+  const [{ data: item }, { data: target }] = await Promise.all([
+    supabase.from("budget_items").select("*").eq("id", id).maybeSingle(),
+    supabase.from("budget_sections").select("id, type").eq("id", sectionId).maybeSingle(),
+  ]);
+  if (!item || !target) return { error: "Deze post of hoofdpost bestaat niet meer. Ververs de pagina." };
+
+  if (item.section_id !== sectionId) {
+    const { data: source } = await supabase.from("budget_sections").select("type").eq("id", item.section_id).maybeSingle();
+    if (source?.type !== target.type) return { error: "Een post kan niet van uitgaven naar inkomsten of andersom." };
+    const { error } = await supabase.from("budget_items").update({ section_id: sectionId }).eq("id", id);
+    if (error) return { error: friendlyError(error) };
+  }
+
+  const { data: siblings, error: readError } = await supabase
+    .from("budget_items")
+    .select("*")
+    .eq("section_id", sectionId)
+    .order("created_at", { ascending: true });
+  let failed = readError;
+  if (siblings) {
+    const next = placeItem(sortItems(siblings as { id: string; section_id: string; sort_order?: number | null }[]), id, sectionId, beforeId);
+    const results = await Promise.all(next.map((row, i) => supabase.from("budget_items").update({ sort_order: i }).eq("id", row.id)));
+    failed = results.find((r) => r.error)?.error ?? null;
+  }
+
+  revalidatePath("/dashboard/budget");
+  revalidatePath("/dashboard");
+  // Staat de post wel al in de nieuwe hoofdpost, dan is alleen zijn plek daarbinnen niet bewaard: geen foutmelding waard.
+  return failed && item.section_id === sectionId ? { error: "De volgorde is niet opgeslagen. Ververs de pagina en probeer het nogmaals." } : {};
+}
+
 export async function deleteBudgetItem(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("budget_items").delete().eq("id", id);
@@ -117,15 +154,14 @@ export async function moveBudgetSection(id: string, direction: "up" | "down") {
 
   const { data: siblings, error } = await supabase
     .from("budget_sections")
-    .select("id")
+    .select("id, role")
     .eq("type", current.type)
     .order("sort_order")
     .order("created_at", { ascending: true });
   if (error) throw new Error(friendlyError(error));
 
-  const ids = (siblings ?? []).map((s) => s.id as string);
-  const next = moveInOrder(ids, id, direction);
-  if (next === ids) return;
+  const next = moveSection((siblings ?? []) as { id: string; role: string }[], id, direction);
+  if (!next) return;
 
   // Alles opnieuw doornummeren, zodat gelijke of ontbrekende nummers nooit voor verwarring zorgen.
   for (let i = 0; i < next.length; i++) {

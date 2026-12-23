@@ -31,12 +31,13 @@ export default function StatCard({
   );
 }
 
-const COLUMNS: Record<2 | 3 | 4, string> = {
+const COLUMNS: Record<2 | 3 | 4 | 5, string> = {
   2: "sm:grid-cols-2",
   3: "sm:grid-cols-3",
   4: "sm:grid-cols-2 lg:grid-cols-4",
+  5: "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5",
 };
 
-export function StatGrid({ columns, children }: { columns: 2 | 3 | 4; children: React.ReactNode }) {
+export function StatGrid({ columns, children }: { columns: 2 | 3 | 4 | 5; children: React.ReactNode }) {
   return <div className={`grid grid-cols-1 gap-4 ${COLUMNS[columns]}`}>{children}</div>;
 }

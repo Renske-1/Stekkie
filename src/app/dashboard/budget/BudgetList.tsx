@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, startTransition, useOptimistic, useState } from "react";
+import { createPortal } from "react-dom";
 import { formatCurrency } from "@/lib/format";
-import { FREQUENTIE_LABEL, isSeasonal, monthsLabel, plannedInMonth, type BudgetSectionRow } from "@/lib/budget";
+import { FREQUENTIE_LABEL, isBufferSection, isRealExpense, isSeasonal, monthsLabel, placeItem, plannedInMonth, type BudgetSectionRow } from "@/lib/budget";
 import ScheduleFields from "./ScheduleFields";
 import { actionErrorMessage } from "@/lib/clientErrors";
 import Input from "@/components/ui/Input";
@@ -17,10 +18,12 @@ import {
   deleteBudgetItem,
   confirmBudgetItem,
   deleteBudgetSection,
+  moveBudgetItem,
   moveBudgetSection,
   updateBudgetItem,
 } from "./actions";
 import AddBudgetItemForm from "./AddBudgetItemForm";
+import { useItemDrag, type DropTarget } from "./useItemDrag";
 
 type BudgetItem = {
   id: string;
@@ -66,6 +69,7 @@ function AddSectionForm({ type }: { type: "inkomsten" | "uitgaven" }) {
             <option value="normaal">Normale uitgave</option>
             <option value="sparen">Sparen</option>
             <option value="wonen">Woonlasten</option>
+            <option value="buffer">Buffer</option>
           </Select>
         )}
         {error && <p className="text-xs text-danger sm:col-span-3">{error}</p>}
@@ -77,9 +81,21 @@ function AddSectionForm({ type }: { type: "inkomsten" | "uitgaven" }) {
   );
 }
 
+function GroupHeading({ title, total, hint }: { title: string; total: number; hint: string }) {
+  return (
+    <div className="px-1 pt-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+        <span className="text-lg font-semibold text-foreground">{formatCurrency(total)} / maand</span>
+      </div>
+      <p className="text-xs text-muted">{hint}</p>
+    </div>
+  );
+}
+
 export default function BudgetList({
   sections,
-  items,
+  items: savedItems,
   month,
 }: {
   sections: BudgetSectionRow[];
@@ -95,6 +111,38 @@ export default function BudgetList({
   const [moving, setMoving] = useState(false);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const { showToast } = useToast();
+  // Een versleepte post staat meteen op zijn nieuwe plek; lukt opslaan niet, dan springt hij vanzelf terug.
+  const [items, placeOptimistic] = useOptimistic(savedItems, (list, m: DropTarget & { id: string }) =>
+    placeItem(list, m.id, m.sectionId, m.beforeId),
+  );
+  const { drag, handleProps } = useItemDrag(moveItem);
+
+  function moveItem(id: string, target: DropTarget) {
+    const item = items.find((i) => i.id === id);
+    const visible = items.filter((i) => i.section_id === target.sectionId && !i.is_estimate);
+    const nextId = visible[visible.findIndex((i) => i.id === id) + 1]?.id ?? null;
+    if (!item || target.beforeId === id || (item.section_id === target.sectionId && target.beforeId === nextId)) return;
+    const label = sections.find((s) => s.id === target.sectionId)?.label;
+    startTransition(async () => {
+      placeOptimistic({ id, ...target });
+      try {
+        const { error } = await moveBudgetItem(id, target.sectionId, target.beforeId);
+        if (error) showToast(error, "error");
+        else if (item.section_id !== target.sectionId) showToast(`${item.name} staat nu bij ${label}.`);
+      } catch (err) {
+        showToast(actionErrorMessage(err, "Verplaatsen mislukt."), "error");
+      }
+    });
+  }
+
+  /** Met de pijltjestoetsen op het greepje schuift een post binnen zijn hoofdpost. */
+  function handleHandleKey(e: React.KeyboardEvent, item: BudgetItem, list: BudgetItem[]) {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    const index = list.indexOf(item);
+    if (e.key === "ArrowUp" ? index === 0 : index === list.length - 1) return;
+    moveItem(item.id, { sectionId: item.section_id, beforeId: (e.key === "ArrowUp" ? list[index - 1] : list[index + 2])?.id ?? null });
+  }
 
   async function handleConfirm(id: string) {
     setConfirmingId(id);
@@ -142,7 +190,12 @@ export default function BudgetList({
       .filter((item) => !item.is_estimate)
       .reduce((sum, item) => sum + plannedInMonth(item, month), 0);
 
-  const tabSections = sections.filter((s) => s.type === tab);
+  // De buffer staat onder een eigen kopje onderaan, los van de echte uitgaven.
+  const ofTab = sections.filter((s) => s.type === tab);
+  const mainSections = ofTab.filter((s) => !isBufferSection(s));
+  const bufferSections = ofTab.filter(isBufferSection);
+  const tabSections = [...mainSections, ...bufferSections];
+  const sumOf = (list: BudgetSectionRow[]) => list.reduce((sum, s) => sum + sectionTotal(s.id), 0);
   const sectionById = new Map(tabSections.map((s) => [s.id, s]));
 
   const pendingItems = items.filter((item) => item.is_estimate && sectionById.has(item.section_id));
@@ -224,13 +277,33 @@ export default function BudgetList({
         </div>
       )}
 
-      {tabSections.map((section, sectionIndex) => {
+      {tabSections.map((section, index) => {
+        const inBuffer = isBufferSection(section);
+        const group = inBuffer ? bufferSections : mainSections;
+        const sectionIndex = inBuffer ? index - mainSections.length : index;
         const sectionItems = (bySection.get(section.id) ?? []).filter((item) => !item.is_estimate);
         const allSectionItems = bySection.get(section.id) ?? [];
         const isCollapsed = collapsed.has(section.id);
         const definitiefTotal = sectionTotal(section.id);
         return (
-          <div key={section.id} className="rounded-xl bg-surface shadow-sm">
+          <Fragment key={section.id}>
+          {bufferSections.length > 0 && sectionIndex === 0 && (
+            <GroupHeading
+              title={inBuffer ? "Buffer" : "Echte uitgaven"}
+              total={sumOf(inBuffer ? bufferSections : mainSections.filter(isRealExpense))}
+              hint={
+                inBuffer
+                  ? "Extra ruimte om het jezelf makkelijk te maken. Gaat wel van je overschot af, maar telt niet als echte uitgave."
+                  : mainSections.some((s) => s.role === "sparen")
+                    ? "Wat je echt kwijt bent. Sparen staat hier ook bij, maar telt niet mee in dit bedrag."
+                    : "Wat je echt kwijt bent."
+              }
+            />
+          )}
+          <div
+            data-section-id={section.id}
+            className={`rounded-xl bg-surface shadow-sm ${drag?.target?.sectionId === section.id ? "outline-2 outline-[var(--huis-accent)]" : ""}`}
+          >
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">
               <div className="flex shrink-0 flex-col" role="group" aria-label={`Volgorde van ${section.label}`}>
                 <button
@@ -246,7 +319,7 @@ export default function BudgetList({
                 </button>
                 <button
                   type="button"
-                  disabled={moving || sectionIndex === tabSections.length - 1}
+                  disabled={moving || sectionIndex === group.length - 1}
                   onClick={() => handleMove(section.id, "down")}
                   aria-label={`${section.label} omlaag`}
                   className="flex h-5 w-6 items-center justify-center rounded text-muted hover:bg-black/5 hover:text-foreground disabled:opacity-25"
@@ -300,9 +373,37 @@ export default function BudgetList({
               <div className="overflow-x-auto border-t border-border">
               <table className="w-full text-sm">
                 <tbody>
-                  {sectionItems.map((item) => (
-                    <tr key={item.id} className="border-b border-border last:border-0">
-                      <td className="px-5 py-2.5">
+                  {sectionItems.map((item, itemIndex) => (
+                    <tr
+                      key={item.id}
+                      data-item-id={item.id}
+                      className={`border-b border-border last:border-0 ${drag?.id === item.id ? "opacity-40" : ""} ${
+                        drag?.target?.sectionId !== section.id
+                          ? ""
+                          : drag.target.beforeId === item.id
+                            ? "shadow-[inset_0_3px_0_var(--huis-accent)]"
+                            : drag.target.beforeId === null && itemIndex === sectionItems.length - 1
+                              ? "shadow-[inset_0_-3px_0_var(--huis-accent)]"
+                              : ""
+                      }`}
+                    >
+                      <td className="w-8 pl-2">
+                        <button
+                          type="button"
+                          {...handleProps(item.id)}
+                          onKeyDown={(e) => handleHandleKey(e, item, sectionItems)}
+                          aria-label={`${item.name} verslepen`}
+                          title="Sleep naar een andere plek"
+                          className="flex h-9 w-8 cursor-grab touch-none items-center justify-center text-muted select-none [-webkit-touch-callout:none] hover:text-foreground active:cursor-grabbing"
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <circle cx="8" cy="5" r="2" /><circle cx="16" cy="5" r="2" />
+                            <circle cx="8" cy="12" r="2" /><circle cx="16" cy="12" r="2" />
+                            <circle cx="8" cy="19" r="2" /><circle cx="16" cy="19" r="2" />
+                          </svg>
+                        </button>
+                      </td>
+                      <td className="py-2.5 pr-2 pl-1 sm:pr-5">
                         <button
                           type="button"
                           onClick={() => {
@@ -314,11 +415,11 @@ export default function BudgetList({
                           {item.name}
                         </button>
                       </td>
-                      <td className="px-5 py-2.5 text-muted">
+                      <td className="px-2 py-2.5 sm:px-5 text-muted">
                         {formatCurrency(Number(item.amount))} {isSeasonal(item) ? `in ${monthsLabel(item.months!)}` : `/ ${FREQUENTIE_LABEL[item.frequency]}`}
                         {item.pay_day ? ` · op de ${item.pay_day}e` : ""}
                       </td>
-                      <td className="px-5 py-2.5 text-right text-foreground">
+                      <td className="px-2 py-2.5 sm:px-5 text-right text-foreground">
                         {isSeasonal(item)
                           ? plannedInMonth(item, month) > 0
                             ? "telt deze maand mee"
@@ -327,7 +428,7 @@ export default function BudgetList({
                             ? "–"
                             : `${formatCurrency(plannedInMonth(item, month))} / maand`}
                       </td>
-                      <td className="px-5 py-2.5 text-right whitespace-nowrap">
+                      <td className="px-2 py-2.5 sm:px-5 text-right whitespace-nowrap">
                         <ConfirmDeleteButton action={deleteBudgetItem.bind(null, item.id)} />
                       </td>
                     </tr>
@@ -337,8 +438,20 @@ export default function BudgetList({
               </div>
             ))}
           </div>
+          </Fragment>
         );
       })}
+
+      {drag &&
+        createPortal(
+          <div
+            className="pointer-events-none fixed z-50 rounded-lg bg-[var(--huis-accent)] px-3 py-1.5 text-sm text-white shadow-lg"
+            style={{ left: drag.x + 14, top: drag.y - 40 }}
+          >
+            {items.find((i) => i.id === drag.id)?.name}
+          </div>,
+          document.body,
+        )}
 
       <AddSectionForm type={tab} />
 

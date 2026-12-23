@@ -51,7 +51,7 @@ export function averageMonthly(item: BudgetAmount) {
 }
 
 export type BudgetSectionType = "inkomsten" | "uitgaven";
-export type BudgetSectionRole = "normaal" | "sparen" | "wonen";
+export type BudgetSectionRole = "normaal" | "sparen" | "wonen" | "buffer";
 
 export type BudgetSectionRow = {
   id: string;
@@ -60,8 +60,46 @@ export type BudgetSectionRow = {
   role: BudgetSectionRole;
 };
 
+type SectionKind = Pick<BudgetSectionRow, "type" | "role">;
+
+/** Een extra potje om het jezelf makkelijk te maken: gaat wel van je overschot af, maar is geen echte uitgave. */
+export const isBufferSection = (s: SectionKind | undefined) => s?.type === "uitgaven" && s.role === "buffer";
+
+/** Wat je echt uitgeeft: alle uitgaven, zonder sparen en zonder buffer. */
+export const isRealExpense = (s: SectionKind | undefined) => s?.type === "uitgaven" && s.role !== "sparen" && s.role !== "buffer";
+
 /** Kleuren voor de donutgrafiek op Overzicht — hoofdposten zijn nu vrij benoembaar, dus op volgorde toegekend i.p.v. op naam. */
 export const SECTION_PALETTE = ["#149a5e", "#2f6fb0", "#3f9142", "#9c3f7a", "#2b6f66", "#d99b52"];
+
+/**
+ * De nieuwe volgorde van alle hoofdposten van één soort. De buffer staat altijd onderaan onder een eigen kopje, dus
+ * een hoofdpost schuift alleen langs hoofdposten uit zijn eigen groep. Verandert er niets, dan is het resultaat null.
+ */
+export function moveSection(sections: { id: string; role: string }[], id: string, direction: "up" | "down"): string[] | null {
+  const current = sections.find((s) => s.id === id);
+  if (!current) return null;
+  const inBuffer = current.role === "buffer";
+  const group = sections.filter((s) => (s.role === "buffer") === inBuffer).map((s) => s.id);
+  const rest = sections.filter((s) => (s.role === "buffer") !== inBuffer).map((s) => s.id);
+  const moved = moveInOrder(group, id, direction);
+  if (moved === group) return null;
+  return inBuffer ? [...rest, ...moved] : [...moved, ...rest];
+}
+
+/** Posten in de zelf gekozen volgorde. Zonder plek (nieuw, of nooit versleept) staan ze onderaan, op aanmaakdatum. */
+export function sortItems<T extends { sort_order?: number | null }>(items: T[]): T[] {
+  return [...items].sort((a, b) => (a.sort_order ?? Infinity) === (b.sort_order ?? Infinity) ? 0 : (a.sort_order ?? Infinity) - (b.sort_order ?? Infinity));
+}
+
+/** Zet een post in een hoofdpost, vóór `beforeId` of (bij null) onderaan. */
+export function placeItem<T extends { id: string; section_id: string }>(items: T[], id: string, sectionId: string, beforeId: string | null): T[] {
+  const item = items.find((i) => i.id === id);
+  if (!item || beforeId === id) return items;
+  const rest = items.filter((i) => i.id !== id);
+  const index = beforeId ? rest.findIndex((i) => i.id === beforeId) : -1;
+  const at = index < 0 ? rest.length : index;
+  return [...rest.slice(0, at), { ...item, section_id: sectionId }, ...rest.slice(at)];
+}
 
 /**
  * Geeft de nieuwe volgorde (id's) nadat de hoofdpost met `id` één plek omhoog of omlaag is geschoven.

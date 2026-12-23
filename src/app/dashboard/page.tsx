@@ -8,7 +8,7 @@ import { sanitizeLayout, visibleBlocks } from "@/lib/overviewLayout";
 import { getMonthStartDay } from "@/lib/monthStart";
 import { loadClosing } from "@/lib/closingData";
 import ClosingCard from "./ClosingCard";
-import { plannedInMonth, SECTION_PALETTE, type BudgetSectionRow } from "@/lib/budget";
+import { isBufferSection, isRealExpense, plannedInMonth, SECTION_PALETTE, type BudgetSectionRow } from "@/lib/budget";
 import { knownSavingsBalanceSeries } from "@/lib/savings";
 import { computeReview, planProgress, type ReviewTransaction } from "@/lib/review";
 import Card from "@/components/ui/Card";
@@ -165,7 +165,10 @@ export default async function OverzichtPage() {
 
   const totaalInkomenPerMaand = monthlyForSection((s) => s?.type === "inkomsten");
   const totaalSparenPerMaand = monthlyForSection((s) => s?.role === "sparen");
-  const totaalUitgavenPerMaand = monthlyForSection((s) => s?.type === "uitgaven" && s.role !== "sparen");
+  const echteUitgavenPerMaand = monthlyForSection(isRealExpense);
+  const bufferPerMaand = monthlyForSection(isBufferSection);
+  const heeftBuffer = sections.some(isBufferSection);
+  const totaalUitgavenPerMaand = echteUitgavenPerMaand + bufferPerMaand;
   const saldoPerMaand = totaalInkomenPerMaand - totaalSparenPerMaand - totaalUitgavenPerMaand;
   // Lopende maand volgens de ingelezen afschriften, naast het plan. Alleen tonen als er iets is ingelezen.
   const plannedMonthlyBySection: Record<string, number> = {};
@@ -251,10 +254,11 @@ export default async function OverzichtPage() {
       <SoonCard items={soonItems} today={todayStr} />
     ),
     cijfers: (
-      <StatGrid columns={4}>
+      <StatGrid columns={heeftBuffer ? 5 : 4}>
         <StatCard label="Inkomen / maand" value={formatCurrency(totaalInkomenPerMaand)} tone="positive" />
         <StatCard label="Sparen / maand" value={formatCurrency(totaalSparenPerMaand)} tone="positive" />
-        <StatCard label="Uitgaven / maand" value={formatCurrency(totaalUitgavenPerMaand)} />
+        <StatCard label={heeftBuffer ? "Echte uitgaven / maand" : "Uitgaven / maand"} value={formatCurrency(echteUitgavenPerMaand)} />
+        {heeftBuffer && <StatCard label="Buffer / maand" value={formatCurrency(bufferPerMaand)} tone="muted" />}
         <StatCard
           label={`${saldoPerMaand >= 0 ? "Overschot" : "Tekort"} / maand`}
           value={formatCurrency(Math.abs(saldoPerMaand))}

@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, todayISO } from "@/lib/format";
 import { currentPeriod } from "@/lib/period";
 import { getMonthStartDay } from "@/lib/monthStart";
-import { isSeasonal, monthsLabel, plannedInMonth, type BudgetSectionRow } from "@/lib/budget";
+import { isBufferSection, isRealExpense, isSeasonal, monthsLabel, plannedInMonth, sortItems, type BudgetSectionRow } from "@/lib/budget";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
 import PageTabs from "@/components/ui/PageTabs";
@@ -26,6 +26,7 @@ type BudgetItem = {
   months?: number[] | null;
   pay_day?: number | null;
   is_estimate: boolean;
+  sort_order?: number | null;
 };
 
 export default async function BudgetPage() {
@@ -47,7 +48,7 @@ export default async function BudgetPage() {
 
   const sharedExpenses = expenseData ?? [];
 
-  const items = (data ?? []) as BudgetItem[];
+  const items = sortItems((data ?? []) as BudgetItem[]);
   const sections = (sectionData ?? []) as BudgetSectionRow[];
   const sectionById = new Map(sections.map((s) => [s.id, s]));
   const split = {
@@ -68,8 +69,10 @@ export default async function BudgetPage() {
 
   const totaalInkomen = monthlyFor((item, s) => s?.type === "inkomsten" && !item.is_estimate);
   const totaalSparen = monthlyFor((item, s) => s?.role === "sparen" && !item.is_estimate);
-  const totaalUitgaven = monthlyFor((item, s) => s?.type === "uitgaven" && s.role !== "sparen" && !item.is_estimate);
-  const saldo = totaalInkomen - totaalSparen - totaalUitgaven;
+  const totaalUitgaven = monthlyFor((item, s) => isRealExpense(s) && !item.is_estimate);
+  const totaalBuffer = monthlyFor((item, s) => isBufferSection(s) && !item.is_estimate);
+  const heeftBuffer = sections.some(isBufferSection);
+  const saldo = totaalInkomen - totaalSparen - totaalUitgaven - totaalBuffer;
 
   const yearly = yearlyCosts(
     items,
@@ -88,7 +91,7 @@ export default async function BudgetPage() {
 
       <PageTabs tabs={BUDGET_TABS} active="/dashboard/budget" />
 
-      <StatGrid columns={4}>
+      <StatGrid columns={heeftBuffer ? 5 : 4}>
         <StatCard
           label="Inkomen / maand"
           value={formatCurrency(totaalInkomen)}
@@ -100,7 +103,8 @@ export default async function BudgetPage() {
           }
         />
         <StatCard label="Sparen / maand" value={formatCurrency(totaalSparen)} tone="positive" />
-        <StatCard label="Uitgaven / maand" value={formatCurrency(totaalUitgaven)} />
+        <StatCard label={heeftBuffer ? "Echte uitgaven / maand" : "Uitgaven / maand"} value={formatCurrency(totaalUitgaven)} />
+        {heeftBuffer && <StatCard label="Buffer / maand" value={formatCurrency(totaalBuffer)} tone="muted" />}
         <StatCard
           label={`${saldo >= 0 ? "Overschot" : "Tekort"} / maand`}
           value={formatCurrency(Math.abs(saldo))}
@@ -115,7 +119,7 @@ export default async function BudgetPage() {
         defaultCollapsed
       >
         <div className="flex flex-col gap-4">
-          <CostSplitCard totaalUitgaven={totaalUitgaven} split={split} myPerson={myPerson} />
+          <CostSplitCard totaalUitgaven={totaalUitgaven + totaalBuffer} split={split} myPerson={myPerson} />
           <SharedLedger split={split} expenses={sharedExpenses} myPerson={myPerson} />
         </div>
       </CollapsibleSection>
