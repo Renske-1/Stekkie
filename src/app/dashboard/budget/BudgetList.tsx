@@ -3,7 +3,7 @@
 import { Fragment, startTransition, useOptimistic, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatCurrency } from "@/lib/format";
-import { FREQUENTIE_LABEL, isBufferSection, isRealExpense, isSeasonal, monthsLabel, placeItem, plannedInMonth, type BudgetSectionRow } from "@/lib/budget";
+import { FREQUENTIE_LABEL, isRealExpense, isSeasonal, monthsLabel, placeItem, plannedInMonth, SECTION_GROUPS, sectionGroup, type BudgetSectionRow } from "@/lib/budget";
 import ScheduleFields from "./ScheduleFields";
 import { actionErrorMessage } from "@/lib/clientErrors";
 import Input from "@/components/ui/Input";
@@ -69,7 +69,8 @@ function AddSectionForm({ type }: { type: "inkomsten" | "uitgaven" }) {
             <option value="normaal">Normale uitgave</option>
             <option value="sparen">Sparen</option>
             <option value="wonen">Woonlasten</option>
-            <option value="buffer">Reservering of buffer</option>
+            <option value="onderhoud">Onderhoud</option>
+            <option value="buffer">Buffer</option>
           </Select>
         )}
         {error && <p className="text-xs text-danger sm:col-span-3">{error}</p>}
@@ -80,6 +81,12 @@ function AddSectionForm({ type }: { type: "inkomsten" | "uitgaven" }) {
     </AddCard>
   );
 }
+
+const GROUP_TITLE = { gewoon: "Echte uitgaven", onderhoud: "Onderhoud", buffer: "Buffer" };
+const GROUP_HINT = {
+  onderhoud: "Wat je opzij zet voor onderhoud. Gaat wel van je overschot af, maar telt niet mee bij Echte uitgaven.",
+  buffer: "Extra ruimte om het jezelf makkelijk te maken. Gaat wel van je overschot af, maar telt niet als echte uitgave.",
+};
 
 function GroupHeading({ title, total, hint }: { title: string; total: number; hint: string }) {
   return (
@@ -190,11 +197,11 @@ export default function BudgetList({
       .filter((item) => !item.is_estimate)
       .reduce((sum, item) => sum + plannedInMonth(item, month), 0);
 
-  // De buffer staat onder een eigen kopje onderaan, los van de echte uitgaven.
+  // Onderhoud en buffer staan onder een eigen kopje onderaan, los van de echte uitgaven.
   const ofTab = sections.filter((s) => s.type === tab);
-  const mainSections = ofTab.filter((s) => !isBufferSection(s));
-  const bufferSections = ofTab.filter(isBufferSection);
-  const tabSections = [...mainSections, ...bufferSections];
+  const groups = SECTION_GROUPS.map((key) => ofTab.filter((s) => sectionGroup(s.role) === key));
+  const tabSections = groups.flat();
+  const showHeadings = groups[1].length > 0 || groups[2].length > 0;
   const sumOf = (list: BudgetSectionRow[]) => list.reduce((sum, s) => sum + sectionTotal(s.id), 0);
   const sectionById = new Map(tabSections.map((s) => [s.id, s]));
 
@@ -277,24 +284,24 @@ export default function BudgetList({
         </div>
       )}
 
-      {tabSections.map((section, index) => {
-        const inBuffer = isBufferSection(section);
-        const group = inBuffer ? bufferSections : mainSections;
-        const sectionIndex = inBuffer ? index - mainSections.length : index;
+      {tabSections.map((section) => {
+        const groupKey = sectionGroup(section.role);
+        const group = groups[SECTION_GROUPS.indexOf(groupKey)];
+        const sectionIndex = group.indexOf(section);
         const sectionItems = (bySection.get(section.id) ?? []).filter((item) => !item.is_estimate);
         const allSectionItems = bySection.get(section.id) ?? [];
         const isCollapsed = collapsed.has(section.id);
         const definitiefTotal = sectionTotal(section.id);
         return (
           <Fragment key={section.id}>
-          {bufferSections.length > 0 && sectionIndex === 0 && (
+          {showHeadings && sectionIndex === 0 && (
             <GroupHeading
-              title={inBuffer ? "Reservering en buffer" : "Echte uitgaven"}
-              total={sumOf(inBuffer ? bufferSections : mainSections.filter(isRealExpense))}
+              title={GROUP_TITLE[groupKey]}
+              total={sumOf(groupKey === "gewoon" ? group.filter(isRealExpense) : group)}
               hint={
-                inBuffer
-                  ? "Geld dat je apart houdt, of extra ruimte om het jezelf makkelijk te maken. Gaat wel van je overschot af, maar telt niet als echte uitgave."
-                  : mainSections.some((s) => s.role === "sparen")
+                groupKey !== "gewoon"
+                  ? GROUP_HINT[groupKey]
+                  : group.some((s) => s.role === "sparen")
                     ? "Wat je echt kwijt bent. Sparen staat hier ook bij, maar telt niet mee in dit bedrag."
                     : "Wat je echt kwijt bent."
               }

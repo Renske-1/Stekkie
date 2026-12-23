@@ -51,7 +51,7 @@ export function averageMonthly(item: BudgetAmount) {
 }
 
 export type BudgetSectionType = "inkomsten" | "uitgaven";
-export type BudgetSectionRole = "normaal" | "sparen" | "wonen" | "buffer";
+export type BudgetSectionRole = "normaal" | "sparen" | "wonen" | "onderhoud" | "buffer";
 
 export type BudgetSectionRow = {
   id: string;
@@ -65,25 +65,34 @@ type SectionKind = Pick<BudgetSectionRow, "type" | "role">;
 /** Een extra potje om het jezelf makkelijk te maken: gaat wel van je overschot af, maar is geen echte uitgave. */
 export const isBufferSection = (s: SectionKind | undefined) => s?.type === "uitgaven" && s.role === "buffer";
 
-/** Wat je echt uitgeeft: alle uitgaven, zonder sparen en zonder buffer. */
-export const isRealExpense = (s: SectionKind | undefined) => s?.type === "uitgaven" && s.role !== "sparen" && s.role !== "buffer";
+/** Geld voor onderhoud, met een eigen kopje en totaal naast de echte uitgaven. */
+export const isMaintenanceSection = (s: SectionKind | undefined) => s?.type === "uitgaven" && s.role === "onderhoud";
+
+/** Wat je echt uitgeeft: alle uitgaven, zonder sparen, onderhoud en buffer. */
+export const isRealExpense = (s: SectionKind | undefined) =>
+  s?.type === "uitgaven" && s.role !== "sparen" && s.role !== "onderhoud" && s.role !== "buffer";
+
+/** De kopjes op Vast budget, van boven naar beneden. */
+export const SECTION_GROUPS = ["gewoon", "onderhoud", "buffer"] as const;
+export type SectionGroup = (typeof SECTION_GROUPS)[number];
+export const sectionGroup = (role: string): SectionGroup => (role === "onderhoud" || role === "buffer" ? role : "gewoon");
 
 /** Kleuren voor de donutgrafiek op Overzicht — hoofdposten zijn nu vrij benoembaar, dus op volgorde toegekend i.p.v. op naam. */
 export const SECTION_PALETTE = ["#149a5e", "#2f6fb0", "#3f9142", "#9c3f7a", "#2b6f66", "#d99b52"];
 
 /**
- * De nieuwe volgorde van alle hoofdposten van één soort. De buffer staat altijd onderaan onder een eigen kopje, dus
- * een hoofdpost schuift alleen langs hoofdposten uit zijn eigen groep. Verandert er niets, dan is het resultaat null.
+ * De nieuwe volgorde van alle hoofdposten van één soort. Onderhoud en buffer staan onderaan onder een eigen kopje,
+ * dus een hoofdpost schuift alleen langs hoofdposten uit zijn eigen groep. Verandert er niets, dan is het resultaat null.
  */
 export function moveSection(sections: { id: string; role: string }[], id: string, direction: "up" | "down"): string[] | null {
   const current = sections.find((s) => s.id === id);
   if (!current) return null;
-  const inBuffer = current.role === "buffer";
-  const group = sections.filter((s) => (s.role === "buffer") === inBuffer).map((s) => s.id);
-  const rest = sections.filter((s) => (s.role === "buffer") !== inBuffer).map((s) => s.id);
-  const moved = moveInOrder(group, id, direction);
-  if (moved === group) return null;
-  return inBuffer ? [...rest, ...moved] : [...moved, ...rest];
+  const idsOf = (group: SectionGroup) => sections.filter((s) => sectionGroup(s.role) === group).map((s) => s.id);
+  const own = sectionGroup(current.role);
+  const before = idsOf(own);
+  const moved = moveInOrder(before, id, direction);
+  if (moved === before) return null;
+  return SECTION_GROUPS.flatMap((group) => (group === own ? moved : idsOf(group)));
 }
 
 /** Posten in de zelf gekozen volgorde. Zonder plek (nieuw, of nooit versleept) staan ze onderaan, op aanmaakdatum. */

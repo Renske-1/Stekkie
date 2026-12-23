@@ -22,6 +22,7 @@ describe("buffer", () => {
     expect(isRealExpense({ type: "uitgaven", role: "wonen" })).toBe(true);
     expect(isRealExpense({ type: "uitgaven", role: "sparen" })).toBe(false);
     expect(isRealExpense({ type: "uitgaven", role: "buffer" })).toBe(false);
+    expect(isRealExpense({ type: "uitgaven", role: "onderhoud" })).toBe(false);
     expect(isRealExpense({ type: "inkomsten", role: "normaal" })).toBe(false);
     expect(isBufferSection({ type: "uitgaven", role: "buffer" })).toBe(true);
     expect(isBufferSection(undefined)).toBe(false);
@@ -39,6 +40,9 @@ describe("buffer", () => {
     expect(moveSection(sections, "b", "down")).toBeNull();
     expect(moveSection(sections, "x", "up")).toBeNull();
     expect(moveSection(sections, "onbekend", "up")).toBeNull();
+    const metOnderhoud = [...sections, { id: "o", role: "onderhoud" }, { id: "p", role: "onderhoud" }];
+    expect(moveSection(metOnderhoud, "p", "up")).toEqual(["a", "b", "p", "o", "x", "y"]);
+    expect(moveSection(metOnderhoud, "o", "up")).toBeNull();
   });
 });
 

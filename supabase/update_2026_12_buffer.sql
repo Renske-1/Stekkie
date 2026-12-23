@@ -2,9 +2,9 @@
 -- Plak dit in de Supabase SQL-editor en klik op Run. Je kunt het veilig vaker uitvoeren.
 
 alter table budget_sections drop constraint if exists budget_sections_role_check;
-alter table budget_sections add constraint budget_sections_role_check check (role in ('normaal', 'sparen', 'wonen', 'buffer'));
+alter table budget_sections add constraint budget_sections_role_check check (role in ('normaal', 'sparen', 'wonen', 'onderhoud', 'buffer'));
 alter table budget_section_template drop constraint if exists budget_section_template_role_check;
-alter table budget_section_template add constraint budget_section_template_role_check check (role in ('normaal', 'sparen', 'wonen', 'buffer'));
+alter table budget_section_template add constraint budget_section_template_role_check check (role in ('normaal', 'sparen', 'wonen', 'onderhoud', 'buffer'));
 
 -- Heb je al een hoofdpost die precies "Buffer" heet, dan wordt dat het kopje. Anders komt er een lege bij.
 update budget_sections set role = 'buffer'

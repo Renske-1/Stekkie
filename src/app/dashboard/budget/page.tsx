@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatCurrency, todayISO } from "@/lib/format";
 import { currentPeriod } from "@/lib/period";
 import { getMonthStartDay } from "@/lib/monthStart";
-import { isBufferSection, isRealExpense, isSeasonal, monthsLabel, plannedInMonth, sortItems, type BudgetSectionRow } from "@/lib/budget";
+import { isBufferSection, isMaintenanceSection, isRealExpense, isSeasonal, monthsLabel, plannedInMonth, sortItems, type BudgetSectionRow } from "@/lib/budget";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
 import PageTabs from "@/components/ui/PageTabs";
@@ -71,8 +71,10 @@ export default async function BudgetPage() {
   const totaalSparen = monthlyFor((item, s) => s?.role === "sparen" && !item.is_estimate);
   const totaalUitgaven = monthlyFor((item, s) => isRealExpense(s) && !item.is_estimate);
   const totaalBuffer = monthlyFor((item, s) => isBufferSection(s) && !item.is_estimate);
+  const totaalOnderhoud = monthlyFor((item, s) => isMaintenanceSection(s) && !item.is_estimate);
   const heeftBuffer = sections.some(isBufferSection);
-  const saldo = totaalInkomen - totaalSparen - totaalUitgaven - totaalBuffer;
+  const heeftOnderhoud = sections.some(isMaintenanceSection);
+  const saldo = totaalInkomen - totaalSparen - totaalUitgaven - totaalOnderhoud - totaalBuffer;
 
   const yearly = yearlyCosts(
     items,
@@ -91,7 +93,7 @@ export default async function BudgetPage() {
 
       <PageTabs tabs={BUDGET_TABS} active="/dashboard/budget" />
 
-      <StatGrid columns={heeftBuffer ? 5 : 4}>
+      <StatGrid columns={heeftBuffer && heeftOnderhoud ? 3 : heeftBuffer || heeftOnderhoud ? 5 : 4}>
         <StatCard
           label="Inkomen / maand"
           value={formatCurrency(totaalInkomen)}
@@ -103,8 +105,9 @@ export default async function BudgetPage() {
           }
         />
         <StatCard label="Sparen / maand" value={formatCurrency(totaalSparen)} tone="positive" />
-        <StatCard label={heeftBuffer ? "Echte uitgaven / maand" : "Uitgaven / maand"} value={formatCurrency(totaalUitgaven)} />
-        {heeftBuffer && <StatCard label="Reservering en buffer / maand" value={formatCurrency(totaalBuffer)} tone="muted" />}
+        <StatCard label={heeftBuffer || heeftOnderhoud ? "Echte uitgaven / maand" : "Uitgaven / maand"} value={formatCurrency(totaalUitgaven)} />
+        {heeftOnderhoud && <StatCard label="Onderhoud / maand" value={formatCurrency(totaalOnderhoud)} />}
+        {heeftBuffer && <StatCard label="Buffer / maand" value={formatCurrency(totaalBuffer)} tone="muted" />}
         <StatCard
           label={`${saldo >= 0 ? "Overschot" : "Tekort"} / maand`}
           value={formatCurrency(Math.abs(saldo))}
@@ -119,7 +122,7 @@ export default async function BudgetPage() {
         defaultCollapsed
       >
         <div className="flex flex-col gap-4">
-          <CostSplitCard totaalUitgaven={totaalUitgaven + totaalBuffer} split={split} myPerson={myPerson} />
+          <CostSplitCard totaalUitgaven={totaalUitgaven + totaalOnderhoud + totaalBuffer} split={split} myPerson={myPerson} />
           <SharedLedger split={split} expenses={sharedExpenses} myPerson={myPerson} />
         </div>
       </CollapsibleSection>
