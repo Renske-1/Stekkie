@@ -104,7 +104,7 @@ export default async function BudgetPage() {
         />
         <StatCard label="Sparen / maand" value={formatCurrency(totaalSparen)} tone="positive" />
         <StatCard label={heeftBuffer ? "Echte uitgaven / maand" : "Uitgaven / maand"} value={formatCurrency(totaalUitgaven)} />
-        {heeftBuffer && <StatCard label="Buffer / maand" value={formatCurrency(totaalBuffer)} tone="muted" />}
+        {heeftBuffer && <StatCard label="Reservering en buffer / maand" value={formatCurrency(totaalBuffer)} tone="muted" />}
         <StatCard
           label={`${saldo >= 0 ? "Overschot" : "Tekort"} / maand`}
           value={formatCurrency(Math.abs(saldo))}

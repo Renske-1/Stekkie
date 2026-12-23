@@ -69,7 +69,7 @@ function AddSectionForm({ type }: { type: "inkomsten" | "uitgaven" }) {
             <option value="normaal">Normale uitgave</option>
             <option value="sparen">Sparen</option>
             <option value="wonen">Woonlasten</option>
-            <option value="buffer">Buffer</option>
+            <option value="buffer">Reservering of buffer</option>
           </Select>
         )}
         {error && <p className="text-xs text-danger sm:col-span-3">{error}</p>}
@@ -289,11 +289,11 @@ export default function BudgetList({
           <Fragment key={section.id}>
           {bufferSections.length > 0 && sectionIndex === 0 && (
             <GroupHeading
-              title={inBuffer ? "Buffer" : "Echte uitgaven"}
+              title={inBuffer ? "Reservering en buffer" : "Echte uitgaven"}
               total={sumOf(inBuffer ? bufferSections : mainSections.filter(isRealExpense))}
               hint={
                 inBuffer
-                  ? "Extra ruimte om het jezelf makkelijk te maken. Gaat wel van je overschot af, maar telt niet als echte uitgave."
+                  ? "Geld dat je apart houdt, of extra ruimte om het jezelf makkelijk te maken. Gaat wel van je overschot af, maar telt niet als echte uitgave."
                   : mainSections.some((s) => s.role === "sparen")
                     ? "Wat je echt kwijt bent. Sparen staat hier ook bij, maar telt niet mee in dit bedrag."
                     : "Wat je echt kwijt bent."

@@ -258,7 +258,7 @@ export default async function OverzichtPage() {
         <StatCard label="Inkomen / maand" value={formatCurrency(totaalInkomenPerMaand)} tone="positive" />
         <StatCard label="Sparen / maand" value={formatCurrency(totaalSparenPerMaand)} tone="positive" />
         <StatCard label={heeftBuffer ? "Echte uitgaven / maand" : "Uitgaven / maand"} value={formatCurrency(echteUitgavenPerMaand)} />
-        {heeftBuffer && <StatCard label="Buffer / maand" value={formatCurrency(bufferPerMaand)} tone="muted" />}
+        {heeftBuffer && <StatCard label="Reservering en buffer / maand" value={formatCurrency(bufferPerMaand)} tone="muted" />}
         <StatCard
           label={`${saldoPerMaand >= 0 ? "Overschot" : "Tekort"} / maand`}
           value={formatCurrency(Math.abs(saldoPerMaand))}
