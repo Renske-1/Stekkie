@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { uploadFile } from "@/lib/supabase/upload";
 import Input from "@/components/ui/Input";
@@ -49,7 +50,7 @@ export function AddCostForm() {
       form.reset();
       setOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setUploading(false);
     }
@@ -125,7 +126,7 @@ export function EditCostForm({ row, onSaved }: { row: BuildCost; onSaved: () => 
       await updateBuildCost(row.id, formData);
       onSaved();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setUploading(false);
     }

@@ -1,3 +1,4 @@
+import { UserError } from "@/lib/userError";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { findRecipe, type ImportedRecipe } from "./recipes";
@@ -31,12 +32,12 @@ async function checkUrl(raw: string): Promise<URL> {
   try {
     url = new URL(raw.trim());
   } catch {
-    throw new Error("Dit is geen geldige link.");
+    throw new UserError("Dit is geen geldige link.");
   }
-  if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("De link moet met https:// beginnen.");
-  if (url.username || url.password || (url.port && url.port !== "443" && url.port !== "80")) throw new Error("Deze link wordt niet ondersteund.");
+  if (url.protocol !== "https:" && url.protocol !== "http:") throw new UserError("De link moet met https:// beginnen.");
+  if (url.username || url.password || (url.port && url.port !== "443" && url.port !== "80")) throw new UserError("Deze link wordt niet ondersteund.");
   const addresses = await lookup(url.hostname, { all: true }).catch(() => []);
-  if (addresses.length === 0 || !addresses.every((a) => isPublicIp(a.address))) throw new Error("Deze website kan niet worden bereikt.");
+  if (addresses.length === 0 || !addresses.every((a) => isPublicIp(a.address))) throw new UserError("Deze website kan niet worden bereikt.");
   return url;
 }
 
@@ -56,19 +57,19 @@ export async function fetchRecipe(link: string): Promise<{ url: string; recipe: 
     });
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");
-      if (!location) throw new Error("De website verwees door naar een onbekend adres.");
+      if (!location) throw new UserError("De website verwees door naar een onbekend adres.");
       current = new URL(location, url).toString();
       continue;
     }
     if (response.status === 401 || response.status === 403 || response.status === 429) {
-      throw new Error("Deze website laat Stekkie het recept niet ophalen. Vul het recept hieronder zelf in: kopieer de ingrediënten van de site.");
+      throw new UserError("Deze website laat Stekkie het recept niet ophalen. Vul het recept hieronder zelf in: kopieer de ingrediënten van de site.");
     }
-    if (!response.ok) throw new Error(`De website gaf een foutmelding (${response.status}). Vul het recept hieronder zelf in.`);
+    if (!response.ok) throw new UserError(`De website gaf een foutmelding (${response.status}). Vul het recept hieronder zelf in.`);
     const html = await response.text();
-    if (html.length > MAX_BYTES) throw new Error("Deze pagina is te groot.");
+    if (html.length > MAX_BYTES) throw new UserError("Deze pagina is te groot.");
     const recipe = findRecipe(html);
-    if (!recipe) throw new Error("Op deze pagina staat geen recept dat Stekkie kan lezen. Vul het recept hieronder zelf in.");
+    if (!recipe) throw new UserError("Op deze pagina staat geen recept dat Stekkie kan lezen. Vul het recept hieronder zelf in.");
     return { url: url.toString(), recipe };
   }
-  throw new Error("De website verwees te vaak door.");
+  throw new UserError("De website verwees te vaak door.");
 }

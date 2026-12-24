@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ToastProvider";
@@ -36,7 +37,7 @@ export default function OverviewLayoutForm({ initial }: { initial: OverviewLayou
       showToast("Opgeslagen. Overzicht is aangepast.");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setBusy(false);
     }

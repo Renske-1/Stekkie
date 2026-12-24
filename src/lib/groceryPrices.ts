@@ -1,3 +1,4 @@
+import { UserError } from "@/lib/userError";
 import { STORES, parseStore, type GroceryProduct } from "./groceries";
 
 const SOURCE = "https://raw.githubusercontent.com/supermarkt/checkjebon/main/data/supermarkets.json";
@@ -12,7 +13,7 @@ async function load(): Promise<Map<string, GroceryProduct[]>> {
   if (cache && Date.now() - cache.loadedAt < MAX_AGE) return cache.stores;
   loading ??= fetch(SOURCE, { cache: "no-store", signal: AbortSignal.timeout(20_000) })
     .then(async (res) => {
-      if (!res.ok) throw new Error(`Prijzen konden niet worden opgehaald (${res.status}).`);
+      if (!res.ok) throw new UserError(`Prijzen konden niet worden opgehaald (${res.status}).`);
       const raw: unknown = await res.json();
       const stores = new Map(STORES.map((s) => [s.key, parseStore(raw, s.key)]));
       cache = { loadedAt: Date.now(), stores };

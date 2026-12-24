@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import Button from "@/components/ui/Button";
@@ -15,7 +16,7 @@ function useRun() {
       await task();
       showToast(success);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Er ging iets mis.", "error");
+      showToast(actionErrorMessage(err, "Er ging iets mis."), "error");
     } finally {
       setPending(false);
     }

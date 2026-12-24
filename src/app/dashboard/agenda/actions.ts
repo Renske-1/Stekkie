@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { randomBytes } from "node:crypto";
@@ -20,35 +21,35 @@ function validDate(value: string) {
 
 function parseEvent(formData: FormData) {
   const title = String(formData.get("title") ?? "").trim();
-  if (!title) throw new Error("Geef de afspraak een naam.");
-  if (title.length > 120) throw new Error("De naam is te lang (maximaal 120 tekens).");
+  if (!title) throw new UserError("Geef de afspraak een naam.");
+  if (title.length > 120) throw new UserError("De naam is te lang (maximaal 120 tekens).");
 
   const date = String(formData.get("date") ?? "");
-  if (!validDate(date)) throw new Error("Kies een geldige datum.");
+  if (!validDate(date)) throw new UserError("Kies een geldige datum.");
 
   const endDateRaw = String(formData.get("end_date") ?? "");
   const endDate = endDateRaw || null;
-  if (endDate && (!validDate(endDate) || endDate < date)) throw new Error("De einddatum moet op of na de begindatum liggen.");
+  if (endDate && (!validDate(endDate) || endDate < date)) throw new UserError("De einddatum moet op of na de begindatum liggen.");
 
   const allDay = formData.get("all_day") === "on";
   const startRaw = String(formData.get("start_time") ?? "");
   const endRaw = String(formData.get("end_time") ?? "");
   if (!allDay) {
-    if (!TIME.test(startRaw)) throw new Error("Vul een starttijd in, of kies Hele dag.");
+    if (!TIME.test(startRaw)) throw new UserError("Vul een starttijd in, of kies Hele dag.");
     if (endRaw && (!TIME.test(endRaw) || ((!endDate || endDate === date) && endRaw < startRaw))) {
-      throw new Error("De eindtijd moet na de starttijd liggen.");
+      throw new UserError("De eindtijd moet na de starttijd liggen.");
     }
   }
 
   const forWhom = String(formData.get("for_whom") ?? "samen");
-  if (!["samen", "person1", "person2"].includes(forWhom)) throw new Error("Kies voor wie de afspraak is.");
+  if (!["samen", "person1", "person2"].includes(forWhom)) throw new UserError("Kies voor wie de afspraak is.");
 
   const repeat = String(formData.get("repeat") ?? "geen");
-  if (!["geen", "wekelijks", "maandelijks", "jaarlijks"].includes(repeat)) throw new Error("Kies een geldige herhaling.");
+  if (!["geen", "wekelijks", "maandelijks", "jaarlijks"].includes(repeat)) throw new UserError("Kies een geldige herhaling.");
 
   const repeatUntilRaw = String(formData.get("repeat_until") ?? "");
   const repeatUntil = repeat === "geen" || !repeatUntilRaw ? null : repeatUntilRaw;
-  if (repeatUntil && (!validDate(repeatUntil) || repeatUntil < date)) throw new Error("Herhalen tot moet op of na de begindatum liggen.");
+  if (repeatUntil && (!validDate(repeatUntil) || repeatUntil < date)) throw new UserError("Herhalen tot moet op of na de begindatum liggen.");
 
   const note = String(formData.get("note") ?? "").trim().slice(0, 500) || null;
 
@@ -71,7 +72,7 @@ export async function addEvent(formData: FormData) {
   const fields = parseEvent(formData);
   const supabase = await createClient();
   const { error } = await supabase.from("calendar_events").insert(fields);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/agenda");
 }
 
@@ -79,14 +80,14 @@ export async function updateEvent(id: string, formData: FormData) {
   const fields = parseEvent(formData);
   const supabase = await createClient();
   const { error } = await supabase.from("calendar_events").update(fields).eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/agenda");
 }
 
 export async function deleteEvent(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("calendar_events").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/agenda");
 }
 
@@ -99,7 +100,7 @@ export async function createAgendaLink() {
   const { error } = await supabase
     .from("household_settings")
     .upsert({ owner_id: ownerId, agenda_token: token, updated_at: new Date().toISOString() });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/beheer/agenda");
   return token;
@@ -112,7 +113,7 @@ export async function removeAgendaLink() {
   const { error } = await supabase
     .from("household_settings")
     .upsert({ owner_id: ownerId, agenda_token: null, updated_at: new Date().toISOString() });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/agenda");
   revalidatePath("/dashboard/beheer/agenda");
 }
@@ -122,22 +123,22 @@ const MAX_FEEDS = 5;
 /** Voegt een andere agenda toe (alleen lezen). De link wordt eerst opgehaald en gecontroleerd. */
 export async function addFeed(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
-  if (!name) throw new Error("Geef de agenda een naam.");
-  if (name.length > 60) throw new Error("De naam is te lang (maximaal 60 tekens).");
+  if (!name) throw new UserError("Geef de agenda een naam.");
+  if (name.length > 60) throw new UserError("De naam is te lang (maximaal 60 tekens).");
 
   const checked = normalizeFeedUrl(String(formData.get("url") ?? ""));
-  if (!checked.ok) throw new Error(checked.reason);
+  if (!checked.ok) throw new UserError(checked.reason);
 
   const supabase = await createClient();
   const { count } = await supabase.from("calendar_feeds").select("id", { count: "exact", head: true });
-  if ((count ?? 0) >= MAX_FEEDS) throw new Error(`Je kunt maximaal ${MAX_FEEDS} agenda's koppelen.`);
+  if ((count ?? 0) >= MAX_FEEDS) throw new UserError(`Je kunt maximaal ${MAX_FEEDS} agenda's koppelen.`);
 
   try {
     const text = await fetchFeedText(checked.url);
     parseExternalCalendar(text, name, todayISO(), addDays(todayISO(), 31));
   } catch (err) {
     const message = err instanceof Error ? err.message : "";
-    throw new Error(
+    throw new UserError(
       message && !/ICAL|parse|invalid/i.test(message)
         ? message
         : "Deze link kon niet als agenda gelezen worden. Controleer of het de agenda-link (.ics) is.",
@@ -145,7 +146,7 @@ export async function addFeed(formData: FormData) {
   }
 
   const { error } = await supabase.from("calendar_feeds").insert({ name, url: checked.url });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/agenda");
   revalidatePath("/dashboard/beheer/agenda");
 }
@@ -153,7 +154,7 @@ export async function addFeed(formData: FormData) {
 export async function removeFeed(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("calendar_feeds").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/agenda");
   revalidatePath("/dashboard/beheer/agenda");
 }

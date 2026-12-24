@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import Link from "next/link";
 import { useToast } from "@/components/ToastProvider";
@@ -57,7 +58,7 @@ export default function MealWeek({
       const { added } = result.value;
       showToast(added === 0 ? "Alle dagen hebben al een maaltijd." : `${added} ${added === 1 ? "maaltijd" : "maaltijden"} uit je recepten ingepland.`);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Voorstellen mislukt.", "error");
+      showToast(actionErrorMessage(err, "Voorstellen mislukt."), "error");
     } finally {
       setAdding(null);
     }
@@ -69,7 +70,7 @@ export default function MealWeek({
       const { added } = await addIngredientsToList(dates);
       showToast(added === 0 ? "Alles stond al op de lijst, of er zijn geen ingrediënten ingevuld." : `${added} ${added === 1 ? "ingrediënt" : "ingrediënten"} op de boodschappenlijst gezet.`);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Toevoegen mislukt.", "error");
+      showToast(actionErrorMessage(err, "Toevoegen mislukt."), "error");
     } finally {
       setAdding(null);
     }
@@ -186,7 +187,7 @@ function MealForm({ date, meal, hasStore, recipes, onDone }: { date: string; mea
       setItems(result.value.items);
       setPicking(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Het recept kon niet worden geladen.");
+      setError(actionErrorMessage(err, "Het recept kon niet worden geladen."));
     } finally {
       setLoadingRecipe(false);
     }
@@ -208,7 +209,7 @@ function MealForm({ date, meal, hasStore, recipes, onDone }: { date: string; mea
       }
       onDone();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }
@@ -335,7 +336,7 @@ function ProductPicker({ initial, onPick }: { initial: string; onPick: (p: Groce
       if (result.ok) setResults(result.value);
       else setError(result.error);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Zoeken mislukt.");
+      setError(actionErrorMessage(err, "Zoeken mislukt."));
     } finally {
       setBusy(false);
     }

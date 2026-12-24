@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
@@ -19,7 +20,7 @@ export async function setEnabledReminders(enabled: string[]) {
     muted_reminders: muted,
     updated_at: new Date().toISOString(),
   });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard", "layout");
 }

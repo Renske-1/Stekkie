@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -33,7 +34,7 @@ export default function NotificationBell({ reminders }: { reminders: Reminder[] 
       setDismissed((prev) => new Set(prev).add(r.id));
       showToast("Gemarkeerd als gereed.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Gereed melden mislukt.", "error");
+      showToast(actionErrorMessage(err, "Gereed melden mislukt."), "error");
     } finally {
       setMarkingId(null);
     }

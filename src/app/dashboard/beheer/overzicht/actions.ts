@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
@@ -15,6 +16,6 @@ export async function saveOverviewLayout(order: string[], hidden: string[]) {
     overview_layout: sanitizeLayout({ order, hidden }),
     updated_at: new Date().toISOString(),
   });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard");
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import Button from "@/components/ui/Button";
@@ -77,7 +78,7 @@ function Preferences({ wishes, allergies, people }: { wishes: string[]; allergie
       if (result.ok) showToast("Je wensen zijn bewaard.");
       else showToast(result.error, "error");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Opslaan mislukt.", "error");
+      showToast(actionErrorMessage(err, "Opslaan mislukt."), "error");
     } finally {
       setSaving(false);
     }
@@ -129,7 +130,7 @@ function AddRecipe() {
       setLink("");
       showToast(`"${result.name}" staat in je receptenboek.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Inlezen mislukt.");
+      setError(actionErrorMessage(err, "Inlezen mislukt."));
     } finally {
       setBusy(false);
     }
@@ -151,7 +152,7 @@ function AddRecipe() {
       setManual(false);
       showToast("Het recept staat in je receptenboek.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setBusy(false);
     }
@@ -215,7 +216,7 @@ function RecipeRow({ row, people }: { row: Row; people: number | null }) {
     try {
       await updateRecipeLabels(recipe.id, labels);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Opslaan mislukt.", "error");
+      showToast(actionErrorMessage(err, "Opslaan mislukt."), "error");
     }
   }
 

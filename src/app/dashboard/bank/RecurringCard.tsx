@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import Button from "@/components/ui/Button";
@@ -33,7 +34,7 @@ export default function RecurringCard({ suggestions, sections }: { suggestions: 
       setAdded((prev) => new Set(prev).add(s.key));
       showToast(`${s.name} staat nu in Vast budget.`);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Toevoegen mislukt.", "error");
+      showToast(actionErrorMessage(err, "Toevoegen mislukt."), "error");
     } finally {
       setBusyKey(null);
     }

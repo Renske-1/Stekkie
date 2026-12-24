@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useMemo, useState } from "react";
 import { readStatementPdf } from "@/lib/bankPdfClient";
 import type { StatementResult } from "@/lib/bankPdf";
@@ -48,7 +49,7 @@ export default function BankImport() {
           setPdf({ fileName: file.name, result });
         }
       } catch (err) {
-        showToast(err instanceof Error ? err.message : "Het bestand kon niet gelezen worden.", "error");
+        showToast(actionErrorMessage(err, "Het bestand kon niet gelezen worden."), "error");
         setInputKey((k) => k + 1);
       } finally {
         setReading(false);
@@ -110,7 +111,7 @@ export default function BankImport() {
       setPdf(null);
       setInputKey((k) => k + 1);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Importeren mislukt.", "error");
+      showToast(actionErrorMessage(err, "Importeren mislukt."), "error");
     } finally {
       setImporting(false);
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import Button from "@/components/ui/Button";
@@ -29,7 +30,7 @@ export default function BackupsPanel({ backups }: { backups: BackupFile[] }) {
     try {
       setReport({ name, result: await checkBackupAction(name) });
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Controleren mislukt.", "error");
+      showToast(actionErrorMessage(err, "Controleren mislukt."), "error");
     } finally {
       setChecking(null);
     }
@@ -45,7 +46,7 @@ export default function BackupsPanel({ backups }: { backups: BackupFile[] }) {
           : `Back-up gemaakt (${result.rows} rijen).`,
       );
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Back-up mislukt.", "error");
+      showToast(actionErrorMessage(err, "Back-up mislukt."), "error");
     } finally {
       setCreating(false);
     }
@@ -56,7 +57,7 @@ export default function BackupsPanel({ backups }: { backups: BackupFile[] }) {
     try {
       window.location.assign(await getBackupUrl(name));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Download mislukt.", "error");
+      showToast(actionErrorMessage(err, "Download mislukt."), "error");
     } finally {
       setDownloading(null);
     }

@@ -1,3 +1,4 @@
+import { UserError } from "@/lib/userError";
 import { createClient } from "./supabase/server";
 import { createServiceClient } from "./supabase/service";
 import { isAdmin } from "./admin";
@@ -17,7 +18,7 @@ export type AccountSummary = {
 
 /** Alle accounts, voor de beheerder. Gebruikt de service-role-sleutel, dus altijd eerst de beheerder-check. */
 export async function listAccounts(): Promise<AccountSummary[]> {
-  if (!(await isAdmin())) throw new Error("Geen toegang.");
+  if (!(await isAdmin())) throw new UserError("Geen toegang.");
 
   const supabase = await createClient();
   const {
@@ -25,7 +26,7 @@ export async function listAccounts(): Promise<AccountSummary[]> {
   } = await supabase.auth.getUser();
 
   const { data, error } = await createServiceClient().auth.admin.listUsers({ perPage: 200 });
-  if (error) throw new Error("Kon de accounts niet ophalen.");
+  if (error) throw new UserError("Kon de accounts niet ophalen.");
 
   const { data: links } = await createServiceClient().from("household_members").select("member_id, owner_id");
   // Kinderaccounts horen bij hun ouders en worden daar beheerd; ze staan niet in deze lijst.

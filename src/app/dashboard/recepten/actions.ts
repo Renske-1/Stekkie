@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
@@ -18,7 +19,7 @@ function done() {
 
 async function checkRoom(supabase: Awaited<ReturnType<typeof createClient>>) {
   const { count } = await supabase.from("recipes").select("id", { count: "exact", head: true });
-  if ((count ?? 0) >= MAX_RECIPES) throw new Error(`Je kunt maximaal ${MAX_RECIPES} recepten bewaren.`);
+  if ((count ?? 0) >= MAX_RECIPES) throw new UserError(`Je kunt maximaal ${MAX_RECIPES} recepten bewaren.`);
 }
 
 /**
@@ -37,7 +38,7 @@ export async function importRecipe(link: string): Promise<{ ok: true; name: stri
       ingredients: recipe.ingredients,
       labels: recipe.labels,
     });
-    if (error) throw new Error(friendlyError(error));
+    if (error) throw new UserError(friendlyError(error));
     done();
     return { ok: true, name: recipe.name };
   } catch (err) {
@@ -61,19 +62,19 @@ export async function addRecipe(formData: FormData): Promise<ActionResult<void>>
 
 async function addRecipeImpl(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
-  if (!name || name.length > 120) throw new Error("Geef het recept een naam (maximaal 120 tekens).");
+  if (!name || name.length > 120) throw new UserError("Geef het recept een naam (maximaal 120 tekens).");
   const ingredients = String(formData.get("ingredients") ?? "")
     .split(/\n|,/)
     .map((l) => l.trim().slice(0, 160))
     .filter(Boolean)
     .slice(0, 40);
-  if (ingredients.length === 0) throw new Error("Vul minstens één ingrediënt in.");
+  if (ingredients.length === 0) throw new UserError("Vul minstens één ingrediënt in.");
   const supabase = await createClient();
   await checkRoom(supabase);
   const link = safeHttpUrl(String(formData.get("url") ?? ""));
   const servings = readPeople(formData.get("servings"), 50);
   const { error } = await supabase.from("recipes").insert({ name, url: link, servings, ingredients, labels: splitList(String(formData.get("labels") ?? "")) });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   done();
 }
 
@@ -82,7 +83,7 @@ function readPeople(value: unknown, max: number): number | null {
   const text = String(value ?? "").trim();
   if (!text) return null;
   const n = Number(text);
-  if (!Number.isInteger(n) || n < 1 || n > max) throw new Error(`Vul een aantal personen in van 1 tot ${max}.`);
+  if (!Number.isInteger(n) || n < 1 || n > max) throw new UserError(`Vul een aantal personen in van 1 tot ${max}.`);
   return n;
 }
 
@@ -92,7 +93,7 @@ export async function updateRecipeServings(id: string, servings: number): Promis
     const n = readPeople(servings, 50);
     const supabase = await createClient();
     const { error } = await supabase.from("recipes").update({ servings: n }).eq("id", String(id));
-    if (error) throw new Error(friendlyError(error));
+    if (error) throw new UserError(friendlyError(error));
     done();
   });
 }
@@ -100,14 +101,14 @@ export async function updateRecipeServings(id: string, servings: number): Promis
 export async function updateRecipeLabels(id: string, labels: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("recipes").update({ labels: cleanLabels(splitList(String(labels ?? ""))) }).eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   done();
 }
 
 export async function deleteRecipe(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("recipes").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   done();
 }
 
@@ -126,6 +127,6 @@ async function saveMealPreferencesImpl(formData: FormData) {
     meal_people: readPeople(formData.get("people"), 20),
     updated_at: new Date().toISOString(),
   });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   done();
 }

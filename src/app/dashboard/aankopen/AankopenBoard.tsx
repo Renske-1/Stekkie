@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -63,7 +64,7 @@ export default function AankopenBoard({
       await updatePurchase(id, formData);
       setEditingId(null);
     } catch (err) {
-      setEditError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setEditError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSavingEdit(false);
     }

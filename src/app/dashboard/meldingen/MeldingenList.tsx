@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import Link from "next/link";
 import { useToast } from "@/components/ToastProvider";
@@ -26,7 +27,7 @@ function MeldingRow({
     try {
       await onToggleSeen(reminder.id, !seen);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Bijwerken mislukt.", "error");
+      showToast(actionErrorMessage(err, "Bijwerken mislukt."), "error");
     } finally {
       setBusy(null);
     }
@@ -40,7 +41,7 @@ function MeldingRow({
       else if (reminder.kind === "onderhoud") await markMaintenanceDoneToday(reminder.entityId);
       showToast("Gemarkeerd als gereed.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Gereed melden mislukt.", "error");
+      showToast(actionErrorMessage(err, "Gereed melden mislukt."), "error");
     } finally {
       setBusy(null);
     }

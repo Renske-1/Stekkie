@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -25,14 +26,14 @@ function generatePassword() {
  * voor de duur van het aanmaken neer.
  */
 export async function createAccount(formData: FormData): Promise<NewCredentials> {
-  if (!(await isAdmin())) throw new Error("Geen toegang.");
+  if (!(await isAdmin())) throw new UserError("Geen toegang.");
 
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!EMAIL_PATTERN.test(email)) throw new Error("Vul een geldig e-mailadres in.");
+  if (!EMAIL_PATTERN.test(email)) throw new UserError("Vul een geldig e-mailadres in.");
 
   const supabase = await createClient();
   const { error: allowError } = await supabase.from("invited_emails").upsert({ email });
-  if (allowError) throw new Error(friendlyError(allowError));
+  if (allowError) throw new UserError(friendlyError(allowError));
 
   const password = generatePassword();
   const admin = createServiceClient();
@@ -42,9 +43,9 @@ export async function createAccount(formData: FormData): Promise<NewCredentials>
 
   if (error) {
     if (error.message.toLowerCase().includes("already")) {
-      throw new Error("Er bestaat al een account met dit e-mailadres.");
+      throw new UserError("Er bestaat al een account met dit e-mailadres.");
     }
-    throw new Error("Account aanmaken mislukt. Probeer het nog eens.");
+    throw new UserError("Account aanmaken mislukt. Probeer het nog eens.");
   }
 
   const partnerOf = String(formData.get("partner_of") ?? "");
@@ -55,7 +56,7 @@ export async function createAccount(formData: FormData): Promise<NewCredentials>
     if (linkError) {
       // Liever geen half resultaat: het net aangemaakte account weer weghalen.
       await admin.auth.admin.deleteUser(created.user.id);
-      throw new Error(linkErrorMessage(linkError));
+      throw new UserError(linkErrorMessage(linkError));
     }
   }
 
@@ -65,15 +66,15 @@ export async function createAccount(formData: FormData): Promise<NewCredentials>
 
 /** Geeft een bestaand account een nieuw tijdelijk wachtwoord, bv. als iemand het kwijt is. */
 export async function resetAccountPassword(userId: string): Promise<NewCredentials> {
-  if (!(await isAdmin())) throw new Error("Geen toegang.");
+  if (!(await isAdmin())) throw new UserError("Geen toegang.");
 
   const admin = createServiceClient();
   const { data: found, error: findError } = await admin.auth.admin.getUserById(userId);
-  if (findError || !found.user?.email) throw new Error("Account niet gevonden.");
+  if (findError || !found.user?.email) throw new UserError("Account niet gevonden.");
 
   const password = generatePassword();
   const { error } = await admin.auth.admin.updateUserById(userId, { password });
-  if (error) throw new Error("Nieuw wachtwoord instellen mislukt.");
+  if (error) throw new UserError("Nieuw wachtwoord instellen mislukt.");
 
   return { email: found.user.email, password };
 }
@@ -91,31 +92,31 @@ async function assertOtherAccount(userId: string) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
-  if (user.id === userId) throw new Error("Dit kan niet bij je eigen account.");
+  if (!user) throw new UserError("Niet ingelogd.");
+  if (user.id === userId) throw new UserError("Dit kan niet bij je eigen account.");
 
   const { data: settings } = await createServiceClient()
     .from("house_settings")
     .select("is_admin")
     .eq("user_id", userId)
     .maybeSingle();
-  if (settings?.is_admin) throw new Error("Dit kan niet bij een beheerdersaccount.");
+  if (settings?.is_admin) throw new UserError("Dit kan niet bij een beheerdersaccount.");
 }
 
 /** Wijzigt het e-mailadres van een account, direct bevestigd (er wordt geen mail verstuurd). */
 export async function updateAccountEmail(userId: string, formData: FormData) {
-  if (!(await isAdmin())) throw new Error("Geen toegang.");
+  if (!(await isAdmin())) throw new UserError("Geen toegang.");
   await assertOtherAccount(userId);
 
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!EMAIL_PATTERN.test(email)) throw new Error("Vul een geldig e-mailadres in.");
+  if (!EMAIL_PATTERN.test(email)) throw new UserError("Vul een geldig e-mailadres in.");
 
   const { error } = await createServiceClient().auth.admin.updateUserById(userId, { email, email_confirm: true });
   if (error) {
     if (error.message.toLowerCase().includes("already")) {
-      throw new Error("Er bestaat al een account met dit e-mailadres.");
+      throw new UserError("Er bestaat al een account met dit e-mailadres.");
     }
-    throw new Error("E-mailadres wijzigen mislukt.");
+    throw new UserError("E-mailadres wijzigen mislukt.");
   }
 
   revalidatePath("/dashboard/beheer/accounts");
@@ -123,18 +124,18 @@ export async function updateAccountEmail(userId: string, formData: FormData) {
 
 /** Haalt de tweestapsverificatie van een ander account weg, bijvoorbeeld als iemand de telefoon kwijt is. Daarna kan die persoon met het wachtwoord inloggen en het opnieuw instellen. */
 export async function resetAccountMfa(userId: string) {
-  if (!(await isAdmin())) throw new Error("Geen toegang.");
+  if (!(await isAdmin())) throw new UserError("Geen toegang.");
   await assertOtherAccount(userId);
 
   const admin = createServiceClient();
   const { data, error } = await admin.auth.admin.mfa.listFactors({ userId });
-  if (error) throw new Error("Ophalen mislukt.");
+  if (error) throw new UserError("Ophalen mislukt.");
   const factors = data?.factors ?? [];
-  if (factors.length === 0) throw new Error("Dit account gebruikt geen tweestapsverificatie.");
+  if (factors.length === 0) throw new UserError("Dit account gebruikt geen tweestapsverificatie.");
 
   for (const factor of factors) {
     const { error: deleteError } = await admin.auth.admin.mfa.deleteFactor({ id: factor.id, userId });
-    if (deleteError) throw new Error("Resetten mislukt. Probeer het nog eens.");
+    if (deleteError) throw new UserError("Resetten mislukt. Probeer het nog eens.");
   }
 
   revalidatePath("/dashboard/beheer/accounts");
@@ -142,13 +143,13 @@ export async function resetAccountMfa(userId: string) {
 
 /** Blokkeert of deblokkeert een account zonder iets te verwijderen: inloggen lukt dan niet meer. */
 export async function setAccountBlocked(userId: string, blocked: boolean) {
-  if (!(await isAdmin())) throw new Error("Geen toegang.");
+  if (!(await isAdmin())) throw new UserError("Geen toegang.");
   await assertOtherAccount(userId);
 
   const { error } = await createServiceClient().auth.admin.updateUserById(userId, {
     ban_duration: blocked ? "876000h" : "none",
   });
-  if (error) throw new Error("Wijzigen mislukt.");
+  if (error) throw new UserError("Wijzigen mislukt.");
 
   revalidatePath("/dashboard/beheer/accounts");
 }
@@ -174,19 +175,19 @@ async function listAllFiles(
  * verdwijnen vanzelf mee (on delete cascade). Het e-mailadres moet ter bevestiging ingetypt zijn.
  */
 export async function deleteAccount(userId: string, confirmEmail: string) {
-  if (!(await isAdmin())) throw new Error("Geen toegang.");
+  if (!(await isAdmin())) throw new UserError("Geen toegang.");
   await assertOtherAccount(userId);
 
   const admin = createServiceClient();
   const { data: found, error: findError } = await admin.auth.admin.getUserById(userId);
-  if (findError || !found.user) throw new Error("Account niet gevonden.");
+  if (findError || !found.user) throw new UserError("Account niet gevonden.");
 
   // Verwijder je de eigenaar, dan verdwijnen de gedeelde gegevens ook voor de partner.
   const { data: partner } = await admin.from("household_members").select("member_id").eq("owner_id", userId).maybeSingle();
-  if (partner) throw new Error("Dit account heeft een partner. Ontkoppel die eerst.");
+  if (partner) throw new UserError("Dit account heeft een partner. Ontkoppel die eerst.");
 
   if ((found.user.email ?? "").toLowerCase() !== confirmEmail.trim().toLowerCase()) {
-    throw new Error("Het ingetypte e-mailadres klopt niet.");
+    throw new UserError("Het ingetypte e-mailadres klopt niet.");
   }
 
   // Kinderaccounts van dit huishouden gaan mee: zonder ouder kan niemand ze beheren.
@@ -207,7 +208,7 @@ export async function deleteAccount(userId: string, confirmEmail: string) {
   }
 
   const { error } = await admin.auth.admin.deleteUser(userId);
-  if (error) throw new Error("Account verwijderen mislukt. Probeer het nog eens.");
+  if (error) throw new UserError("Account verwijderen mislukt. Probeer het nog eens.");
 
   revalidatePath("/dashboard/beheer/accounts");
 }
@@ -218,22 +219,22 @@ export async function deleteAccount(userId: string, confirmEmail: string) {
  * de koppeling bestaat en komen terug als je ontkoppelt.
  */
 export async function linkPartner(memberId: string, ownerId: string) {
-  if (!(await isAdmin())) throw new Error("Geen toegang.");
-  if (memberId === ownerId) throw new Error("Kies twee verschillende accounts.");
+  if (!(await isAdmin())) throw new UserError("Geen toegang.");
+  if (memberId === ownerId) throw new UserError("Kies twee verschillende accounts.");
   await assertOtherAccount(memberId);
 
   const { error } = await createServiceClient().from("household_members").insert({ member_id: memberId, owner_id: ownerId });
-  if (error) throw new Error(linkErrorMessage(error));
+  if (error) throw new UserError(linkErrorMessage(error));
 
   revalidatePath("/dashboard/beheer/accounts");
 }
 
 /** Haalt de koppeling weg. De gedeelde gegevens blijven bij de eigenaar. */
 export async function unlinkPartner(memberId: string) {
-  if (!(await isAdmin())) throw new Error("Geen toegang.");
+  if (!(await isAdmin())) throw new UserError("Geen toegang.");
 
   const { error } = await createServiceClient().from("household_members").delete().eq("member_id", memberId);
-  if (error) throw new Error("Ontkoppelen mislukt.");
+  if (error) throw new UserError("Ontkoppelen mislukt.");
 
   revalidatePath("/dashboard/beheer/accounts");
 }

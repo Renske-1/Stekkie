@@ -1,3 +1,5 @@
+import { isStaleActionError } from "./clientErrors";
+import { userErrorText } from "./userError";
 import { createServiceClient } from "./supabase/service";
 
 const MAX_MESSAGE = 500;
@@ -11,12 +13,12 @@ export function describeError(err: unknown) {
 }
 
 /**
- * Server-acties gooien bewust gewone Error's met een nette melding voor de gebruiker ("Vul een geldig
- * e-mailadres in"); die horen niet in de foutlog. Alleen echte programmeerfouten (TypeError e.d.) wel.
+ * Een UserError is een nette melding voor de gebruiker ("Vul een geldig e-mailadres in") en hoort niet in de foutlog.
+ * Een pagina die nog open stond bij een update ook niet. Alles wat een server-actie verder gooit, is onverwacht.
  */
 export function shouldLogRequestError(err: unknown, routeType: string) {
   if (routeType !== "action") return true;
-  return err instanceof Error && err.constructor !== Error;
+  return userErrorText(err) === null && !isStaleActionError(err);
 }
 
 type Entry = { source: "server" | "client"; path?: string | null; message: string; digest?: string | null };

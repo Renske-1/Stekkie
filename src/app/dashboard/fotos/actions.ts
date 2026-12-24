@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getHouseholdOwnerId } from "@/lib/household";
@@ -13,12 +14,12 @@ export async function addPhoto(formData: FormData) {
   const takenOn = String(formData.get("taken_on") ?? "") || null;
   const folder = String(formData.get("folder") ?? "").trim() || null;
 
-  if (paths.length === 0) throw new Error("Geen bestand geüpload.");
+  if (paths.length === 0) throw new UserError("Geen bestand geüpload.");
 
   const { error } = await supabase
     .from("photos")
     .insert(paths.map((storage_path) => ({ storage_path, caption, taken_on: takenOn, folder })));
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/fotos");
 }
@@ -35,7 +36,7 @@ export async function updatePhoto(id: string, formData: FormData) {
     })
     .eq("id", id);
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/fotos");
 }
@@ -44,7 +45,7 @@ export async function deletePhoto(id: string, storagePath: string) {
   const supabase = await createClient();
   await supabase.storage.from("bouwfotos").remove([storagePath]);
   const { error } = await supabase.from("photos").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/fotos");
 }
 
@@ -57,10 +58,10 @@ export async function movePhotoToDocuments(id: string, storagePath: string, capt
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
+  if (!user) throw new UserError("Niet ingelogd.");
 
   const { data: file, error: downloadError } = await supabase.storage.from("bouwfotos").download(storagePath);
-  if (downloadError || !file) throw new Error(friendlyError(downloadError ?? { message: "Bestand niet gevonden." }));
+  if (downloadError || !file) throw new UserError(friendlyError(downloadError ?? { message: "Bestand niet gevonden." }));
 
   const filename = storagePath.split("/").pop() ?? "bestand";
   const newPath = `${await getHouseholdOwnerId(supabase)}/${filename}`;
@@ -68,18 +69,18 @@ export async function movePhotoToDocuments(id: string, storagePath: string, capt
   const { error: uploadError } = await supabase.storage
     .from("documenten")
     .upload(newPath, file, { contentType: file.type });
-  if (uploadError) throw new Error(friendlyError(uploadError));
+  if (uploadError) throw new UserError(friendlyError(uploadError));
 
   const { error: insertError } = await supabase
     .from("documents")
     .insert({ storage_path: newPath, name: caption || filename });
   if (insertError) {
     await supabase.storage.from("documenten").remove([newPath]);
-    throw new Error(friendlyError(insertError));
+    throw new UserError(friendlyError(insertError));
   }
 
   const { error: deleteError } = await supabase.from("photos").delete().eq("id", id);
-  if (deleteError) throw new Error(friendlyError(deleteError));
+  if (deleteError) throw new UserError(friendlyError(deleteError));
   await supabase.storage.from("bouwfotos").remove([storagePath]);
 
   revalidatePath("/dashboard/fotos");

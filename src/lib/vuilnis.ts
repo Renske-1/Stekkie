@@ -1,3 +1,4 @@
+import { UserError } from "@/lib/userError";
 const AFVALSTOFFENDIENST_BASE = "https://afvalstoffendienst.nl";
 
 // Het belletje (in elke pagina-layout) wacht op deze koppeling; zonder time-out zou een trage
@@ -21,9 +22,9 @@ export async function zoekVuilnisAdressen(postcode: string, huisnummer: string):
     `${AFVALSTOFFENDIENST_BASE}/adressen/${encodeURIComponent(postcode)}:${encodeURIComponent(huisnummer)}`,
     { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) },
   );
-  if (!res.ok) throw new Error("Kon het adres niet ophalen bij de Afvalstoffendienst.");
+  if (!res.ok) throw new UserError("Kon het adres niet ophalen bij de Afvalstoffendienst.");
   const data = (await res.json()) as VuilnisAdres[];
-  if (!Array.isArray(data)) throw new Error("Onverwacht antwoord van de Afvalstoffendienst.");
+  if (!Array.isArray(data)) throw new UserError("Onverwacht antwoord van de Afvalstoffendienst.");
   return data;
 }
 
@@ -33,9 +34,9 @@ export async function fetchVuilnisOphaaldata(bagid: string): Promise<VuilnisOpha
     next: { revalidate: 60 * 60 * 6 },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
-  if (!res.ok) throw new Error("Kon de afvalkalender niet ophalen.");
+  if (!res.ok) throw new UserError("Kon de afvalkalender niet ophalen.");
   const data = (await res.json()) as { afvalstroom_id: number; ophaaldatum: string | null }[];
-  if (!Array.isArray(data)) throw new Error("Onverwacht antwoord van de Afvalstoffendienst.");
+  if (!Array.isArray(data)) throw new UserError("Onverwacht antwoord van de Afvalstoffendienst.");
 
   return data
     .filter((d): d is { afvalstroom_id: number; ophaaldatum: string } => Boolean(d.ophaaldatum))

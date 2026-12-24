@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { uploadFile } from "@/lib/supabase/upload";
 import Input from "@/components/ui/Input";
@@ -48,7 +49,7 @@ export default function UploadForm() {
       form.reset();
       setOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Uploaden mislukt.");
+      setError(actionErrorMessage(err, "Uploaden mislukt."));
     } finally {
       setUploading(false);
       setProgress(null);

@@ -1,3 +1,4 @@
+import { UserError } from "@/lib/userError";
 import { createServiceClient } from "./supabase/service";
 import { checkBackup, type BackupReport } from "./backupCheck";
 
@@ -118,7 +119,7 @@ export async function createBackup() {
       errors.push(`${table.name}: ${err instanceof Error ? err.message : "onbekende fout"}`);
     }
   }
-  if (Object.keys(tables).length === 0) throw new Error("Back-up mislukt: geen enkele tabel kon worden gelezen.");
+  if (Object.keys(tables).length === 0) throw new UserError("Back-up mislukt: geen enkele tabel kon worden gelezen.");
 
   const { data: userData } = await admin.auth.admin.listUsers({ perPage: 1000 });
   const users = (userData?.users ?? []).map((u) => ({
@@ -148,11 +149,11 @@ export async function createBackup() {
  * Zet niets terug; het laat alleen zien dat een herstel mogelijk zou zijn.
  */
 export async function verifyBackup(name: string): Promise<BackupReport> {
-  if (!/^backup-[\d-]+\.json$/.test(name)) throw new Error("Ongeldige back-up.");
+  if (!/^backup-[\d-]+\.json$/.test(name)) throw new UserError("Ongeldige back-up.");
   const admin = createServiceClient();
 
   const { data: file, error } = await admin.storage.from(BACKUP_BUCKET).download(name);
-  if (error || !file) throw new Error("De back-up kon niet worden opgehaald.");
+  if (error || !file) throw new UserError("De back-up kon niet worden opgehaald.");
 
   let content: unknown = null;
   try {
@@ -173,10 +174,10 @@ export async function verifyBackup(name: string): Promise<BackupReport> {
 }
 
 export async function getBackupDownloadUrl(name: string) {
-  if (!/^backup-[\d-]+\.json$/.test(name)) throw new Error("Ongeldige back-up.");
+  if (!/^backup-[\d-]+\.json$/.test(name)) throw new UserError("Ongeldige back-up.");
   const { data, error } = await createServiceClient()
     .storage.from(BACKUP_BUCKET)
     .createSignedUrl(name, 120, { download: true });
-  if (error || !data) throw new Error("Download niet beschikbaar.");
+  if (error || !data) throw new UserError("Download niet beschikbaar.");
   return data.signedUrl;
 }

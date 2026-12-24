@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { formatCurrency } from "@/lib/format";
 import Input from "@/components/ui/Input";
@@ -36,7 +37,7 @@ export default function CostSplitCard({
       const formData = new FormData(e.currentTarget);
       await updateHouseholdSplit(formData);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }

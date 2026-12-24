@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ToastProvider";
@@ -32,7 +33,7 @@ export default function ModulesForm({ enabled, renovation }: { enabled: string[]
       showToast("Opgeslagen. Je menu is aangepast.");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setBusy(false);
     }

@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
@@ -30,7 +31,7 @@ export async function addUnexpectedCost(formData: FormData) {
     kind: formData.get("kind") === "boekje" ? "boekje" : "overig",
     receipt_path: String(formData.get("receipt_path") ?? "") || null,
   });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/huishoudboekje");
   revalidatePath("/dashboard");
@@ -44,7 +45,7 @@ export async function updateUnexpectedCost(id: string, formData: FormData) {
   if (receiptPath) update.receipt_path = receiptPath;
 
   const { error } = await supabase.from("unexpected_costs").update(update).eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/huishoudboekje");
   revalidatePath("/dashboard");
@@ -54,7 +55,7 @@ export async function deleteUnexpectedCost(id: string) {
   const supabase = await createClient();
   const { data: row } = await supabase.from("unexpected_costs").select("receipt_path").eq("id", id).maybeSingle();
   const { error } = await supabase.from("unexpected_costs").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   if (row?.receipt_path) await supabase.storage.from("documenten").remove([row.receipt_path]);
 
   revalidatePath("/dashboard/huishoudboekje");

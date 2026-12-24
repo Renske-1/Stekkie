@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
@@ -18,7 +19,7 @@ export async function addPurchase(formData: FormData) {
     planning_task_id: String(formData.get("planning_task_id") ?? "") || null,
   });
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/aankopen");
 }
@@ -42,7 +43,7 @@ export async function updatePurchase(id: string, formData: FormData) {
 
   const { error } = await supabase.from("purchases").update(update).eq("id", id);
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/aankopen");
 }
@@ -51,7 +52,7 @@ export async function deletePurchase(id: string) {
   const supabase = await createClient();
   const { data: row } = await supabase.from("purchases").select("receipt_path").eq("id", id).maybeSingle();
   const { error } = await supabase.from("purchases").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   if (row?.receipt_path) await supabase.storage.from("documenten").remove([row.receipt_path]);
   revalidatePath("/dashboard/aankopen");
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 
@@ -38,7 +39,7 @@ export default function ConfirmDeleteButton({
       await action(new FormData());
       showToast("Verwijderd.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Verwijderen mislukt.", "error");
+      showToast(actionErrorMessage(err, "Verwijderen mislukt."), "error");
     } finally {
       setPending(false);
       setConfirming(false);

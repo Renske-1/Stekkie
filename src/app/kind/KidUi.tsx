@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import { KID_COLOR_CLASSES, kidColor } from "@/lib/kids";
@@ -64,7 +65,7 @@ export function KidForm({
       form.reset();
       showToast(success);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Dat lukte niet. Probeer het nog eens.");
+      setError(actionErrorMessage(err, "Dat lukte niet. Probeer het nog eens."));
     } finally {
       setPending(false);
     }
@@ -152,7 +153,7 @@ export function KidActionButton({
       await action();
       showToast(success);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Dat lukte niet.", "error");
+      showToast(actionErrorMessage(err, "Dat lukte niet."), "error");
     } finally {
       setPending(false);
     }
@@ -224,7 +225,7 @@ export function PotjeMoney({
       form.reset();
       showToast(direction === "in" ? "In je potje gestopt!" : "Uit je potje gehaald.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Dat lukte niet.");
+      setError(actionErrorMessage(err, "Dat lukte niet."));
     } finally {
       setPending(false);
     }

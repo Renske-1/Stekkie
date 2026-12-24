@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { daysBetween, formatDate, todayISO } from "@/lib/format";
 import { nextMaintenanceDue } from "@/lib/maintenance";
@@ -33,7 +34,7 @@ export default function MaintenanceList({ tasks }: { tasks: Task[] }) {
       await updateMaintenanceTask(id, formData);
       setEditingId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }

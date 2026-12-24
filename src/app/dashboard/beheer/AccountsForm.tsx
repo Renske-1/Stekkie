@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import Input from "@/components/ui/Input";
@@ -49,7 +50,7 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
       setCredentials(await createAccount(new FormData(form)));
       form.reset();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Aanmaken mislukt.", "error");
+      showToast(actionErrorMessage(err, "Aanmaken mislukt."), "error");
     } finally {
       setSaving(false);
     }
@@ -61,7 +62,7 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
     try {
       setCredentials(await resetAccountPassword(account.id));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Wijzigen mislukt.", "error");
+      showToast(actionErrorMessage(err, "Wijzigen mislukt."), "error");
     } finally {
       setBusyId(null);
     }
@@ -74,7 +75,7 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
       await resetAccountMfa(account.id);
       showToast("Tweestapsverificatie is gereset.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Resetten mislukt.", "error");
+      showToast(actionErrorMessage(err, "Resetten mislukt."), "error");
     } finally {
       setBusyId(null);
     }
@@ -90,7 +91,7 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
       await setAccountBlocked(account.id, next);
       showToast(next ? "Account geblokkeerd." : "Account weer actief.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Wijzigen mislukt.", "error");
+      showToast(actionErrorMessage(err, "Wijzigen mislukt."), "error");
     } finally {
       setBusyId(null);
     }
@@ -105,7 +106,7 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
       setDialog(null);
       showToast("E-mailadres gewijzigd.");
     } catch (err) {
-      setDialogError(err instanceof Error ? err.message : "Wijzigen mislukt.");
+      setDialogError(actionErrorMessage(err, "Wijzigen mislukt."));
     } finally {
       setBusyId(null);
     }
@@ -121,7 +122,7 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
       setDialog(null);
       showToast("Account verwijderd.");
     } catch (err) {
-      setDialogError(err instanceof Error ? err.message : "Verwijderen mislukt.");
+      setDialogError(actionErrorMessage(err, "Verwijderen mislukt."));
     } finally {
       setBusyId(null);
     }
@@ -138,7 +139,7 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
       setDialog(null);
       showToast("Partner gekoppeld.");
     } catch (err) {
-      setDialogError(err instanceof Error ? err.message : "Koppelen mislukt.");
+      setDialogError(actionErrorMessage(err, "Koppelen mislukt."));
     } finally {
       setBusyId(null);
     }
@@ -156,7 +157,7 @@ export default function AccountsForm({ accounts }: { accounts: AccountSummary[] 
       await unlinkPartner(memberId);
       showToast("Ontkoppeld.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Ontkoppelen mislukt.", "error");
+      showToast(actionErrorMessage(err, "Ontkoppelen mislukt."), "error");
     } finally {
       setBusyId(null);
     }

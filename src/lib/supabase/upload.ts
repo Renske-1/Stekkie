@@ -1,5 +1,6 @@
 "use client";
 
+import { UserError } from "@/lib/userError";
 import { createClient } from "./client";
 import { friendlyError } from "@/lib/errors";
 import { checkUpload } from "@/lib/uploadRules";
@@ -29,13 +30,13 @@ function sanitizeFileName(name: string) {
  */
 export async function uploadFile(bucket: string, folder: string, file: File) {
   const refused = checkUpload(file);
-  if (refused) throw new Error(refused);
+  if (refused) throw new UserError(refused);
 
   const supabase = createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
+  if (!user) throw new UserError("Niet ingelogd.");
 
   // Willekeurige component erbij i.p.v. alleen Date.now(): bij meerdere foto's tegelijk
   // uploaden (bv. vanuit de iPhone-fotobibliotheek, die vaak identieke bestandsnamen als
@@ -46,7 +47,7 @@ export async function uploadFile(bucket: string, folder: string, file: File) {
   const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const path = `${folderOwner}/${folder ? `${folder}/` : ""}${unique}-${sanitizeFileName(file.name)}`;
   const { error } = await supabase.storage.from(bucket).upload(path, file);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   return path;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ToastProvider";
@@ -23,7 +24,7 @@ export default function TwoFactorPanel({ factorId }: { factorId: string | null }
     try {
       setEnrollment(await startMfaEnroll());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Instellen mislukt.");
+      setError(actionErrorMessage(err, "Instellen mislukt."));
     } finally {
       setBusy(false);
     }
@@ -41,7 +42,7 @@ export default function TwoFactorPanel({ factorId }: { factorId: string | null }
       showToast("Tweestapsverificatie staat aan.");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Controleren mislukt.");
+      setError(actionErrorMessage(err, "Controleren mislukt."));
     } finally {
       setBusy(false);
     }
@@ -57,7 +58,7 @@ export default function TwoFactorPanel({ factorId }: { factorId: string | null }
       showToast("Tweestapsverificatie staat uit.");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Uitzetten mislukt.");
+      setError(actionErrorMessage(err, "Uitzetten mislukt."));
     } finally {
       setBusy(false);
     }

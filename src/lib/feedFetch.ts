@@ -1,3 +1,4 @@
+import { UserError } from "@/lib/userError";
 import { normalizeFeedUrl } from "./externalCalendar";
 
 const TIMEOUT_MS = 6000;
@@ -12,7 +13,7 @@ export async function fetchFeedText(url: string): Promise<string> {
   let current = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const checked = normalizeFeedUrl(current);
-    if (!checked.ok) throw new Error(checked.reason);
+    if (!checked.ok) throw new UserError(checked.reason);
 
     const response = await fetch(checked.url, {
       redirect: "manual",
@@ -23,16 +24,16 @@ export async function fetchFeedText(url: string): Promise<string> {
 
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");
-      if (!location) throw new Error("De agenda verwees door naar een onbekend adres.");
+      if (!location) throw new UserError("De agenda verwees door naar een onbekend adres.");
       current = new URL(location, checked.url).toString();
       continue;
     }
-    if (!response.ok) throw new Error(`De agenda gaf een foutmelding (${response.status}).`);
+    if (!response.ok) throw new UserError(`De agenda gaf een foutmelding (${response.status}).`);
 
     const text = await response.text();
-    if (text.length > MAX_BYTES) throw new Error("Deze agenda is te groot om te tonen.");
-    if (!text.includes("BEGIN:VCALENDAR")) throw new Error("Dit is geen agenda-link.");
+    if (text.length > MAX_BYTES) throw new UserError("Deze agenda is te groot om te tonen.");
+    if (!text.includes("BEGIN:VCALENDAR")) throw new UserError("Dit is geen agenda-link.");
     return text;
   }
-  throw new Error("De agenda verwees te vaak door.");
+  throw new UserError("De agenda verwees te vaak door.");
 }

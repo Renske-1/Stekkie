@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { actionErrorMessage, isStaleActionError } from "./clientErrors";
+import { UserError } from "./userError";
 
 describe("isStaleActionError", () => {
   it("herkent de melding van een verouderde pagina", () => {
@@ -22,5 +23,17 @@ describe("actionErrorMessage", () => {
     expect(actionErrorMessage(new Error("Vul een naam in."), "Opslaan mislukt.")).toBe("Vul een naam in.");
     expect(actionErrorMessage("iets", "Opslaan mislukt.")).toBe("Opslaan mislukt.");
     expect(actionErrorMessage(undefined, "Opslaan mislukt.")).toBe("Opslaan mislukt.");
+  });
+
+  it("haalt de tekst van een serverfout uit het kenmerk, want de live versie verbergt de melding zelf", () => {
+    const { digest } = new UserError("Kies minstens één maand.");
+    const live = Object.assign(new Error("Minified React error #441"), { digest });
+    expect(actionErrorMessage(live, "Opslaan mislukt.")).toBe("Kies minstens één maand.");
+  });
+
+  it("toont nooit een technische of Engelse melding", () => {
+    expect(actionErrorMessage(Object.assign(new Error("Minified React error #441"), { digest: "123" }), "Opslaan mislukt.")).toBe("Opslaan mislukt.");
+    expect(actionErrorMessage(new TypeError("Cannot read properties of null"), "Opslaan mislukt.")).toBe("Opslaan mislukt.");
+    expect(actionErrorMessage(new TypeError("Failed to fetch"), "Opslaan mislukt.")).toMatch(/Geen verbinding/);
   });
 });

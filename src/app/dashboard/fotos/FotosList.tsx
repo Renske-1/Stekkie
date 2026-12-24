@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { formatDate } from "@/lib/format";
 import Input from "@/components/ui/Input";
@@ -39,7 +40,7 @@ export default function FotosList({ rows }: { rows: Photo[] }) {
       await movePhotoToDocuments(p.id, p.storage_path, p.caption);
       showToast("Verplaatst naar Documenten.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Verplaatsen mislukt.", "error");
+      showToast(actionErrorMessage(err, "Verplaatsen mislukt."), "error");
     } finally {
       setMovingId(null);
     }
@@ -69,7 +70,7 @@ export default function FotosList({ rows }: { rows: Photo[] }) {
       await updatePhoto(id, formData);
       setEditingId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }

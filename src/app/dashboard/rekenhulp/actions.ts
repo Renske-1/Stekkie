@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
 import { getHouseholdOwnerId } from "@/lib/household";
@@ -11,12 +12,12 @@ export async function saveRekenhulpProfile(raw: unknown) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
+  if (!user) throw new UserError("Niet ingelogd.");
 
   const { error } = await supabase.from("household_settings").upsert({
     owner_id: await getHouseholdOwnerId(supabase),
     rekenhulp: sanitizeProfile(raw),
     updated_at: new Date().toISOString(),
   });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 }

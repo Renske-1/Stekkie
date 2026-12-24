@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import Button from "@/components/ui/Button";
@@ -24,7 +25,7 @@ export default function AgendaFeeds({ feeds }: { feeds: FeedSummary[] }) {
       form.reset();
       showToast("Agenda gekoppeld.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Koppelen mislukt.");
+      setError(actionErrorMessage(err, "Koppelen mislukt."));
     } finally {
       setSaving(false);
     }

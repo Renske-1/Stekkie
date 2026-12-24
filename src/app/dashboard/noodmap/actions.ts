@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -26,7 +27,7 @@ function revalidateNoodmap(chapterId?: string) {
 export async function saveNoodmapItem(blockId: string, itemId: string | null, formData: FormData) {
   await requireParent();
   const found = getBlock(blockId);
-  if (!found) throw new Error("Onbekend onderdeel.");
+  if (!found) throw new UserError("Onbekend onderdeel.");
   const { chapter, block } = found;
 
   const input: Record<string, string> = {};
@@ -34,13 +35,13 @@ export async function saveNoodmapItem(blockId: string, itemId: string | null, fo
     if (typeof value === "string") input[name] = value;
   }
   const clean = sanitizeFields(block, input);
-  if (!hasContent(clean)) throw new Error("Vul minstens één veld in.");
+  if (!hasContent(clean)) throw new UserError("Vul minstens één veld in.");
 
   const secrets = secretKeys(block).filter((k) => clean[k]);
   let stored = clean;
   if (secrets.length > 0) {
     const key = noodmapKey();
-    if (!key) throw new Error("De versleuteling is nog niet ingesteld, dus gevoelige gegevens kunnen nu nog niet worden opgeslagen.");
+    if (!key) throw new UserError("De versleuteling is nog niet ingesteld, dus gevoelige gegevens kunnen nu nog niet worden opgeslagen.");
     stored = encryptFields(clean, secrets, key);
   }
 
@@ -52,17 +53,17 @@ export async function saveNoodmapItem(blockId: string, itemId: string | null, fo
     const { error } = existing
       ? await supabase.from("noodmap_items").update({ fields: stored, updated_at: now }).eq("id", existing.id)
       : await supabase.from("noodmap_items").insert({ chapter: chapter.id, block: block.id, fields: stored });
-    if (error) throw new Error(friendlyError(error));
+    if (error) throw new UserError(friendlyError(error));
   } else if (itemId) {
     const { error } = await supabase.from("noodmap_items").update({ fields: stored, updated_at: now }).eq("id", itemId).eq("block", block.id);
-    if (error) throw new Error(friendlyError(error));
+    if (error) throw new UserError(friendlyError(error));
   } else {
     const { count } = await supabase.from("noodmap_items").select("id", { count: "exact", head: true }).eq("block", block.id);
-    if ((count ?? 0) >= MAX_ITEMS_PER_BLOCK) throw new Error("Je kunt hier niet meer regels toevoegen.");
+    if ((count ?? 0) >= MAX_ITEMS_PER_BLOCK) throw new UserError("Je kunt hier niet meer regels toevoegen.");
     const { error } = await supabase
       .from("noodmap_items")
       .insert({ chapter: chapter.id, block: block.id, position: count ?? 0, fields: stored });
-    if (error) throw new Error(friendlyError(error));
+    if (error) throw new UserError(friendlyError(error));
   }
 
   revalidateNoodmap(chapter.id);
@@ -72,7 +73,7 @@ export async function deleteNoodmapItem(chapterId: string, itemId: string) {
   await requireParent();
   const supabase = await createClient();
   const { error } = await supabase.from("noodmap_items").delete().eq("id", itemId);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidateNoodmap(chapterId);
 }
 
@@ -82,14 +83,14 @@ export type ViewerCredentials = { name: string; username: string; password: stri
 
 function parseChapters(formData: FormData): string[] {
   const chapters = formData.getAll("chapters").map(String).filter((c) => CHAPTER_IDS.includes(c));
-  if (chapters.length === 0) throw new Error("Kies minstens één onderdeel dat deze persoon mag lezen.");
+  if (chapters.length === 0) throw new UserError("Kies minstens één onderdeel dat deze persoon mag lezen.");
   return [...new Set(chapters)];
 }
 
 function parseViewerName(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
-  if (!name) throw new Error("Vul de naam in.");
-  if (name.length > 40) throw new Error("De naam is te lang (maximaal 40 tekens).");
+  if (!name) throw new UserError("Vul de naam in.");
+  if (name.length > 40) throw new UserError("De naam is te lang (maximaal 40 tekens).");
   const relation = String(formData.get("relation") ?? "").trim().slice(0, 40) || null;
   return { name, relation };
 }
@@ -98,7 +99,7 @@ async function ownViewer(viewerId: string) {
   await requireParent();
   const supabase = await createClient();
   const { data } = await supabase.from("noodmap_viewers").select("viewer_id, name, username").eq("viewer_id", viewerId).maybeSingle();
-  if (!data) throw new Error("Persoon niet gevonden.");
+  if (!data) throw new UserError("Persoon niet gevonden.");
   return { supabase, viewer: data as { viewer_id: string; name: string; username: string } };
 }
 
@@ -109,16 +110,16 @@ export async function createViewer(formData: FormData): Promise<ViewerCredential
   const chapters = parseChapters(formData);
 
   const checked = normalizeUsername(String(formData.get("username") ?? ""));
-  if (!checked.ok) throw new Error(checked.reason);
+  if (!checked.ok) throw new UserError(checked.reason);
   const username = checked.username;
 
   const supabase = await createClient();
   const ownerId = await getHouseholdOwnerId(supabase);
   const { count } = await supabase.from("noodmap_viewers").select("viewer_id", { count: "exact", head: true });
-  if ((count ?? 0) >= MAX_VIEWERS) throw new Error(`Je kunt maximaal ${MAX_VIEWERS} personen toegang geven.`);
+  if ((count ?? 0) >= MAX_VIEWERS) throw new UserError(`Je kunt maximaal ${MAX_VIEWERS} personen toegang geven.`);
 
   const admin = createServiceClient();
-  if (await usernameTaken(admin, username)) throw new Error("Deze gebruikersnaam is al in gebruik. Kies een andere.");
+  if (await usernameTaken(admin, username)) throw new UserError("Deze gebruikersnaam is al in gebruik. Kies een andere.");
 
   const password = generateLoginPassword();
   const created = await createInvitedUser(admin, viewerEmailCandidates(username), password);
@@ -129,7 +130,7 @@ export async function createViewer(formData: FormData): Promise<ViewerCredential
   if (error) {
     // Liever geen half resultaat: het net aangemaakte account weer weghalen.
     await admin.auth.admin.deleteUser(created.id);
-    throw new Error(error.code === "23505" ? "Deze gebruikersnaam is al in gebruik. Kies een andere." : friendlyError(error));
+    throw new UserError(error.code === "23505" ? "Deze gebruikersnaam is al in gebruik. Kies een andere." : friendlyError(error));
   }
 
   revalidateNoodmap();
@@ -142,7 +143,7 @@ export async function updateViewer(viewerId: string, formData: FormData) {
   const { name, relation } = parseViewerName(formData);
   const chapters = parseChapters(formData);
   const { error } = await supabase.from("noodmap_viewers").update({ name, relation, chapters }).eq("viewer_id", viewerId);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidateNoodmap();
 }
 
@@ -151,7 +152,7 @@ export async function resetViewerPassword(viewerId: string): Promise<ViewerCrede
   const { viewer } = await ownViewer(viewerId);
   const password = generateLoginPassword();
   const { error } = await createServiceClient().auth.admin.updateUserById(viewerId, { password });
-  if (error) throw new Error("Nieuw wachtwoord instellen mislukt.");
+  if (error) throw new UserError("Nieuw wachtwoord instellen mislukt.");
   return { name: viewer.name, username: viewer.username, password };
 }
 
@@ -159,6 +160,6 @@ export async function resetViewerPassword(viewerId: string): Promise<ViewerCrede
 export async function deleteViewer(viewerId: string) {
   await ownViewer(viewerId);
   const { error } = await createServiceClient().auth.admin.deleteUser(viewerId);
-  if (error) throw new Error("Verwijderen mislukt. Probeer het nog eens.");
+  if (error) throw new UserError("Verwijderen mislukt. Probeer het nog eens.");
   revalidateNoodmap();
 }

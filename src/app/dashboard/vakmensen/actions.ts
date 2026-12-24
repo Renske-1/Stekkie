@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
@@ -15,7 +16,7 @@ export async function addContractor(formData: FormData) {
     note: String(formData.get("note") ?? "") || null,
   });
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/vakmensen");
 }
@@ -34,7 +35,7 @@ export async function updateContractor(id: string, formData: FormData) {
     })
     .eq("id", id);
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/vakmensen");
 }
@@ -42,6 +43,6 @@ export async function updateContractor(id: string, formData: FormData) {
 export async function deleteContractor(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("contractors").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/vakmensen");
 }

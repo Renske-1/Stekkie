@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { describeError, shouldLogRequestError } from "./errorLog";
+import { UserError } from "./userError";
 
 describe("shouldLogRequestError", () => {
   it("logt altijd fouten bij het tonen van pagina's en routes", () => {
@@ -8,11 +9,13 @@ describe("shouldLogRequestError", () => {
   });
 
   it("negeert bewuste gebruikersmeldingen uit server-acties", () => {
-    expect(shouldLogRequestError(new Error("Vul een geldig e-mailadres in."), "action")).toBe(false);
+    expect(shouldLogRequestError(new UserError("Vul een geldig e-mailadres in."), "action")).toBe(false);
+    expect(shouldLogRequestError(new Error("Failed to find Server Action"), "action")).toBe(false);
   });
 
   it("logt echte programmeerfouten uit server-acties wel", () => {
     expect(shouldLogRequestError(new TypeError("x is undefined"), "action")).toBe(true);
+    expect(shouldLogRequestError(new Error("bucket not found"), "action")).toBe(true);
   });
 });
 

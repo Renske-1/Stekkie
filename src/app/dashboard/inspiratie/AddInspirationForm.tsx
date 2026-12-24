@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { uploadFile } from "@/lib/supabase/upload";
 import Input from "@/components/ui/Input";
@@ -50,7 +51,7 @@ export default function AddInspirationForm() {
       setPlatform("anders");
       setOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setUploading(false);
     }

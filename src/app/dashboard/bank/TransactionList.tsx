@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
@@ -47,7 +48,7 @@ export default function TransactionList({
       const { others } = await categorizeTransaction(t.id, value, alsoSimilar);
       if (others > 0) showToast(`Ook ${others} andere regel${others === 1 ? "" : "s"} van dezelfde partij ingedeeld.`);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Indelen mislukt.", "error");
+      showToast(actionErrorMessage(err, "Indelen mislukt."), "error");
     } finally {
       setBusyId(null);
     }
@@ -59,7 +60,7 @@ export default function TransactionList({
       const { others } = await setTransactionItem(t.id, itemId || null, alsoSimilar);
       if (others > 0) showToast(`Ook ${others} andere regel${others === 1 ? "" : "s"} van dezelfde partij bij deze post gezet.`);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Koppelen mislukt.", "error");
+      showToast(actionErrorMessage(err, "Koppelen mislukt."), "error");
     } finally {
       setBusyId(null);
     }

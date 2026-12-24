@@ -1,3 +1,4 @@
+import { UserError } from "@/lib/userError";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 // Gevoelige velden van de Noodmap (BSN, IBAN, medische gegevens, wensen) staan versleuteld in de database:
@@ -26,7 +27,7 @@ export function encryptValue(plain: string, key: Buffer): string {
 export function decryptValue(value: string, key: Buffer): string {
   if (!isEncrypted(value)) return value;
   const [iv, tag, data] = value.slice(PREFIX.length).split(".");
-  if (!iv || !tag || !data) throw new Error("Ongeldige versleutelde waarde.");
+  if (!iv || !tag || !data) throw new UserError("Ongeldige versleutelde waarde.");
   const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"));
   decipher.setAuthTag(Buffer.from(tag, "base64url"));
   return Buffer.concat([decipher.update(Buffer.from(data, "base64url")), decipher.final()]).toString("utf8");
@@ -51,7 +52,7 @@ export function decryptFields(fields: Record<string, string>, key: Buffer | null
       continue;
     }
     try {
-      if (!key) throw new Error("geen sleutel");
+      if (!key) throw new UserError("geen sleutel");
       result[name] = decryptValue(value, key);
     } catch {
       unreadable++;

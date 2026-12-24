@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import PasswordInput from "@/components/ui/PasswordInput";
 import Button from "@/components/ui/Button";
@@ -21,7 +22,7 @@ export default function ChangePasswordForm() {
       setEditing(false);
       setDone(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Wijzigen mislukt.");
+      setError(actionErrorMessage(err, "Wijzigen mislukt."));
     } finally {
       setBusy(false);
     }

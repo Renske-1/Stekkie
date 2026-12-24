@@ -1,3 +1,4 @@
+import { UserError } from "@/lib/userError";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
@@ -11,7 +12,7 @@ export async function getHouseholdOwnerId(supabase: SupabaseClient): Promise<str
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
+  if (!user) throw new UserError("Niet ingelogd.");
   return user.id;
 }
 

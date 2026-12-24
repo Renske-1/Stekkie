@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { uploadFile } from "@/lib/supabase/upload";
 import Input from "@/components/ui/Input";
@@ -63,7 +64,7 @@ export default function LandingContentForm({ content }: { content: SiteContent }
       await updateSiteContent(meta);
       setSavedJustNow(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }
@@ -86,7 +87,7 @@ export default function LandingContentForm({ content }: { content: SiteContent }
       await setHeroImage(path);
       form.reset();
     } catch (err) {
-      setImageError(err instanceof Error ? err.message : "Uploaden mislukt.");
+      setImageError(actionErrorMessage(err, "Uploaden mislukt."));
     } finally {
       setImageUploading(false);
     }
@@ -98,7 +99,7 @@ export default function LandingContentForm({ content }: { content: SiteContent }
     try {
       await removeHeroImage();
     } catch (err) {
-      setImageError(err instanceof Error ? err.message : "Verwijderen mislukt.");
+      setImageError(actionErrorMessage(err, "Verwijderen mislukt."));
     } finally {
       setImageUploading(false);
     }

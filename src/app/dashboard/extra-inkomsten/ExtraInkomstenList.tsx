@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { formatCurrency, formatDate, monthTitle } from "@/lib/format";
 import Input from "@/components/ui/Input";
@@ -41,7 +42,7 @@ export default function ExtraInkomstenList({ rows }: { rows: Income[] }) {
       await updateIncome(id, formData);
       setEditingId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }

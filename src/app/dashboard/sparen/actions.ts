@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
@@ -17,7 +18,7 @@ export async function addSavingsGoal(formData: FormData) {
     start_balance: startBalanceRaw ? Number(startBalanceRaw) : null,
   });
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/sparen");
 }
@@ -37,7 +38,7 @@ export async function updateSavingsGoal(id: string, formData: FormData) {
     })
     .eq("id", id);
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/sparen");
 }
@@ -45,7 +46,7 @@ export async function updateSavingsGoal(id: string, formData: FormData) {
 export async function deleteSavingsGoal(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("savings_goals").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/sparen");
 }
 
@@ -53,7 +54,7 @@ export async function deleteSavingsGoal(id: string) {
 function targetDateFrom(formData: FormData) {
   const raw = String(formData.get("target_date") ?? "").trim();
   if (!raw) return null;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) throw new Error("De streefdatum klopt niet.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) throw new UserError("De streefdatum klopt niet.");
   return raw;
 }
 
@@ -69,7 +70,7 @@ export async function addBucket(formData: FormData) {
     note: String(formData.get("note") ?? "").trim() || null,
   });
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/sparen");
 }
@@ -89,7 +90,7 @@ export async function updateBucket(id: string, formData: FormData) {
     })
     .eq("id", id);
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/sparen");
 }
@@ -97,7 +98,7 @@ export async function updateBucket(id: string, formData: FormData) {
 export async function deleteBucket(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("savings_buckets").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/sparen");
 }
 
@@ -115,7 +116,7 @@ export async function addEntry(bucketId: string, formData: FormData) {
     note: String(formData.get("note") ?? "").trim() || null,
   });
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/sparen");
 }
@@ -123,7 +124,7 @@ export async function addEntry(bucketId: string, formData: FormData) {
 export async function deleteEntry(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("savings_bucket_entries").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/sparen");
 }
 
@@ -133,10 +134,10 @@ export async function deleteEntry(id: string) {
  */
 export async function setAside(formData: FormData) {
   const label = String(formData.get("label") ?? "").trim().slice(0, 80);
-  if (!label) throw new Error("Er ontbreekt een omschrijving.");
+  if (!label) throw new UserError("Er ontbreekt een omschrijving.");
 
   const amount = Number(String(formData.get("amount") ?? "").replace(",", "."));
-  if (!Number.isFinite(amount) || amount <= 0 || amount >= 100000) throw new Error("Vul een geldig bedrag in.");
+  if (!Number.isFinite(amount) || amount <= 0 || amount >= 100000) throw new UserError("Vul een geldig bedrag in.");
 
   const supabase = await createClient();
   let bucketId = String(formData.get("bucket_id") ?? "");
@@ -144,15 +145,15 @@ export async function setAside(formData: FormData) {
   const newName = String(formData.get("new_bucket_name") ?? "").trim().slice(0, 60);
   if (newName) {
     const { data: created, error } = await supabase.from("savings_buckets").insert({ name: newName }).select("id").single();
-    if (error || !created) throw new Error(friendlyError(error ?? { message: "" }));
+    if (error || !created) throw new UserError(friendlyError(error ?? { message: "" }));
     bucketId = created.id as string;
   }
-  if (!/^[0-9a-f-]{36}$/.test(bucketId)) throw new Error("Kies een spaarpotje.");
+  if (!/^[0-9a-f-]{36}$/.test(bucketId)) throw new UserError("Kies een spaarpotje.");
 
   const { error } = await supabase
     .from("savings_bucket_entries")
     .insert({ bucket_id: bucketId, amount: Math.round(amount * 100) / 100, date: todayISO(), note: setAsideNote(label) });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/sparen");
   revalidatePath("/dashboard/huishoudboekje");

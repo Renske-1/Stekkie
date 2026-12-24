@@ -1,3 +1,4 @@
+import { UserError } from "@/lib/userError";
 import { redirect } from "next/navigation";
 import { createClient } from "./supabase/server";
 
@@ -45,12 +46,12 @@ export async function requireParent(): Promise<string> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
+  if (!user) throw new UserError("Niet ingelogd.");
 
   const [{ data: kid }, { data: viewer }] = await Promise.all([
     supabase.from("kid_profiles").select("kid_id").eq("kid_id", user.id).maybeSingle(),
     supabase.from("noodmap_viewers").select("viewer_id").eq("viewer_id", user.id).maybeSingle(),
   ]);
-  if (kid || viewer) throw new Error("Geen toegang.");
+  if (kid || viewer) throw new UserError("Geen toegang.");
   return user.id;
 }

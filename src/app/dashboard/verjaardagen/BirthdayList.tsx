@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import AddCard from "@/components/ui/AddCard";
 import Button from "@/components/ui/Button";
@@ -57,7 +58,7 @@ export default function BirthdayList({ birthdays }: { birthdays: Row[] }) {
       form.reset();
       setOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }
@@ -72,7 +73,7 @@ export default function BirthdayList({ birthdays }: { birthdays: Row[] }) {
       await updateBirthday(editing.id, new FormData(e.currentTarget));
       setEditingId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }

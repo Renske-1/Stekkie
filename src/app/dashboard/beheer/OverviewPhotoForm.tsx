@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { uploadFile } from "@/lib/supabase/upload";
 import Button from "@/components/ui/Button";
@@ -26,7 +27,7 @@ export default function OverviewPhotoForm({ photoUrl }: { photoUrl: string | nul
       await setOverviewPhoto(path);
       form.reset();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Uploaden mislukt.");
+      setError(actionErrorMessage(err, "Uploaden mislukt."));
     } finally {
       setUploading(false);
     }
@@ -38,7 +39,7 @@ export default function OverviewPhotoForm({ photoUrl }: { photoUrl: string | nul
     try {
       await removeOverviewPhoto();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Verwijderen mislukt.");
+      setError(actionErrorMessage(err, "Verwijderen mislukt."));
     } finally {
       setUploading(false);
     }

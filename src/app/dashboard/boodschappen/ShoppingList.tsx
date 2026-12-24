@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useEffect, useState } from "react";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
@@ -26,7 +27,7 @@ function ShoppingRow({ item, onEdit, supermarket = false }: { item: ShoppingItem
     try {
       await toggleShoppingItemDone(item.id, !item.done);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Bijwerken mislukt.", "error");
+      showToast(actionErrorMessage(err, "Bijwerken mislukt."), "error");
     } finally {
       setToggling(false);
     }
@@ -108,7 +109,7 @@ export default function ShoppingList({ items, list = "bouwmarkt" }: { items: Sho
       await updateShoppingItem(id, formData);
       setEditingId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }

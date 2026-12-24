@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import AddCard from "@/components/ui/AddCard";
@@ -57,7 +58,7 @@ export default function TakenBoard({ tasks, names, today }: { tasks: Task[]; nam
       form.reset();
       setOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }
@@ -72,7 +73,7 @@ export default function TakenBoard({ tasks, names, today }: { tasks: Task[]; nam
       await updateTask(editing.id, new FormData(e.currentTarget));
       setEditingId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }
@@ -82,7 +83,7 @@ export default function TakenBoard({ tasks, names, today }: { tasks: Task[]; nam
     try {
       await toggleTask(task.id, !task.done);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Bijwerken mislukt.", "error");
+      showToast(actionErrorMessage(err, "Bijwerken mislukt."), "error");
     }
   }
 

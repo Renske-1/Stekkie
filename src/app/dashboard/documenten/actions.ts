@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getHouseholdOwnerId } from "@/lib/household";
@@ -12,13 +13,13 @@ export async function addDocument(formData: FormData) {
   const name = String(formData.get("name") ?? "");
   const note = String(formData.get("note") ?? "").trim() || null;
   const folderId = String(formData.get("folder_id") ?? "") || null;
-  if (!path || !name) throw new Error("Kies een bestand.");
+  if (!path || !name) throw new UserError("Kies een bestand.");
 
   const row: Record<string, unknown> = { storage_path: path, name, note };
   // Alleen meesturen als er een map gekozen is, zodat uploaden bovenin ook werkt zolang de mappen-update nog niet in de database staat.
   if (folderId) row.folder_id = folderId;
   const { error } = await supabase.from("documents").insert(row);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/documenten");
 }
@@ -34,7 +35,7 @@ export async function updateDocument(id: string, formData: FormData) {
     })
     .eq("id", id);
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/documenten");
 }
@@ -43,7 +44,7 @@ export async function deleteDocument(id: string, storagePath: string) {
   const supabase = await createClient();
   await supabase.storage.from("documenten").remove([storagePath]);
   const { error } = await supabase.from("documents").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/documenten");
 }
 
@@ -56,10 +57,10 @@ export async function moveDocumentToFotos(id: string, storagePath: string, name:
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
+  if (!user) throw new UserError("Niet ingelogd.");
 
   const { data: file, error: downloadError } = await supabase.storage.from("documenten").download(storagePath);
-  if (downloadError || !file) throw new Error(friendlyError(downloadError ?? { message: "Bestand niet gevonden." }));
+  if (downloadError || !file) throw new UserError(friendlyError(downloadError ?? { message: "Bestand niet gevonden." }));
 
   const filename = storagePath.split("/").pop() ?? "bestand";
   const newPath = `${await getHouseholdOwnerId(supabase)}/${filename}`;
@@ -67,18 +68,18 @@ export async function moveDocumentToFotos(id: string, storagePath: string, name:
   const { error: uploadError } = await supabase.storage
     .from("bouwfotos")
     .upload(newPath, file, { contentType: file.type });
-  if (uploadError) throw new Error(friendlyError(uploadError));
+  if (uploadError) throw new UserError(friendlyError(uploadError));
 
   const { error: insertError } = await supabase
     .from("photos")
     .insert({ storage_path: newPath, caption: name, taken_on: null, folder: null });
   if (insertError) {
     await supabase.storage.from("bouwfotos").remove([newPath]);
-    throw new Error(friendlyError(insertError));
+    throw new UserError(friendlyError(insertError));
   }
 
   const { error: deleteError } = await supabase.from("documents").delete().eq("id", id);
-  if (deleteError) throw new Error(friendlyError(deleteError));
+  if (deleteError) throw new UserError(friendlyError(deleteError));
   await supabase.storage.from("documenten").remove([storagePath]);
 
   revalidatePath("/dashboard/documenten");
@@ -126,15 +127,15 @@ type Folder = { id: string; parent_id: string | null; name: string; created_at: 
 
 function cleanName(raw: string) {
   const name = raw.trim().replace(/\s+/g, " ");
-  if (!name) throw new Error("Geef een naam op.");
-  if (name.length > 120) throw new Error("Die naam is te lang (maximaal 120 tekens).");
-  if (/[\\/:*?"<>|]/.test(name)) throw new Error('Een naam mag geen van deze tekens bevatten: \\ / : * ? " < > |');
+  if (!name) throw new UserError("Geef een naam op.");
+  if (name.length > 120) throw new UserError("Die naam is te lang (maximaal 120 tekens).");
+  if (/[\\/:*?"<>|]/.test(name)) throw new UserError('Een naam mag geen van deze tekens bevatten: \\ / : * ? " < > |');
   return name;
 }
 
 async function allFolders(supabase: Awaited<ReturnType<typeof createClient>>) {
   const { data, error } = await supabase.from("document_folders").select("*");
-  if (error) throw new Error("Mappen zijn nog niet beschikbaar. Draai eerst de database-update voor Documenten in mappen.");
+  if (error) throw new UserError("Mappen zijn nog niet beschikbaar. Draai eerst de database-update voor Documenten in mappen.");
   return (data ?? []) as Folder[];
 }
 
@@ -176,7 +177,7 @@ export async function createFolder(name: string, parentId: string | null) {
     .insert({ name: clean, parent_id: parentId })
     .select("id, parent_id, name, created_at")
     .single();
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/documenten");
   return data as Folder;
 }
@@ -185,19 +186,19 @@ export async function renameFolder(id: string, name: string) {
   const supabase = await createClient();
   const folders = await allFolders(supabase);
   const folder = folders.find((f) => f.id === id);
-  if (!folder) throw new Error("Deze map bestaat niet meer.");
+  if (!folder) throw new UserError("Deze map bestaat niet meer.");
   const clean = cleanName(name);
   const clash = folders.some((f) => f.id !== id && !f.deleted_at && f.parent_id === folder.parent_id && f.name.toLowerCase() === clean.toLowerCase());
-  if (clash) throw new Error(`Er staat al een map met de naam "${clean}" op deze plek.`);
+  if (clash) throw new UserError(`Er staat al een map met de naam "${clean}" op deze plek.`);
   const { error } = await supabase.from("document_folders").update({ name: clean }).eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/documenten");
 }
 
 export async function renameDocument(id: string, name: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("documents").update({ name: cleanName(name) }).eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/documenten");
 }
 
@@ -224,12 +225,12 @@ export async function deleteItems(documentIds: string[], folderIds: string[]) {
 
   if (docIds.size > 0) {
     const { error } = await supabase.from("documents").delete().in("id", [...docIds]);
-    if (error) throw new Error(friendlyError(error));
+    if (error) throw new UserError(friendlyError(error));
     if (paths.length > 0) await supabase.storage.from("documenten").remove(paths);
   }
   if (folderIds.length > 0) {
     const { error } = await supabase.from("document_folders").delete().in("id", folderIds);
-    if (error) throw new Error(friendlyError(error));
+    if (error) throw new UserError(friendlyError(error));
   }
   revalidatePath("/dashboard/documenten");
 }
@@ -240,10 +241,10 @@ export async function moveItems(documentIds: string[], folderIds: string[], targ
 
   if (folderIds.length > 0 || targetId) {
     const folders = await allFolders(supabase);
-    if (targetId && !folders.some((f) => f.id === targetId)) throw new Error("De doelmap bestaat niet meer.");
+    if (targetId && !folders.some((f) => f.id === targetId)) throw new UserError("De doelmap bestaat niet meer.");
     if (folderIds.length > 0) {
       if (targetId && descendantsOf(folders, folderIds).has(targetId)) {
-        throw new Error("Een map kan niet in zichzelf of in een eigen submap worden gezet.");
+        throw new UserError("Een map kan niet in zichzelf of in een eigen submap worden gezet.");
       }
       const taken = folders.filter((f) => f.parent_id === targetId && !f.deleted_at && !folderIds.includes(f.id)).map((f) => f.name);
       for (const id of folderIds) {
@@ -252,14 +253,14 @@ export async function moveItems(documentIds: string[], folderIds: string[], targ
         const name = uniqueName(folder.name, taken);
         taken.push(name);
         const { error } = await supabase.from("document_folders").update({ parent_id: targetId, name }).eq("id", id);
-        if (error) throw new Error(friendlyError(error));
+        if (error) throw new UserError(friendlyError(error));
       }
     }
   }
 
   if (documentIds.length > 0) {
     const { error } = await supabase.from("documents").update({ folder_id: targetId }).in("id", documentIds);
-    if (error) throw new Error(friendlyError(error));
+    if (error) throw new UserError(friendlyError(error));
   }
   revalidatePath("/dashboard/documenten");
 }
@@ -283,13 +284,13 @@ export async function trashItems(documentIds: string[], folderIds: string[]) {
     const folders = (await allFolders(supabase)).filter((f) => !f.deleted_at);
     const subtree = [...descendantsOf(folders, folderIds)];
     const { error } = await supabase.from("document_folders").update({ deleted_at: now }).in("id", subtree).is("deleted_at", null);
-    if (error) throw new Error(trashError(error));
+    if (error) throw new UserError(trashError(error));
     const { error: docError } = await supabase.from("documents").update({ deleted_at: now }).in("folder_id", subtree).is("deleted_at", null);
-    if (docError) throw new Error(trashError(docError));
+    if (docError) throw new UserError(trashError(docError));
   }
   if (documentIds.length > 0) {
     const { error } = await supabase.from("documents").update({ deleted_at: now }).in("id", documentIds).is("deleted_at", null);
-    if (error) throw new Error(trashError(error));
+    if (error) throw new UserError(trashError(error));
   }
   revalidatePath("/dashboard/documenten");
 }
@@ -311,18 +312,18 @@ export async function restoreItems(documentIds: string[], folderIds: string[]) {
     const name = uniqueName(folder.name, taken);
 
     const { error } = await supabase.from("document_folders").update({ deleted_at: null, parent_id: parent, name }).eq("id", id);
-    if (error) throw new Error(trashError(error));
+    if (error) throw new UserError(trashError(error));
     const others = subtree.filter((fid) => fid !== id);
     if (others.length > 0) {
       const { error: subError } = await supabase.from("document_folders").update({ deleted_at: null }).in("id", others);
-      if (subError) throw new Error(trashError(subError));
+      if (subError) throw new UserError(trashError(subError));
     }
     const { error: docError } = await supabase
       .from("documents")
       .update({ deleted_at: null })
       .in("folder_id", subtree)
       .eq("deleted_at", stamp);
-    if (docError) throw new Error(trashError(docError));
+    if (docError) throw new UserError(trashError(docError));
     // Voor de volgende items in deze ronde telt deze map weer als "niet verwijderd".
     for (const fid of subtree) byId.set(fid, { ...byId.get(fid)!, deleted_at: null });
   }
@@ -334,7 +335,7 @@ export async function restoreItems(documentIds: string[], folderIds: string[]) {
       const update: Record<string, unknown> = { deleted_at: null };
       if (folderId !== d.folder_id) update.folder_id = folderId;
       const { error } = await supabase.from("documents").update(update).eq("id", d.id);
-      if (error) throw new Error(trashError(error));
+      if (error) throw new UserError(trashError(error));
     }
   }
   revalidatePath("/dashboard/documenten");
@@ -344,13 +345,13 @@ export async function restoreItems(documentIds: string[], folderIds: string[]) {
 export async function emptyTrash() {
   const supabase = await createClient();
   const { data: docs, error } = await supabase.from("documents").select("id, storage_path").not("deleted_at", "is", null);
-  if (error) throw new Error(trashError(error));
+  if (error) throw new UserError(trashError(error));
   if ((docs ?? []).length > 0) {
     const { error: deleteError } = await supabase.from("documents").delete().not("deleted_at", "is", null);
-    if (deleteError) throw new Error(friendlyError(deleteError));
+    if (deleteError) throw new UserError(friendlyError(deleteError));
     await supabase.storage.from("documenten").remove(docs!.map((d) => d.storage_path));
   }
   const { error: folderError } = await supabase.from("document_folders").delete().not("deleted_at", "is", null);
-  if (folderError) throw new Error(trashError(folderError));
+  if (folderError) throw new UserError(trashError(folderError));
   revalidatePath("/dashboard/documenten");
 }

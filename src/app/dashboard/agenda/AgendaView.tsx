@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { addDays, monthRange } from "@/lib/format";
@@ -71,7 +72,7 @@ function EventForm({
       showToast(event ? "Afspraak bijgewerkt." : "Afspraak toegevoegd.");
       onDone();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }

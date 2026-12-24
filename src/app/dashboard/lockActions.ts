@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -77,21 +78,21 @@ function wrongCodeMessage(result: VerifyLockCodeResult) {
 
 export async function setLockCode(formData: FormData) {
   const ctx = await lockContext();
-  if (!ctx) throw new Error("Niet ingelogd.");
+  if (!ctx) throw new UserError("Niet ingelogd.");
 
   const current = String(formData.get("current") ?? "");
   const code = String(formData.get("code") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
 
-  if (code.length < MIN_NEW_CODE_LENGTH) throw new Error(`De code moet minimaal ${MIN_NEW_CODE_LENGTH} cijfers lang zijn.`);
-  if (!/^[0-9]+$/.test(code)) throw new Error("De code mag alleen uit cijfers bestaan.");
-  if (code !== confirm) throw new Error("De codes komen niet overeen.");
+  if (code.length < MIN_NEW_CODE_LENGTH) throw new UserError(`De code moet minimaal ${MIN_NEW_CODE_LENGTH} cijfers lang zijn.`);
+  if (!/^[0-9]+$/.test(code)) throw new UserError("De code mag alleen uit cijfers bestaan.");
+  if (code !== confirm) throw new UserError("De codes komen niet overeen.");
 
   // Is er al een code? Dan eerst de huidige code, anders kan wie je telefoon heeft hem zomaar vervangen.
   const row = await readLock(ctx.db, ctx.userId);
   if (row?.lock_code_hash) {
     const result = await checkWithAttempts(ctx.db, ctx.userId, row, current);
-    if (!result.ok) throw new Error(wrongCodeMessage(result));
+    if (!result.ok) throw new UserError(wrongCodeMessage(result));
   }
 
   const { error } = await ctx.db.from("house_settings").upsert({
@@ -102,7 +103,7 @@ export async function setLockCode(formData: FormData) {
     updated_at: new Date().toISOString(),
   });
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/beheer");
   revalidatePath("/dashboard", "layout");
@@ -110,12 +111,12 @@ export async function setLockCode(formData: FormData) {
 
 export async function clearLockCode(formData: FormData) {
   const ctx = await lockContext();
-  if (!ctx) throw new Error("Niet ingelogd.");
+  if (!ctx) throw new UserError("Niet ingelogd.");
 
   const row = await readLock(ctx.db, ctx.userId);
   if (row?.lock_code_hash) {
     const result = await checkWithAttempts(ctx.db, ctx.userId, row, String(formData.get("current") ?? ""));
-    if (!result.ok) throw new Error(wrongCodeMessage(result));
+    if (!result.ok) throw new UserError(wrongCodeMessage(result));
   }
 
   const { error } = await ctx.db
@@ -128,7 +129,7 @@ export async function clearLockCode(formData: FormData) {
     })
     .eq("user_id", ctx.userId);
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/beheer");
   revalidatePath("/dashboard", "layout");

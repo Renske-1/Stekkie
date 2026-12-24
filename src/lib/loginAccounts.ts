@@ -1,3 +1,4 @@
+import { UserError } from "@/lib/userError";
 import { randomInt } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -51,8 +52,8 @@ export async function createInvitedUser(admin: SupabaseClient, candidates: strin
     await admin.from("invited_emails").delete().eq("email", email);
     if (data?.user) return { id: data.user.id, email };
     if (error?.message.toLowerCase().includes("already")) {
-      throw new Error("Deze gebruikersnaam is al in gebruik. Kies een andere.");
+      throw new UserError("Deze gebruikersnaam is al in gebruik. Kies een andere.");
     }
   }
-  throw new Error("Het account aanmaken is mislukt. Probeer het nog eens.");
+  throw new UserError("Het account aanmaken is mislukt. Probeer het nog eens.");
 }

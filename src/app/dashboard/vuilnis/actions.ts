@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
@@ -11,7 +12,7 @@ export async function setVuilnisAdres(formData: FormData) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
+  if (!user) throw new UserError("Niet ingelogd.");
 
   const postcode = String(formData.get("postcode") ?? "")
     .replace(/\s+/g, "")
@@ -20,7 +21,7 @@ export async function setVuilnisAdres(formData: FormData) {
   const match = raw.match(/^(\d+)\s*([a-zA-Z]*)$/);
 
   if (!/^[1-9][0-9]{3}[A-Z]{2}$/.test(postcode) || !match) {
-    throw new Error("Vul een geldige postcode (bv. 1234AB) en huisnummer in (bv. 19 of 19G).");
+    throw new UserError("Vul een geldige postcode (bv. 1234AB) en huisnummer in (bv. 19 of 19G).");
   }
   const [, nummer, toevoeging] = match;
 
@@ -28,11 +29,11 @@ export async function setVuilnisAdres(formData: FormData) {
   try {
     adressen = await zoekVuilnisAdressen(postcode, nummer);
   } catch {
-    throw new Error("Kon het adres niet ophalen bij de Afvalstoffendienst. Probeer het later opnieuw.");
+    throw new UserError("Kon het adres niet ophalen bij de Afvalstoffendienst. Probeer het later opnieuw.");
   }
 
   if (adressen.length === 0) {
-    throw new Error(
+    throw new UserError(
       "Geen adres gevonden voor deze postcode/huisnummer. De Afvalstoffendienst dekt 's-Hertogenbosch, Heusden, Oisterwijk, Vught en Bernheze — woon je daarbuiten, dan werkt deze koppeling helaas niet.",
     );
   }
@@ -42,7 +43,7 @@ export async function setVuilnisAdres(formData: FormData) {
 
   if (!found) {
     const opties = adressen.map((a) => a.description).join(", ");
-    throw new Error(`Geen exacte match. Bedoelde je een van: ${opties}?`);
+    throw new UserError(`Geen exacte match. Bedoelde je een van: ${opties}?`);
   }
 
   const { error } = await supabase.from("household_settings").upsert({
@@ -51,7 +52,7 @@ export async function setVuilnisAdres(formData: FormData) {
     vuilnis_adres: found.description,
     updated_at: new Date().toISOString(),
   });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/vuilnis");
   revalidatePath("/dashboard");
@@ -62,7 +63,7 @@ export async function clearVuilnisAdres() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
+  if (!user) throw new UserError("Niet ingelogd.");
 
   const { error } = await supabase.from("household_settings").upsert({
     owner_id: await getHouseholdOwnerId(supabase),
@@ -70,7 +71,7 @@ export async function clearVuilnisAdres() {
     vuilnis_adres: null,
     updated_at: new Date().toISOString(),
   });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/vuilnis");
 }

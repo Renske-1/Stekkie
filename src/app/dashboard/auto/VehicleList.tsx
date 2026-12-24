@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import AddCard from "@/components/ui/AddCard";
 import Button from "@/components/ui/Button";
@@ -54,7 +55,7 @@ function MaintenanceLog({ vehicleId, entries }: { vehicleId: string; entries: Ve
       form.reset();
       setOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }
@@ -143,7 +144,7 @@ export default function VehicleList({ vehicles, maintenance, today }: { vehicles
       form.reset();
       setOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }
@@ -158,7 +159,7 @@ export default function VehicleList({ vehicles, maintenance, today }: { vehicles
       await updateVehicle(editing.id, new FormData(e.currentTarget));
       setEditingId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { updateMoveInDate } from "./actions";
 
@@ -14,7 +15,7 @@ export default function MoveInDateForm({ moveInDate }: { moveInDate: string | nu
     try {
       await updateMoveInDate(new FormData(e.currentTarget));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }

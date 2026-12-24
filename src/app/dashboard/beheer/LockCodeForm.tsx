@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
@@ -27,7 +28,7 @@ export default function LockCodeForm({ hasLockCode }: { hasLockCode: boolean }) 
       else await setLockCode(formData);
       setMode("idle");
     } catch (err) {
-      setError(err instanceof Error ? err.message : mode === "clear" ? "Uitschakelen mislukt." : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, mode === "clear" ? "Uitschakelen mislukt." : "Opslaan mislukt."));
     } finally {
       setBusy(false);
     }

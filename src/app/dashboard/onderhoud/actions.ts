@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
@@ -15,7 +16,7 @@ export async function addMaintenanceTask(formData: FormData) {
     note: String(formData.get("note") ?? "").trim() || null,
   });
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/onderhoud");
 }
@@ -33,7 +34,7 @@ export async function updateMaintenanceTask(id: string, formData: FormData) {
     })
     .eq("id", id);
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/onderhoud");
 }
@@ -44,7 +45,7 @@ export async function markMaintenanceDoneToday(id: string) {
     .from("maintenance_tasks")
     .update({ last_done: todayISO() })
     .eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/onderhoud");
   revalidatePath("/dashboard", "layout");
 }
@@ -52,6 +53,6 @@ export async function markMaintenanceDoneToday(id: string) {
 export async function deleteMaintenanceTask(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("maintenance_tasks").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/onderhoud");
 }

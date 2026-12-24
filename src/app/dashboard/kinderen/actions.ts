@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -24,28 +25,28 @@ async function ownKid(kidId: string) {
   await requireParent();
   const supabase = await createClient();
   const { data } = await supabase.from("kid_profiles").select("kid_id, name, username").eq("kid_id", kidId).maybeSingle();
-  if (!data) throw new Error("Kind niet gevonden.");
+  if (!data) throw new UserError("Kind niet gevonden.");
   return { supabase, kid: data as { kid_id: string; name: string; username: string } };
 }
 
 function parseLook(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
-  if (!name) throw new Error("Vul de naam van je kind in.");
-  if (name.length > 30) throw new Error("De naam is te lang (maximaal 30 tekens).");
+  if (!name) throw new UserError("Vul de naam van je kind in.");
+  if (name.length > 30) throw new UserError("De naam is te lang (maximaal 30 tekens).");
 
   const emoji = String(formData.get("emoji") ?? "");
-  if (!KID_EMOJIS.includes(emoji)) throw new Error("Kies een plaatje.");
+  if (!KID_EMOJIS.includes(emoji)) throw new UserError("Kies een plaatje.");
 
   const color = String(formData.get("color") ?? "");
-  if (!(KID_COLORS as readonly string[]).includes(color)) throw new Error("Kies een kleur.");
+  if (!(KID_COLORS as readonly string[]).includes(color)) throw new UserError("Kies een kleur.");
 
   const allowanceRaw = String(formData.get("allowance_amount") ?? "").replace(",", ".").trim();
   const allowance = allowanceRaw === "" ? null : Number(allowanceRaw);
   if (allowance !== null && (!Number.isFinite(allowance) || allowance < 0 || allowance >= 1000)) {
-    throw new Error("Vul een geldig bedrag in voor het zakgeld.");
+    throw new UserError("Vul een geldig bedrag in voor het zakgeld.");
   }
   const period = String(formData.get("allowance_period") ?? "week");
-  if (period !== "week" && period !== "maand") throw new Error("Kies week of maand.");
+  if (period !== "week" && period !== "maand") throw new UserError("Kies week of maand.");
 
   return {
     name,
@@ -66,17 +67,17 @@ export async function createKid(formData: FormData): Promise<KidCredentials> {
   const look = parseLook(formData);
 
   const checked = normalizeUsername(String(formData.get("username") ?? ""));
-  if (!checked.ok) throw new Error(checked.reason);
+  if (!checked.ok) throw new UserError(checked.reason);
   const username = checked.username;
 
   const supabase = await createClient();
   const ownerId = await getHouseholdOwnerId(supabase);
 
   const { count } = await supabase.from("kid_profiles").select("kid_id", { count: "exact", head: true });
-  if ((count ?? 0) >= MAX_KIDS) throw new Error(`Je kunt maximaal ${MAX_KIDS} kinderen toevoegen.`);
+  if ((count ?? 0) >= MAX_KIDS) throw new UserError(`Je kunt maximaal ${MAX_KIDS} kinderen toevoegen.`);
 
   const admin = createServiceClient();
-  if (await usernameTaken(admin, username)) throw new Error("Deze gebruikersnaam is al in gebruik. Kies een andere.");
+  if (await usernameTaken(admin, username)) throw new UserError("Deze gebruikersnaam is al in gebruik. Kies een andere.");
 
   const password = generateLoginPassword();
   const created = await createInvitedUser(admin, kidEmailCandidates(username), password);
@@ -91,7 +92,7 @@ export async function createKid(formData: FormData): Promise<KidCredentials> {
   if (profileError) {
     // Liever geen half resultaat: het net aangemaakte account weer weghalen.
     await admin.auth.admin.deleteUser(created.id);
-    throw new Error(profileError.code === "23505" ? "Deze gebruikersnaam is al in gebruik. Kies een andere." : friendlyError(profileError));
+    throw new UserError(profileError.code === "23505" ? "Deze gebruikersnaam is al in gebruik. Kies een andere." : friendlyError(profileError));
   }
 
   revalidateKids();
@@ -103,7 +104,7 @@ export async function resetKidPassword(kidId: string): Promise<KidCredentials> {
   const { kid } = await ownKid(kidId);
   const password = generateLoginPassword();
   const { error } = await createServiceClient().auth.admin.updateUserById(kidId, { password });
-  if (error) throw new Error("Nieuw wachtwoord instellen mislukt.");
+  if (error) throw new UserError("Nieuw wachtwoord instellen mislukt.");
   return { name: kid.name, username: kid.username, password };
 }
 
@@ -111,7 +112,7 @@ export async function resetKidPassword(kidId: string): Promise<KidCredentials> {
 export async function updateKid(kidId: string, formData: FormData) {
   const { supabase } = await ownKid(kidId);
   const { error } = await supabase.from("kid_profiles").update(parseLook(formData)).eq("kid_id", kidId);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidateKids();
 }
 
@@ -119,7 +120,7 @@ export async function updateKid(kidId: string, formData: FormData) {
 export async function deleteKid(kidId: string) {
   await ownKid(kidId);
   const { error } = await createServiceClient().auth.admin.deleteUser(kidId);
-  if (error) throw new Error("Verwijderen mislukt. Probeer het nog eens.");
+  if (error) throw new UserError("Verwijderen mislukt. Probeer het nog eens.");
   revalidateKids();
   redirect("/dashboard/kinderen");
 }
@@ -129,12 +130,12 @@ export async function payAllowance(kidId: string) {
   const { supabase } = await ownKid(kidId);
   const { data: profile } = await supabase.from("kid_profiles").select("allowance_amount").eq("kid_id", kidId).maybeSingle();
   const amount = Number(profile?.allowance_amount ?? 0);
-  if (!(amount > 0)) throw new Error("Stel eerst een bedrag voor het zakgeld in.");
+  if (!(amount > 0)) throw new UserError("Stel eerst een bedrag voor het zakgeld in.");
 
   const { error } = await supabase
     .from("kid_transactions")
     .insert({ kid_id: kidId, date: todayISO(), amount, kind: "zakgeld", note: "Zakgeld", status: "goedgekeurd" });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidateKids();
 }
 
@@ -142,7 +143,7 @@ export async function payAllowance(kidId: string) {
 export async function addParentTransaction(kidId: string, formData: FormData) {
   const { supabase } = await ownKid(kidId);
   const amount = Number(String(formData.get("amount") ?? "").replace(",", "."));
-  if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) >= 100000) throw new Error("Vul een geldig bedrag in (min voor eraf).");
+  if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) >= 100000) throw new UserError("Vul een geldig bedrag in (min voor eraf).");
   const note = String(formData.get("note") ?? "").trim().slice(0, 120) || null;
 
   const { error } = await supabase.from("kid_transactions").insert({
@@ -153,7 +154,7 @@ export async function addParentTransaction(kidId: string, formData: FormData) {
     note,
     status: "goedgekeurd",
   });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidateKids();
 }
 
@@ -163,11 +164,11 @@ export async function reviewTransaction(id: string, approve: boolean, amount?: n
   const supabase = await createClient();
   const update: { status: string; amount?: number } = { status: approve ? "goedgekeurd" : "afgewezen" };
   if (approve && amount !== undefined) {
-    if (!Number.isFinite(amount) || amount <= 0 || amount >= 100000) throw new Error("Vul een geldig bedrag in.");
+    if (!Number.isFinite(amount) || amount <= 0 || amount >= 100000) throw new UserError("Vul een geldig bedrag in.");
     update.amount = roundMoney(amount);
   }
   const { error } = await supabase.from("kid_transactions").update(update).eq("id", id).eq("status", "in_afwachting");
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidateKids();
 }
 
@@ -180,7 +181,7 @@ export async function reviewGoal(id: string, approve: boolean) {
     .update({ status: approve ? "actief" : "afgewezen" })
     .eq("id", id)
     .eq("status", "voorstel");
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidateKids();
 }
 
@@ -189,19 +190,19 @@ export async function markGoalBought(id: string, formData: FormData) {
   await requireParent();
   const supabase = await createClient();
   const { data: goal } = await supabase.from("kid_goals").select("id, kid_id, name, status").eq("id", id).maybeSingle();
-  if (!goal || goal.status !== "actief") throw new Error("Dit spaarpotje kan niet als gekocht worden gemarkeerd.");
+  if (!goal || goal.status !== "actief") throw new UserError("Dit spaarpotje kan niet als gekocht worden gemarkeerd.");
 
   const { data: deposits } = await supabase.from("kid_goal_deposits").select("amount").eq("goal_id", id);
   const saved = roundMoney((deposits ?? []).reduce((sum, d) => sum + Number(d.amount), 0));
 
   const priceRaw = String(formData.get("price") ?? "").replace(",", ".").trim();
   const price = priceRaw === "" ? saved : Number(priceRaw);
-  if (!Number.isFinite(price) || price < 0 || price >= 100000) throw new Error("Vul een geldig bedrag in.");
+  if (!Number.isFinite(price) || price < 0 || price >= 100000) throw new UserError("Vul een geldig bedrag in.");
 
   // Eerst het potje leeghalen (het geld is weer vrij), dan de aankoop boeken.
   if (saved > 0) {
     const { error } = await supabase.from("kid_goal_deposits").insert({ kid_id: goal.kid_id, goal_id: id, amount: -saved, date: todayISO() });
-    if (error) throw new Error(friendlyError(error));
+    if (error) throw new UserError(friendlyError(error));
   }
   if (price > 0) {
     const { error } = await supabase.from("kid_transactions").insert({
@@ -212,9 +213,9 @@ export async function markGoalBought(id: string, formData: FormData) {
       note: `Gekocht: ${goal.name}`,
       status: "goedgekeurd",
     });
-    if (error) throw new Error(friendlyError(error));
+    if (error) throw new UserError(friendlyError(error));
   }
   const { error } = await supabase.from("kid_goals").update({ status: "gekocht" }).eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidateKids();
 }

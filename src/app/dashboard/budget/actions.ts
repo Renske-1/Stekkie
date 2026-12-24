@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
@@ -13,7 +14,7 @@ import { todayISO } from "@/lib/format";
 function parseSchedule(formData: FormData): { frequency: string; months: number[] | null; pay_day: number | null } {
   const rawDay = String(formData.get("pay_day") ?? "").trim();
   const day = rawDay === "" ? null : Number(rawDay);
-  if (day !== null && (!Number.isInteger(day) || day < 1 || day > 31)) throw new Error("Kies een dag van de maand tussen 1 en 31.");
+  if (day !== null && (!Number.isInteger(day) || day < 1 || day > 31)) throw new UserError("Kies een dag van de maand tussen 1 en 31.");
 
   if (String(formData.get("schedule") ?? "verdeeld") !== "maanden") {
     const frequency = String(formData.get("frequency"));
@@ -21,7 +22,7 @@ function parseSchedule(formData: FormData): { frequency: string; months: number[
     return { frequency, months: null, pay_day: frequency === "maand" ? day : null };
   }
   const months = [...new Set(formData.getAll("months").map((m) => Number(m)))].filter((m) => Number.isInteger(m) && m >= 1 && m <= 12).sort((a, b) => a - b);
-  if (months.length === 0) throw new Error("Kies minstens één maand waarin dit bedrag meetelt.");
+  if (months.length === 0) throw new UserError("Kies minstens één maand waarin dit bedrag meetelt.");
   return { frequency: "jaar", months, pay_day: day };
 }
 
@@ -44,7 +45,7 @@ export async function addBudgetItem(formData: FormData) {
     is_estimate: formData.has("is_estimate"),
   });
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/budget");
   revalidatePath("/dashboard");
@@ -65,7 +66,7 @@ export async function updateBudgetItem(id: string, formData: FormData) {
     })
     .eq("id", id);
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/budget");
   revalidatePath("/dashboard");
@@ -75,7 +76,7 @@ export async function updateBudgetItem(id: string, formData: FormData) {
 export async function confirmBudgetItem(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("budget_items").update({ is_estimate: false }).eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/budget");
   revalidatePath("/dashboard");
@@ -140,7 +141,7 @@ export async function moveBudgetItem(
 export async function deleteBudgetItem(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("budget_items").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/budget");
 }
 
@@ -148,7 +149,7 @@ export async function addBudgetSection(formData: FormData) {
   const supabase = await createClient();
 
   const label = String(formData.get("label") ?? "").trim();
-  if (!label) throw new Error("Vul een naam in.");
+  if (!label) throw new UserError("Vul een naam in.");
 
   const type = String(formData.get("type"));
   // Nieuwe subpost komt onderaan zijn lijst.
@@ -167,18 +168,18 @@ export async function addBudgetSection(formData: FormData) {
     sort_order: (last?.sort_order ?? -1) + 1,
   });
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/budget");
 }
 
 /** Schuift een subpost één plek omhoog of omlaag binnen inkomsten of uitgaven. */
 export async function moveBudgetSection(id: string, direction: "up" | "down") {
-  if (direction !== "up" && direction !== "down") throw new Error("Ongeldige richting.");
+  if (direction !== "up" && direction !== "down") throw new UserError("Ongeldige richting.");
   const supabase = await createClient();
 
   const { data: current } = await supabase.from("budget_sections").select("type").eq("id", id).maybeSingle();
-  if (!current) throw new Error("Subpost niet gevonden.");
+  if (!current) throw new UserError("Subpost niet gevonden.");
 
   const { data: siblings, error } = await supabase
     .from("budget_sections")
@@ -186,7 +187,7 @@ export async function moveBudgetSection(id: string, direction: "up" | "down") {
     .eq("type", current.type)
     .order("sort_order")
     .order("created_at", { ascending: true });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   const next = moveSection((siblings ?? []) as { id: string; role: string }[], id, direction);
   if (!next) return;
@@ -194,7 +195,7 @@ export async function moveBudgetSection(id: string, direction: "up" | "down") {
   // Alles opnieuw doornummeren, zodat gelijke of ontbrekende nummers nooit voor verwarring zorgen.
   for (let i = 0; i < next.length; i++) {
     const { error: updateError } = await supabase.from("budget_sections").update({ sort_order: i }).eq("id", next[i]);
-    if (updateError) throw new Error(friendlyError(updateError));
+    if (updateError) throw new UserError(friendlyError(updateError));
   }
 
   revalidatePath("/dashboard/budget");
@@ -215,7 +216,7 @@ export async function setBudgetSectionRole(id: string, role: string): Promise<{ 
 export async function deleteBudgetSection(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("budget_sections").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/budget");
 }
 
@@ -231,7 +232,7 @@ export async function updateHouseholdSplit(formData: FormData) {
     updated_at: new Date().toISOString(),
   });
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/budget");
 }
@@ -246,15 +247,15 @@ export async function addSharedExpense(formData: FormData) {
     paid_by: String(formData.get("paid_by")),
   });
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/budget");
 }
 
 /** Legt een terugbetaling tussen de twee personen vast, zodat het saldo weer op nul komt. */
 export async function settleSharedExpenses(payer: "person1" | "person2", amount: number) {
-  if (payer !== "person1" && payer !== "person2") throw new Error("Ongeldige persoon.");
-  if (!Number.isFinite(amount) || amount <= 0) throw new Error("Er is niets om af te rekenen.");
+  if (payer !== "person1" && payer !== "person2") throw new UserError("Ongeldige persoon.");
+  if (!Number.isFinite(amount) || amount <= 0) throw new UserError("Er is niets om af te rekenen.");
 
   const supabase = await createClient();
   const { error } = await supabase.from("shared_expenses").insert({
@@ -264,7 +265,7 @@ export async function settleSharedExpenses(payer: "person1" | "person2", amount:
     paid_by: payer,
     kind: "verrekening",
   });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/budget");
 }
@@ -272,6 +273,6 @@ export async function settleSharedExpenses(payer: "person1" | "person2", amount:
 export async function deleteSharedExpense(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("shared_expenses").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/budget");
 }

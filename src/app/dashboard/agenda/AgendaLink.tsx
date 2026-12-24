@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import Button from "@/components/ui/Button";
@@ -20,7 +21,7 @@ export default function AgendaLink({ token }: { token: string | null }) {
       await action();
       showToast(done);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Mislukt.", "error");
+      showToast(actionErrorMessage(err, "Mislukt."), "error");
     } finally {
       setBusy(false);
     }

@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -46,7 +47,7 @@ export async function startMfaEnroll(): Promise<MfaEnrollment> {
   const supabase = await createClient();
 
   const { data: list } = await supabase.auth.mfa.listFactors();
-  if ((list?.totp?.length ?? 0) > 0) throw new Error("Tweestapsverificatie staat al aan.");
+  if ((list?.totp?.length ?? 0) > 0) throw new UserError("Tweestapsverificatie staat al aan.");
   // Een eerdere, niet afgemaakte poging weghalen, anders blijft die in de weg zitten.
   for (const factor of list?.all ?? []) {
     if (factor.status === "unverified") await supabase.auth.mfa.unenroll({ factorId: factor.id });
@@ -57,7 +58,7 @@ export async function startMfaEnroll(): Promise<MfaEnrollment> {
     issuer: "Stekkie",
     friendlyName: `Stekkie ${Date.now().toString(36)}`,
   });
-  if (error || !data) throw new Error(enrollError(error?.message));
+  if (error || !data) throw new UserError(enrollError(error?.message));
   return { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
 }
 
@@ -65,11 +66,11 @@ export async function startMfaEnroll(): Promise<MfaEnrollment> {
 export async function confirmMfaEnroll(factorId: string, rawCode: string) {
   await requireParent();
   const code = normalizeTotpCode(rawCode);
-  if (!code) throw new Error("Vul de 6 cijfers uit je authenticator-app in.");
+  if (!code) throw new UserError("Vul de 6 cijfers uit je authenticator-app in.");
 
   const supabase = await createClient();
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
-  if (error) throw new Error(WRONG_CODE);
+  if (error) throw new UserError(WRONG_CODE);
 
   revalidatePath("/dashboard/beheer/beveiliging");
 }
@@ -79,6 +80,6 @@ export async function disableMfa(factorId: string) {
   await requireParent();
   const supabase = await createClient();
   const { error } = await supabase.auth.mfa.unenroll({ factorId });
-  if (error) throw new Error("Uitzetten mislukt. Log opnieuw in met je code en probeer het nog eens.");
+  if (error) throw new UserError("Uitzetten mislukt. Log opnieuw in met je code en probeer het nog eens.");
   revalidatePath("/dashboard/beheer/beveiliging");
 }

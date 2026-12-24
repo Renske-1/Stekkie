@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import Button from "@/components/ui/Button";
@@ -109,7 +110,7 @@ export function KidCreateForm() {
       setFormKey((k) => k + 1);
       showToast("Account aangemaakt.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Aanmaken mislukt.");
+      setError(actionErrorMessage(err, "Aanmaken mislukt."));
     } finally {
       setSaving(false);
     }
@@ -161,7 +162,7 @@ export function KidEditForm({
       await updateKid(kidId, new FormData(e.currentTarget));
       showToast("Opgeslagen.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }
@@ -193,7 +194,7 @@ export function ResetPasswordButton({ kidId }: { kidId: string }) {
     try {
       setCredentials(await resetKidPassword(kidId));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Mislukt.", "error");
+      showToast(actionErrorMessage(err, "Mislukt."), "error");
     } finally {
       setPending(false);
     }

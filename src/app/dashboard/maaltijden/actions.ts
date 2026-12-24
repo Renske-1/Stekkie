@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
@@ -28,15 +29,15 @@ export async function saveMeal(formData: FormData): Promise<ActionResult<void>> 
 
 async function saveMealImpl(formData: FormData) {
   const date = String(formData.get("date") ?? "");
-  if (!DATE.test(date)) throw new Error("De datum klopt niet.");
+  if (!DATE.test(date)) throw new UserError("De datum klopt niet.");
   const meal = String(formData.get("meal") ?? "").trim();
-  if (meal.length > 120) throw new Error("De naam van de maaltijd is te lang.");
+  if (meal.length > 120) throw new UserError("De naam van de maaltijd is te lang.");
 
   let raw: unknown = [];
   try {
     raw = JSON.parse(String(formData.get("items") ?? "[]"));
   } catch {
-    throw new Error("De ingrediënten konden niet worden gelezen.");
+    throw new UserError("De ingrediënten konden niet worden gelezen.");
   }
 
   const supabase = await createClient();
@@ -55,7 +56,7 @@ async function saveMealImpl(formData: FormData) {
   const { error } = meal
     ? await supabase.from("meal_plan").upsert({ date, meal, ingredients, items }, { onConflict: "user_id,date" })
     : await supabase.from("meal_plan").delete().eq("date", date);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/maaltijden");
 }
@@ -70,7 +71,7 @@ async function searchGroceriesImpl(query: string): Promise<GroceryProduct[]> {
   if (!q) return [];
   const supabase = await createClient();
   const store = await chosenStore(supabase);
-  if (!store) throw new Error("Kies eerst je supermarkt.");
+  if (!store) throw new UserError("Kies eerst je supermarkt.");
   return searchProducts(await getStoreProducts(store), q, 8);
 }
 
@@ -81,10 +82,10 @@ export async function saveMealSettings(formData: FormData): Promise<ActionResult
 
 async function saveMealSettingsImpl(formData: FormData) {
   const store = String(formData.get("store") ?? "");
-  if (store && !isStore(store)) throw new Error("Kies een supermarkt uit de lijst.");
+  if (store && !isStore(store)) throw new UserError("Kies een supermarkt uit de lijst.");
   const budgetText = String(formData.get("budget") ?? "").trim().replace(",", ".");
   const budget = budgetText ? Number(budgetText) : null;
-  if (budget !== null && (!Number.isFinite(budget) || budget < 0 || budget > 10000)) throw new Error("Vul een geldig bedrag in.");
+  if (budget !== null && (!Number.isFinite(budget) || budget < 0 || budget > 10000)) throw new UserError("Vul een geldig bedrag in.");
 
   const supabase = await createClient();
   const ownerId = await getHouseholdOwnerId(supabase);
@@ -94,21 +95,21 @@ async function saveMealSettingsImpl(formData: FormData) {
     meal_budget: budget === null ? null : Math.round(budget * 100) / 100,
     updated_at: new Date().toISOString(),
   });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/maaltijden");
 }
 
 /** Zet de ingrediënten van de gekozen dagen op de boodschappenlijst, zonder te dubbelen wat er al op staat. */
 export async function addIngredientsToList(dates: string[]) {
-  if (!Array.isArray(dates) || dates.length === 0 || dates.length > 31 || dates.some((d) => !DATE.test(d))) throw new Error("Kies minstens één dag.");
+  if (!Array.isArray(dates) || dates.length === 0 || dates.length > 31 || dates.some((d) => !DATE.test(d))) throw new UserError("Kies minstens één dag.");
 
   const supabase = await createClient();
   const [{ data: meals, error }, { data: onList }] = await Promise.all([
     supabase.from("meal_plan").select("date, meal, ingredients").in("date", dates).order("date"),
     supabase.from("shopping_items").select("name").eq("list", "boodschappen").eq("done", false),
   ]);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   const have = (onList ?? []).map((i) => i.name as string);
   const rows: { name: string; note: string; list: "boodschappen" }[] = [];
@@ -120,7 +121,7 @@ export async function addIngredientsToList(dates: string[]) {
   if (rows.length === 0) return { added: 0 };
 
   const { error: insertError } = await supabase.from("shopping_items").insert(rows);
-  if (insertError) throw new Error(friendlyError(insertError));
+  if (insertError) throw new UserError(friendlyError(insertError));
 
   revalidatePath("/dashboard/boodschappenlijst");
   revalidatePath("/dashboard/maaltijden");
@@ -136,7 +137,7 @@ export async function suggestWeek(dates: string[]): Promise<ActionResult<{ added
 }
 
 async function suggestWeekImpl(dates: string[]) {
-  if (!Array.isArray(dates) || dates.length === 0 || dates.length > 7 || dates.some((d) => !DATE.test(d))) throw new Error("Deze week klopt niet.");
+  if (!Array.isArray(dates) || dates.length === 0 || dates.length > 7 || dates.some((d) => !DATE.test(d))) throw new UserError("Deze week klopt niet.");
 
   const supabase = await createClient();
   const [{ data: existing, error }, { data: recipeRows }, { data: settings }] = await Promise.all([
@@ -144,10 +145,10 @@ async function suggestWeekImpl(dates: string[]) {
     supabase.from("recipes").select("id, name, url, servings, ingredients, labels").limit(300),
     supabase.from("household_settings").select("meal_store, meal_budget, meal_wishes, meal_allergies, meal_people").maybeSingle(),
   ]);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   const recipes = (recipeRows ?? []).map((r) => sanitizeRecipe(r)).filter((r): r is Recipe => r !== null);
-  if (recipes.length === 0) throw new Error("Je receptenboek is nog leeg. Voeg eerst een paar recepten toe bij Recepten.");
+  if (recipes.length === 0) throw new UserError("Je receptenboek is nog leeg. Voeg eerst een paar recepten toe bij Recepten.");
 
   const store = isStore(settings?.meal_store) ? (settings.meal_store as string) : null;
   const products = store ? await getStoreProducts(store) : [];
@@ -170,14 +171,14 @@ async function suggestWeekImpl(dates: string[]) {
       budgetLeft: budget === null ? null : Math.max(0, budget - spent),
     },
   );
-  if (chosen.length === 0) throw new Error("Geen recepten gevonden zonder je allergieën.");
+  if (chosen.length === 0) throw new UserError("Geen recepten gevonden zonder je allergieën.");
 
   const rows = chosen.map((recipe, i) => {
     const items = itemsFor(recipe);
     return { date: empty[i], meal: recipe.name.slice(0, 120), ingredients: items.map((it) => it.name).join(", ").slice(0, 1000) || null, items };
   });
   const { error: insertError } = await supabase.from("meal_plan").upsert(rows, { onConflict: "user_id,date" });
-  if (insertError) throw new Error(friendlyError(insertError));
+  if (insertError) throw new UserError(friendlyError(insertError));
 
   revalidatePath("/dashboard/maaltijden");
   return { added: rows.length };
@@ -194,9 +195,9 @@ export async function recipeForMeal(id: string): Promise<ActionResult<{ name: st
       supabase.from("recipes").select("id, name, url, servings, ingredients, labels").eq("id", String(id)).maybeSingle(),
       supabase.from("household_settings").select("meal_store, meal_people").maybeSingle(),
     ]);
-    if (error) throw new Error(friendlyError(error));
+    if (error) throw new UserError(friendlyError(error));
     const recipe = row ? sanitizeRecipe(row) : null;
-    if (!recipe) throw new Error("Dit recept bestaat niet meer.");
+    if (!recipe) throw new UserError("Dit recept bestaat niet meer.");
     const store = isStore(settings?.meal_store) ? (settings.meal_store as string) : null;
     const products = store ? await getStoreProducts(store) : [];
     const people = typeof settings?.meal_people === "number" ? settings.meal_people : null;

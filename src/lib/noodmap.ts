@@ -1,3 +1,4 @@
+import { UserError } from "@/lib/userError";
 // De Noodmap: alles wat je partner, kinderen of een vertrouwd persoon moet weten als jij er even niet bent.
 // De hoofdstukken en velden staan hier als gegevens; de pagina's en het opslaan werken daar generiek op.
 // Wachtwoorden en pincodes horen er bewust niet in: alleen waar die veilig staan.
@@ -558,11 +559,11 @@ export function sanitizeFields(block: Block, input: Record<string, string>): Rec
     const type = field.type ?? "text";
     const value = String(input[field.key] ?? "").trim();
     if (value === "") continue;
-    if (value.length > LIMITS[type]) throw new Error(`"${field.label}" is te lang.`);
-    if (type === "date" && !DATE.test(value)) throw new Error(`Kies een geldige datum bij "${field.label}".`);
-    if (type === "phone" && !PHONE.test(value)) throw new Error(`Vul een geldig telefoonnummer in bij "${field.label}".`);
-    if (type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new Error(`Vul een geldig e-mailadres in bij "${field.label}".`);
-    if (type === "select" && !(field.options ?? []).includes(value)) throw new Error(`Kies een waarde bij "${field.label}".`);
+    if (value.length > LIMITS[type]) throw new UserError(`"${field.label}" is te lang.`);
+    if (type === "date" && !DATE.test(value)) throw new UserError(`Kies een geldige datum bij "${field.label}".`);
+    if (type === "phone" && !PHONE.test(value)) throw new UserError(`Vul een geldig telefoonnummer in bij "${field.label}".`);
+    if (type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new UserError(`Vul een geldig e-mailadres in bij "${field.label}".`);
+    if (type === "select" && !(field.options ?? []).includes(value)) throw new UserError(`Kies een waarde bij "${field.label}".`);
     if (type === "checkbox") {
       result[field.key] = value === "ja" || value === "on" ? "ja" : "";
       if (result[field.key] === "") delete result[field.key];

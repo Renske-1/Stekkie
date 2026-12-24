@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatDate } from "@/lib/format";
 import { uploadFile } from "@/lib/supabase/upload";
@@ -369,7 +370,7 @@ export default function Explorer({
       await onChanged();
       if (success) showToast(success);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Er ging iets mis.", "error");
+      showToast(actionErrorMessage(err, "Er ging iets mis."), "error");
     } finally {
       setBusy(null);
     }
@@ -388,7 +389,7 @@ export default function Explorer({
       setSelected(new Set([folderKey(folder.id)]));
       setRenaming(folderKey(folder.id));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Map maken mislukt.", "error");
+      showToast(actionErrorMessage(err, "Map maken mislukt."), "error");
     } finally {
       setBusy(null);
     }
@@ -496,7 +497,7 @@ export default function Explorer({
         if (foldersEnabled && folderId) meta.set("folder_id", folderId);
         await addDocument(meta);
       } catch (err) {
-        failed.push(`${file.name}: ${err instanceof Error ? err.message : "mislukt"}`);
+        failed.push(`${file.name}: ${actionErrorMessage(err, "mislukt")}`);
       }
     }
     await onChanged();
@@ -1681,7 +1682,7 @@ function Properties({
       else await updateDocument(item.id, formData);
       await onSaved();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }

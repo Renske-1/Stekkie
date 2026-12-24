@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
 import { isAllowedPushEndpoint, isValidPushKey } from "@/lib/pushEndpoint";
@@ -9,7 +10,7 @@ export async function savePushSubscription(subscription: { endpoint: string; key
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
+  if (!user) throw new UserError("Niet ingelogd.");
 
   const { endpoint, keys } = subscription ?? {};
   if (
@@ -20,7 +21,7 @@ export async function savePushSubscription(subscription: { endpoint: string; key
     !isValidPushKey(keys.p256dh) ||
     !isValidPushKey(keys.auth)
   ) {
-    throw new Error("Dit apparaat of deze browser wordt niet ondersteund voor meldingen.");
+    throw new UserError("Dit apparaat of deze browser wordt niet ondersteund voor meldingen.");
   }
 
   const { error } = await supabase.from("push_subscriptions").upsert(
@@ -32,7 +33,7 @@ export async function savePushSubscription(subscription: { endpoint: string; key
     },
     { onConflict: "endpoint" },
   );
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 }
 
 export async function removePushSubscription(endpoint: string) {
@@ -40,8 +41,8 @@ export async function removePushSubscription(endpoint: string) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
+  if (!user) throw new UserError("Niet ingelogd.");
 
   const { error } = await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 }

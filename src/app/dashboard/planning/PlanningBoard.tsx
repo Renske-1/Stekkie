@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState, useTransition } from "react";
 import { formatDate } from "@/lib/format";
 import Input from "@/components/ui/Input";
@@ -71,7 +72,7 @@ export default function PlanningBoard({ tasks }: { tasks: Task[] }) {
       await updateTask(id, formData);
       setEditingId(null);
     } catch (err) {
-      setEditError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setEditError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSavingEdit(false);
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { formatCurrency, formatDate, todayISO } from "@/lib/format";
 import Input from "@/components/ui/Input";
@@ -38,7 +39,7 @@ export default function BucketList({ buckets }: { buckets: Bucket[] }) {
       await updateBucket(id, formData);
       setEditingId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }
@@ -55,7 +56,7 @@ export default function BucketList({ buckets }: { buckets: Bucket[] }) {
     } catch (err) {
       setEntryErrors((prev) => ({
         ...prev,
-        [bucketId]: err instanceof Error ? err.message : "Opslaan mislukt.",
+        [bucketId]: actionErrorMessage(err, "Opslaan mislukt."),
       }));
     }
   }

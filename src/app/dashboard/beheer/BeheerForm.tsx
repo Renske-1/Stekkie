@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_LINK_LABELS, type NavLabels, type NavSection } from "@/lib/navigation";
 import { useToast } from "@/components/ToastProvider";
@@ -89,7 +90,7 @@ export default function BeheerForm({ groups: initialGroups }: { groups: NavSecti
     }));
     setGroups(next);
     updateNavLabels(currentLabelOverrides(next)).catch((err) => {
-      showToast(err instanceof Error ? err.message : "Naam opslaan mislukt.", "error");
+      showToast(actionErrorMessage(err, "Naam opslaan mislukt."), "error");
     });
   }
 
@@ -132,7 +133,7 @@ export default function BeheerForm({ groups: initialGroups }: { groups: NavSecti
     setDragKey(null);
     const navOrder = Object.fromEntries(groupsRef.current.map((g) => [g.id, g.links.map((l) => l.key)]));
     updateNavOrder(navOrder).catch((err) => {
-      showToast(err instanceof Error ? err.message : "Volgorde opslaan mislukt.", "error");
+      showToast(actionErrorMessage(err, "Volgorde opslaan mislukt."), "error");
     });
   }
 

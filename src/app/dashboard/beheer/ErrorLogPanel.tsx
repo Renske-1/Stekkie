@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import { clearErrorLog } from "./errorLogActions";
@@ -29,7 +30,7 @@ export default function ErrorLogPanel({ rows, tableMissing }: { rows: ErrorLogRo
       await clearErrorLog();
       showToast("Foutlog gewist.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Wissen mislukt.", "error");
+      showToast(actionErrorMessage(err, "Wissen mislukt."), "error");
     } finally {
       setClearing(false);
     }

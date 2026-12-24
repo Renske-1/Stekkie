@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { formatCurrency, formatDate, todayISO } from "@/lib/format";
 import { computeLedgerBalance } from "@/lib/costSplit";
@@ -58,7 +59,7 @@ export default function SharedLedger({
       form.reset();
       setOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }
@@ -78,7 +79,7 @@ export default function SharedLedger({
       await settleSharedExpenses(settle.payer, settle.amount);
       showToast("Afgerekend. Jullie staan weer quitte.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Afrekenen mislukt.", "error");
+      showToast(actionErrorMessage(err, "Afrekenen mislukt."), "error");
     } finally {
       setSettling(false);
     }

@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -23,15 +24,15 @@ function isValidRow(row: ImportRow) {
 
 /** Voegt ingelezen regels toe. Regels die er al zijn (eerdere import) worden overgeslagen. */
 export async function importTransactions(rows: ImportRow[]) {
-  if (!Array.isArray(rows) || rows.length === 0) throw new Error("Geen regels om te importeren.");
-  if (rows.length > MAX_ROWS_PER_CALL) throw new Error("Te veel regels in één keer.");
-  if (!rows.every(isValidRow)) throw new Error("Het bestand bevat regels die niet kloppen.");
+  if (!Array.isArray(rows) || rows.length === 0) throw new UserError("Geen regels om te importeren.");
+  if (rows.length > MAX_ROWS_PER_CALL) throw new UserError("Te veel regels in één keer.");
+  if (!rows.every(isValidRow)) throw new UserError("Het bestand bevat regels die niet kloppen.");
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
+  if (!user) throw new UserError("Niet ingelogd.");
 
   const { data: rules } = await supabase.from("bank_rules").select("pattern, status, section_id, item_id");
 
@@ -54,7 +55,7 @@ export async function importTransactions(rows: ImportRow[]) {
     .from("bank_transactions")
     .upsert(records, { onConflict: "user_id,hash", ignoreDuplicates: true })
     .select("id");
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard/bank");
   const inserted = data?.length ?? 0;
@@ -73,18 +74,18 @@ export async function addRecurringToBudget(formData: FormData) {
   const direction = String(formData.get("direction") ?? "");
   const txIds = String(formData.get("tx_ids") ?? "").split(",").filter(Boolean);
 
-  if (!name || name.length > 120) throw new Error("Geef de post een naam.");
-  if (!(amount > 0) || amount > 1_000_000) throw new Error("Het bedrag klopt niet.");
-  if (!Number.isInteger(payDay) || payDay < 1 || payDay > 31) throw new Error("De dag van de maand klopt niet.");
-  if (!/^[0-9a-f-]{36}$/.test(sectionId)) throw new Error("Kies een subpost.");
-  if (direction !== "uitgave" && direction !== "inkomst") throw new Error("Onbekende soort.");
-  if (txIds.length === 0 || txIds.length > 500 || txIds.some((id) => !/^[0-9a-f-]{36}$/.test(id))) throw new Error("Onbekende regels.");
+  if (!name || name.length > 120) throw new UserError("Geef de post een naam.");
+  if (!(amount > 0) || amount > 1_000_000) throw new UserError("Het bedrag klopt niet.");
+  if (!Number.isInteger(payDay) || payDay < 1 || payDay > 31) throw new UserError("De dag van de maand klopt niet.");
+  if (!/^[0-9a-f-]{36}$/.test(sectionId)) throw new UserError("Kies een subpost.");
+  if (direction !== "uitgave" && direction !== "inkomst") throw new UserError("Onbekende soort.");
+  if (txIds.length === 0 || txIds.length > 500 || txIds.some((id) => !/^[0-9a-f-]{36}$/.test(id))) throw new UserError("Onbekende regels.");
 
   const supabase = await createClient();
   const { data: section } = await supabase.from("budget_sections").select("id, type").eq("id", sectionId).maybeSingle();
-  if (!section) throw new Error("Subpost niet gevonden.");
+  if (!section) throw new UserError("Subpost niet gevonden.");
   if (section.type !== (direction === "inkomst" ? "inkomsten" : "uitgaven")) {
-    throw new Error(direction === "inkomst" ? "Kies een subpost bij Inkomsten." : "Kies een subpost bij Uitgaven.");
+    throw new UserError(direction === "inkomst" ? "Kies een subpost bij Inkomsten." : "Kies een subpost bij Uitgaven.");
   }
 
   const { data: item, error } = await supabase
@@ -92,12 +93,12 @@ export async function addRecurringToBudget(formData: FormData) {
     .insert({ section_id: sectionId, name, amount, frequency: "maand", months: null, pay_day: payDay, is_estimate: false })
     .select("id")
     .single();
-  if (error || !item) throw new Error(friendlyError(error ?? { message: "Opslaan mislukt." }));
+  if (error || !item) throw new UserError(friendlyError(error ?? { message: "Opslaan mislukt." }));
 
   const target = { status: "vast" as const, section_id: sectionId, item_id: item.id as string };
   for (let i = 0; i < txIds.length; i += 200) {
     const { error: linkError } = await supabase.from("bank_transactions").update(target).in("id", txIds.slice(i, i + 200));
-    if (linkError) throw new Error(friendlyError(linkError));
+    if (linkError) throw new UserError(friendlyError(linkError));
   }
 
   const { data: first } = await supabase.from("bank_transactions").select("counterparty, description").eq("id", txIds[0]).maybeSingle();
@@ -118,7 +119,7 @@ function parseTarget(value: string): Target {
   if (value === "nieuw" || value === "onvoorzien" || value === "genegeerd") return { status: value, section_id: null, item_id: null };
   const match = value.match(/^section:([0-9a-f-]{36})$/);
   if (match) return { status: "vast", section_id: match[1], item_id: null };
-  throw new Error("Onbekende indeling.");
+  throw new UserError("Onbekende indeling.");
 }
 
 /** Deelt een transactie in. Met `alsoSimilar` onthoudt Stekkie de tegenpartij en deelt gelijke nieuwe regels ook in. */
@@ -131,10 +132,10 @@ export async function categorizeTransaction(id: string, value: string, alsoSimil
     .select("counterparty, description")
     .eq("id", id)
     .maybeSingle();
-  if (findError || !row) throw new Error("Transactie niet gevonden.");
+  if (findError || !row) throw new UserError("Transactie niet gevonden.");
 
   const { error } = await supabase.from("bank_transactions").update(target).eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   let others = 0;
   if (alsoSimilar && target.status !== "nieuw") {
@@ -142,7 +143,7 @@ export async function categorizeTransaction(id: string, value: string, alsoSimil
     if (pattern) {
       const rule = { pattern, status: target.status, section_id: target.section_id, item_id: target.item_id };
       const { error: ruleError } = await supabase.from("bank_rules").upsert(rule, { onConflict: "user_id,pattern" });
-      if (ruleError) throw new Error(friendlyError(ruleError));
+      if (ruleError) throw new UserError(friendlyError(ruleError));
 
       const { data: open } = await supabase
         .from("bank_transactions")
@@ -158,7 +159,7 @@ export async function categorizeTransaction(id: string, value: string, alsoSimil
           .from("bank_transactions")
           .update(target)
           .in("id", ids.slice(i, i + 200));
-        if (bulkError) throw new Error(friendlyError(bulkError));
+        if (bulkError) throw new UserError(friendlyError(bulkError));
       }
       others = ids.length;
     }
@@ -171,13 +172,13 @@ export async function categorizeTransaction(id: string, value: string, alsoSimil
 export async function deleteTransaction(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("bank_transactions").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   revalidatePath("/dashboard/bank");
 }
 
 /** Koppelt een ingedeelde uitgave aan een post uit Vast budget (binnen dezelfde subpost), of haalt die koppeling weg. */
 export async function setTransactionItem(id: string, itemId: string | null, alsoSimilar: boolean) {
-  if (itemId !== null && !/^[0-9a-f-]{36}$/.test(itemId)) throw new Error("Onbekende post.");
+  if (itemId !== null && !/^[0-9a-f-]{36}$/.test(itemId)) throw new UserError("Onbekende post.");
   const supabase = await createClient();
 
   const { data: row, error: findError } = await supabase
@@ -185,15 +186,15 @@ export async function setTransactionItem(id: string, itemId: string | null, also
     .select("counterparty, description, status, section_id")
     .eq("id", id)
     .maybeSingle();
-  if (findError || !row || row.status !== "vast" || !row.section_id) throw new Error("Deel de regel eerst in bij een subpost.");
+  if (findError || !row || row.status !== "vast" || !row.section_id) throw new UserError("Deel de regel eerst in bij een subpost.");
 
   if (itemId) {
     const { data: item } = await supabase.from("budget_items").select("section_id").eq("id", itemId).maybeSingle();
-    if (!item || item.section_id !== row.section_id) throw new Error("Deze post hoort niet bij die subpost.");
+    if (!item || item.section_id !== row.section_id) throw new UserError("Deze post hoort niet bij die subpost.");
   }
 
   const { error } = await supabase.from("bank_transactions").update({ item_id: itemId }).eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   let others = 0;
   if (alsoSimilar) {
@@ -201,7 +202,7 @@ export async function setTransactionItem(id: string, itemId: string | null, also
     if (pattern) {
       const rule = { pattern, status: "vast" as const, section_id: row.section_id as string, item_id: itemId };
       const { error: ruleError } = await supabase.from("bank_rules").upsert(rule, { onConflict: "user_id,pattern" });
-      if (ruleError) throw new Error(friendlyError(ruleError));
+      if (ruleError) throw new UserError(friendlyError(ruleError));
 
       const { data: same } = await supabase
         .from("bank_transactions")
@@ -216,7 +217,7 @@ export async function setTransactionItem(id: string, itemId: string | null, also
         .map((t) => t.id as string);
       for (let i = 0; i < ids.length; i += 200) {
         const { error: bulkError } = await supabase.from("bank_transactions").update({ item_id: itemId }).in("id", ids.slice(i, i + 200));
-        if (bulkError) throw new Error(friendlyError(bulkError));
+        if (bulkError) throw new UserError(friendlyError(bulkError));
       }
       others = itemId ? ids.length : 0;
     }

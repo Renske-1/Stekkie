@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
@@ -10,7 +11,7 @@ export async function updateMoveInDate(formData: FormData) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
+  if (!user) throw new UserError("Niet ingelogd.");
 
   const value = String(formData.get("move_in_date") ?? "");
 
@@ -22,7 +23,7 @@ export async function updateMoveInDate(formData: FormData) {
       updated_at: new Date().toISOString(),
     });
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard");
 }
@@ -32,13 +33,13 @@ export async function dismissWelcome() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
+  if (!user) throw new UserError("Niet ingelogd.");
 
   const { error } = await supabase
     .from("house_settings")
     .upsert({ user_id: user.id, welcome_dismissed: true, updated_at: new Date().toISOString() });
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard");
 }

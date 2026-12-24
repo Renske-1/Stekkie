@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
@@ -15,7 +16,7 @@ export async function updateNavOrder(navOrder: NavOrder) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
+  if (!user) throw new UserError("Niet ingelogd.");
 
   const { error } = await supabase.from("house_settings").upsert({
     user_id: user.id,
@@ -23,7 +24,7 @@ export async function updateNavOrder(navOrder: NavOrder) {
     updated_at: new Date().toISOString(),
   });
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard", "layout");
 }
@@ -34,7 +35,7 @@ export async function updateNavLabels(labels: NavLabels) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
+  if (!user) throw new UserError("Niet ingelogd.");
 
   const { error } = await supabase.from("house_settings").upsert({
     user_id: user.id,
@@ -42,7 +43,7 @@ export async function updateNavLabels(labels: NavLabels) {
     updated_at: new Date().toISOString(),
   });
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/dashboard", "layout");
 }
@@ -52,7 +53,7 @@ export async function setOverviewPhoto(path: string) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
+  if (!user) throw new UserError("Niet ingelogd.");
 
   const ownerId = await getHouseholdOwnerId(supabase);
   const { data: existing } = await supabase
@@ -69,7 +70,7 @@ export async function setOverviewPhoto(path: string) {
     updated_at: new Date().toISOString(),
   });
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   if (oldPath && oldPath !== path) {
     await supabase.storage.from("overzicht").remove([oldPath]);
@@ -84,7 +85,7 @@ export async function removeOverviewPhoto() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) throw new Error("Niet ingelogd.");
+  if (!user) throw new UserError("Niet ingelogd.");
 
   const ownerId = await getHouseholdOwnerId(supabase);
   const { data: existing } = await supabase
@@ -99,7 +100,7 @@ export async function removeOverviewPhoto() {
     updated_at: new Date().toISOString(),
   });
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   if (existing?.overview_photo_path) {
     await supabase.storage.from("overzicht").remove([existing.overview_photo_path]);
@@ -110,14 +111,14 @@ export async function removeOverviewPhoto() {
 }
 
 export async function updateSiteContent(formData: FormData) {
-  if (!(await isAdmin())) throw new Error("Geen toegang.");
+  if (!(await isAdmin())) throw new UserError("Geen toegang.");
   const supabase = await createClient();
 
   const heroTitle = String(formData.get("hero_title") ?? "").trim();
   const heroSubtitle = String(formData.get("hero_subtitle") ?? "").trim();
   const featureGroups: FeatureGroup[] = JSON.parse(String(formData.get("feature_groups") ?? "[]"));
 
-  if (!heroTitle || !heroSubtitle) throw new Error("Titel en tekst mogen niet leeg zijn.");
+  if (!heroTitle || !heroSubtitle) throw new UserError("Titel en tekst mogen niet leeg zijn.");
 
   const { error } = await supabase
     .from("site_content")
@@ -129,13 +130,13 @@ export async function updateSiteContent(formData: FormData) {
     })
     .eq("id", "landing");
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   revalidatePath("/");
 }
 
 export async function setHeroImage(path: string) {
-  if (!(await isAdmin())) throw new Error("Geen toegang.");
+  if (!(await isAdmin())) throw new UserError("Geen toegang.");
   const supabase = await createClient();
 
   const { data: existing } = await supabase
@@ -150,7 +151,7 @@ export async function setHeroImage(path: string) {
     .update({ hero_image_path: path, updated_at: new Date().toISOString() })
     .eq("id", "landing");
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   if (oldPath && oldPath !== path) {
     await supabase.storage.from("site-content").remove([oldPath]);
@@ -160,7 +161,7 @@ export async function setHeroImage(path: string) {
 }
 
 export async function removeHeroImage() {
-  if (!(await isAdmin())) throw new Error("Geen toegang.");
+  if (!(await isAdmin())) throw new UserError("Geen toegang.");
   const supabase = await createClient();
 
   const { data: existing } = await supabase
@@ -174,7 +175,7 @@ export async function removeHeroImage() {
     .update({ hero_image_path: null, updated_at: new Date().toISOString() })
     .eq("id", "landing");
 
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 
   if (existing?.hero_image_path) {
     await supabase.storage.from("site-content").remove([existing.hero_image_path]);
@@ -188,21 +189,21 @@ export async function changePassword(formData: FormData) {
   const password = String(formData.get("password") ?? "");
   const confirmPassword = String(formData.get("confirm_password") ?? "");
 
-  if (password.length < 8) throw new Error("Wachtwoord moet minimaal 8 tekens lang zijn.");
-  if (password !== confirmPassword) throw new Error("Wachtwoorden komen niet overeen.");
+  if (password.length < 8) throw new UserError("Wachtwoord moet minimaal 8 tekens lang zijn.");
+  if (password !== confirmPassword) throw new UserError("Wachtwoorden komen niet overeen.");
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user?.email) throw new Error("Niet ingelogd.");
+  if (!user?.email) throw new UserError("Niet ingelogd.");
 
   // Zonder dit kan iedereen die even achter een ingelogd apparaat zit het wachtwoord wijzigen
   // en zo het account overnemen.
   const { error: verifyError } = await supabase.auth.signInWithPassword({ email: user.email, password: currentPassword });
-  if (verifyError) throw new Error("Je huidige wachtwoord klopt niet.");
+  if (verifyError) throw new UserError("Je huidige wachtwoord klopt niet.");
 
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
 }
 

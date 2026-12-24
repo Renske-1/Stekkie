@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError } from "@/lib/userError";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
@@ -20,7 +21,7 @@ function money(raw: FormDataEntryValue | null, label = "bedrag") {
   const text = String(raw ?? "").replace(",", ".").trim();
   if (text === "") return null;
   const value = Number(text);
-  if (!Number.isFinite(value) || value <= 0 || value >= 100000) throw new Error(`Vul een geldig ${label} in.`);
+  if (!Number.isFinite(value) || value <= 0 || value >= 100000) throw new UserError(`Vul een geldig ${label} in.`);
   return roundMoney(value);
 }
 
@@ -49,36 +50,36 @@ function done() {
 export async function addEarning(formData: FormData) {
   const { kid, supabase } = await kidDb();
   const kind = String(formData.get("kind") ?? "bijbaan");
-  if (kind !== "bijbaan" && kind !== "cadeau") throw new Error("Kies bijbaan of cadeau.");
+  if (kind !== "bijbaan" && kind !== "cadeau") throw new UserError("Kies bijbaan of cadeau.");
 
   const hoursRaw = money(formData.get("hours"), "aantal uren");
   const rate = money(formData.get("rate"), "uurloon");
   const amount = jobAmount({ hours: hoursRaw, rate, amount: money(formData.get("amount")) });
-  if (!(amount > 0)) throw new Error("Vul een bedrag in, of uren en uurloon.");
+  if (!(amount > 0)) throw new UserError("Vul een bedrag in, of uren en uurloon.");
 
   const date = String(formData.get("date") ?? todayISO());
-  if (!validDate(date)) throw new Error("Kies een geldige datum.");
+  if (!validDate(date)) throw new UserError("Kies een geldige datum.");
   const note = text(formData.get("note"), 120);
-  if (!note) throw new Error("Vertel waarvoor het is.");
+  if (!note) throw new UserError("Vertel waarvoor het is.");
 
   const { error } = await supabase
     .from("kid_transactions")
     .insert({ kid_id: kid.kid_id, date, amount, kind, note, hours: kind === "bijbaan" ? hoursRaw : null });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   done();
 }
 
 export async function addSpending(formData: FormData) {
   const { kid, supabase } = await kidDb();
   const amount = money(formData.get("amount"));
-  if (!amount) throw new Error("Vul in hoeveel je hebt uitgegeven.");
+  if (!amount) throw new UserError("Vul in hoeveel je hebt uitgegeven.");
   const note = text(formData.get("note"), 120);
-  if (!note) throw new Error("Vertel waarvoor je het uitgaf.");
+  if (!note) throw new UserError("Vertel waarvoor je het uitgaf.");
   const date = String(formData.get("date") ?? todayISO());
-  if (!validDate(date)) throw new Error("Kies een geldige datum.");
+  if (!validDate(date)) throw new UserError("Kies een geldige datum.");
 
   const { error } = await supabase.from("kid_transactions").insert({ kid_id: kid.kid_id, date, amount: -amount, kind: "uitgave", note });
-  if (error) throw new Error(dbMessage(error));
+  if (error) throw new UserError(dbMessage(error));
   done();
 }
 
@@ -86,7 +87,7 @@ export async function addSpending(formData: FormData) {
 export async function withdrawRequest(id: string) {
   const { supabase } = await kidDb();
   const { error } = await supabase.from("kid_transactions").delete().eq("id", id).eq("status", "in_afwachting");
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   done();
 }
 
@@ -95,11 +96,11 @@ export async function withdrawRequest(id: string) {
 export async function addGoal(formData: FormData) {
   const { kid, supabase } = await kidDb();
   const name = text(formData.get("name"), 60);
-  if (!name) throw new Error("Wat wil je kopen?");
+  if (!name) throw new UserError("Wat wil je kopen?");
   const target = money(formData.get("target_amount"), "bedrag");
-  if (!target) throw new Error("Hoeveel kost het?");
+  if (!target) throw new UserError("Hoeveel kost het?");
   const neededByRaw = String(formData.get("needed_by") ?? "");
-  if (neededByRaw && !validDate(neededByRaw)) throw new Error("Kies een geldige datum.");
+  if (neededByRaw && !validDate(neededByRaw)) throw new UserError("Kies een geldige datum.");
   const emoji = text(formData.get("emoji"), 8) || "🎯";
 
   const { error } = await supabase.from("kid_goals").insert({
@@ -110,14 +111,14 @@ export async function addGoal(formData: FormData) {
     needed_by: neededByRaw || null,
     needs: text(formData.get("needs"), 200) || null,
   });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   done();
 }
 
 export async function deleteGoal(id: string) {
   const { supabase } = await kidDb();
   const { error } = await supabase.from("kid_goals").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   done();
 }
 
@@ -125,12 +126,12 @@ export async function deleteGoal(id: string) {
 export async function moveMoney(goalId: string, direction: "in" | "uit", formData: FormData) {
   const { kid, supabase } = await kidDb();
   const amount = money(formData.get("amount"));
-  if (!amount) throw new Error("Vul een bedrag in.");
+  if (!amount) throw new UserError("Vul een bedrag in.");
 
   const { error } = await supabase
     .from("kid_goal_deposits")
     .insert({ kid_id: kid.kid_id, goal_id: goalId, date: todayISO(), amount: direction === "in" ? amount : -amount });
-  if (error) throw new Error(dbMessage(error));
+  if (error) throw new UserError(dbMessage(error));
   done();
 }
 
@@ -139,23 +140,23 @@ export async function moveMoney(goalId: string, direction: "in" | "uit", formDat
 export async function addSubscription(formData: FormData) {
   const { kid, supabase } = await kidDb();
   const name = text(formData.get("name"), 60);
-  if (!name) throw new Error("Hoe heet het abonnement?");
+  if (!name) throw new UserError("Hoe heet het abonnement?");
   const amount = money(formData.get("amount"));
-  if (!amount) throw new Error("Wat kost het?");
+  if (!amount) throw new UserError("Wat kost het?");
   const period = String(formData.get("period") ?? "maand");
-  if (!["week", "maand", "jaar"].includes(period)) throw new Error("Kies week, maand of jaar.");
+  if (!["week", "maand", "jaar"].includes(period)) throw new UserError("Kies week, maand of jaar.");
 
   const { error } = await supabase
     .from("kid_subscriptions")
     .insert({ kid_id: kid.kid_id, name, amount, period, emoji: text(formData.get("emoji"), 8) || "📱", note: text(formData.get("note"), 200) || null });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   done();
 }
 
 export async function deleteSubscription(id: string) {
   const { supabase } = await kidDb();
   const { error } = await supabase.from("kid_subscriptions").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   done();
 }
 
@@ -164,18 +165,18 @@ export async function deleteSubscription(id: string) {
 export async function addBirthday(formData: FormData) {
   const { kid, supabase } = await kidDb();
   const name = text(formData.get("name"), 60);
-  if (!name) throw new Error("Wie is er jarig?");
+  if (!name) throw new UserError("Wie is er jarig?");
 
   const day = Number(formData.get("birth_day"));
   const month = Number(formData.get("birth_month"));
   if (!Number.isInteger(day) || day < 1 || day > 31 || !Number.isInteger(month) || month < 1 || month > 12) {
-    throw new Error("Kies de dag en de maand.");
+    throw new UserError("Kies de dag en de maand.");
   }
-  if (day > new Date(Date.UTC(2024, month, 0)).getUTCDate()) throw new Error("Deze dag bestaat niet in die maand.");
+  if (day > new Date(Date.UTC(2024, month, 0)).getUTCDate()) throw new UserError("Deze dag bestaat niet in die maand.");
 
   const yearRaw = String(formData.get("birth_year") ?? "").trim();
   const year = yearRaw ? Number(yearRaw) : null;
-  if (year !== null && (!Number.isInteger(year) || year < 1900 || year > 2100)) throw new Error("Vul een geldig geboortejaar in, of laat het leeg.");
+  if (year !== null && (!Number.isInteger(year) || year < 1900 || year > 2100)) throw new UserError("Vul een geldig geboortejaar in, of laat het leeg.");
 
   const { error } = await supabase.from("kid_birthdays").insert({
     kid_id: kid.kid_id,
@@ -186,14 +187,14 @@ export async function addBirthday(formData: FormData) {
     gift_idea: text(formData.get("gift_idea"), 200) || null,
     budget: money(formData.get("budget"), "budget"),
   });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   done();
 }
 
 export async function deleteBirthday(id: string) {
   const { supabase } = await kidDb();
   const { error } = await supabase.from("kid_birthdays").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   done();
 }
 
@@ -202,18 +203,18 @@ export async function deleteBirthday(id: string) {
 export async function addKidEvent(formData: FormData) {
   const { kid, supabase } = await kidDb();
   const title = text(formData.get("title"), 100);
-  if (!title) throw new Error("Geef de afspraak een naam.");
+  if (!title) throw new UserError("Geef de afspraak een naam.");
   const date = String(formData.get("date") ?? "");
-  if (!validDate(date)) throw new Error("Kies een geldige datum.");
+  if (!validDate(date)) throw new UserError("Kies een geldige datum.");
   const endRaw = String(formData.get("end_date") ?? "");
-  if (endRaw && (!validDate(endRaw) || endRaw < date)) throw new Error("De einddatum moet op of na de begindatum liggen.");
+  if (endRaw && (!validDate(endRaw) || endRaw < date)) throw new UserError("De einddatum moet op of na de begindatum liggen.");
 
   const allDay = formData.get("all_day") === "on";
   const start = String(formData.get("start_time") ?? "");
   const end = String(formData.get("end_time") ?? "");
   if (!allDay) {
-    if (!TIME.test(start)) throw new Error("Vul een starttijd in, of kies Hele dag.");
-    if (end && (!TIME.test(end) || ((!endRaw || endRaw === date) && end < start))) throw new Error("De eindtijd moet na de starttijd liggen.");
+    if (!TIME.test(start)) throw new UserError("Vul een starttijd in, of kies Hele dag.");
+    if (end && (!TIME.test(end) || ((!endRaw || endRaw === date) && end < start))) throw new UserError("De eindtijd moet na de starttijd liggen.");
   }
 
   const { error } = await supabase.from("kid_events").insert({
@@ -227,13 +228,13 @@ export async function addKidEvent(formData: FormData) {
     note: text(formData.get("note"), 300) || null,
     shared: formData.get("shared") === "on",
   });
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   done();
 }
 
 export async function deleteKidEvent(id: string) {
   const { supabase } = await kidDb();
   const { error } = await supabase.from("kid_events").delete().eq("id", id);
-  if (error) throw new Error(friendlyError(error));
+  if (error) throw new UserError(friendlyError(error));
   done();
 }

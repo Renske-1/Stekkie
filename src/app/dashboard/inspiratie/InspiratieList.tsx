@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { safeHttpUrl } from "@/lib/safeUrl";
 import Input from "@/components/ui/Input";
@@ -67,7 +68,7 @@ export default function InspiratieList({ rows }: { rows: Inspiration[] }) {
       await updateInspiration(id, formData);
       setEditingId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Opslaan mislukt.");
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
     } finally {
       setSaving(false);
     }

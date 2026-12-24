@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorMessage } from "@/lib/clientErrors";
 import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
 import { removePushSubscription, savePushSubscription } from "./pushActions";
@@ -57,7 +58,7 @@ export default function PushNotificationForm() {
       await savePushSubscription(subscription.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } });
       setStatus("aan");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Inschakelen mislukt.");
+      setError(actionErrorMessage(err, "Inschakelen mislukt."));
     } finally {
       setBusy(false);
     }
@@ -75,7 +76,7 @@ export default function PushNotificationForm() {
       }
       setStatus("uit");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Uitschakelen mislukt.");
+      setError(actionErrorMessage(err, "Uitschakelen mislukt."));
     } finally {
       setBusy(false);
     }
