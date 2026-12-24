@@ -8,7 +8,7 @@ import { sanitizeLayout, visibleBlocks } from "@/lib/overviewLayout";
 import { getMonthStartDay } from "@/lib/monthStart";
 import { loadClosing } from "@/lib/closingData";
 import ClosingCard from "./ClosingCard";
-import { isBufferSection, isMaintenanceSection, isRealExpense, plannedInMonth, SECTION_PALETTE, type BudgetSectionRow } from "@/lib/budget";
+import { plannedInMonth, SECTION_PALETTE, type BudgetSectionRow } from "@/lib/budget";
 import { knownSavingsBalanceSeries } from "@/lib/savings";
 import { computeReview, planProgress, type ReviewTransaction } from "@/lib/review";
 import Card from "@/components/ui/Card";
@@ -16,6 +16,7 @@ import DonutChart from "@/components/charts/DonutChart";
 import LineChart from "@/components/charts/LineChart";
 import { getOverviewPhotoUrl } from "./actions";
 import PageHeader from "@/components/PageHeader";
+import BudgetStats from "@/components/BudgetStats";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import GettingStartedCard from "@/components/GettingStartedCard";
 import SoonCard, { type SoonItem } from "@/components/SoonCard";
@@ -164,14 +165,7 @@ export default async function OverzichtPage() {
     .filter((s) => s.value > 0);
 
   const totaalInkomenPerMaand = monthlyForSection((s) => s?.type === "inkomsten");
-  const totaalSparenPerMaand = monthlyForSection((s) => s?.role === "sparen");
-  const echteUitgavenPerMaand = monthlyForSection(isRealExpense);
-  const bufferPerMaand = monthlyForSection(isBufferSection);
-  const onderhoudPerMaand = monthlyForSection(isMaintenanceSection);
-  const heeftBuffer = sections.some(isBufferSection);
-  const heeftOnderhoud = sections.some(isMaintenanceSection);
-  const totaalUitgavenPerMaand = echteUitgavenPerMaand + onderhoudPerMaand + bufferPerMaand;
-  const saldoPerMaand = totaalInkomenPerMaand - totaalSparenPerMaand - totaalUitgavenPerMaand;
+  const totaalUitgavenPerMaand = monthlyForSection((s) => s?.type === "uitgaven" && s.role !== "sparen");
   // Lopende maand volgens de ingelezen afschriften, naast het plan. Alleen tonen als er iets is ingelezen.
   const plannedMonthlyBySection: Record<string, number> = {};
   for (const item of budgetItems.data ?? []) {
@@ -256,18 +250,7 @@ export default async function OverzichtPage() {
       <SoonCard items={soonItems} today={todayStr} />
     ),
     cijfers: (
-      <StatGrid columns={heeftBuffer && heeftOnderhoud ? 3 : heeftBuffer || heeftOnderhoud ? 5 : 4}>
-        <StatCard label="Inkomen / maand" value={formatCurrency(totaalInkomenPerMaand)} tone="positive" />
-        <StatCard label="Sparen / maand" value={formatCurrency(totaalSparenPerMaand)} tone="positive" />
-        <StatCard label={heeftBuffer || heeftOnderhoud ? "Echte uitgaven / maand" : "Uitgaven / maand"} value={formatCurrency(echteUitgavenPerMaand)} />
-        {heeftOnderhoud && <StatCard label="Onderhoud / maand" value={formatCurrency(onderhoudPerMaand)} />}
-        {heeftBuffer && <StatCard label="Buffer / maand" value={formatCurrency(bufferPerMaand)} tone="muted" />}
-        <StatCard
-          label={`${saldoPerMaand >= 0 ? "Overschot" : "Tekort"} / maand`}
-          value={formatCurrency(Math.abs(saldoPerMaand))}
-          tone={saldoPerMaand >= 0 ? "positive" : "negative"}
-        />
-      </StatGrid>
+      <BudgetStats income={totaalInkomenPerMaand} sections={sections} monthlyBySection={plannedMonthlyBySection} />
     ),
     maand: (monthReview.monthsWithData > 0 || onvoorzienDezeMaand > 0) && (
         <MonthProgressCard

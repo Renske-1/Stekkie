@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageMonthly, isSeasonal, monthlyAmount, monthsLabel, moveInOrder, moveSection, placeItem, sortItems, isBufferSection, isRealExpense, plannedInMonth } from "./budget";
+import { averageMonthly, isSeasonal, monthlyAmount, monthsLabel, moveInOrder, moveSection, placeItem, sortItems, groupTotals, sectionGroup, plannedInMonth } from "./budget";
 
 describe("monthlyAmount", () => {
   it("rekent frequenties om naar een maandbedrag", () => {
@@ -16,19 +16,25 @@ describe("monthlyAmount", () => {
   });
 });
 
-describe("buffer", () => {
-  it("telt niet als echte uitgave, net als sparen", () => {
-    expect(isRealExpense({ type: "uitgaven", role: "normaal" })).toBe(true);
-    expect(isRealExpense({ type: "uitgaven", role: "wonen" })).toBe(true);
-    expect(isRealExpense({ type: "uitgaven", role: "sparen" })).toBe(false);
-    expect(isRealExpense({ type: "uitgaven", role: "buffer" })).toBe(false);
-    expect(isRealExpense({ type: "uitgaven", role: "onderhoud" })).toBe(false);
-    expect(isRealExpense({ type: "inkomsten", role: "normaal" })).toBe(false);
-    expect(isBufferSection({ type: "uitgaven", role: "buffer" })).toBe(true);
-    expect(isBufferSection(undefined)).toBe(false);
+describe("kopjes", () => {
+  it("verdeelt uitgaven over de kopjes, los van inkomsten", () => {
+    expect(["normaal", "wonen", "reservering", "onderhoud", "buffer", "sparen"].map(sectionGroup)).toEqual([
+      "vast", "vast", "reservering", "onderhoud", "buffer", "sparen",
+    ]);
+    const sections = [
+      { id: "i", type: "inkomsten" as const, role: "normaal" as const },
+      { id: "w", type: "uitgaven" as const, role: "wonen" as const },
+      { id: "v", type: "uitgaven" as const, role: "normaal" as const },
+      { id: "s", type: "uitgaven" as const, role: "sparen" as const },
+    ];
+    const bedragen = { i: 3000, w: 1000, v: 200, s: 100, r: 50 };
+    expect(groupTotals(sections, bedragen).split).toBe(false);
+    const met = groupTotals([...sections, { id: "r", type: "uitgaven", role: "reservering" }], bedragen);
+    expect(met.split).toBe(true);
+    expect(met.totals).toEqual({ vast: 1200, reservering: 50, onderhoud: 0, buffer: 0, sparen: 100 });
   });
 
-  it("schuift alleen binnen de eigen groep, met de buffer onderaan", () => {
+  it("schuift alleen binnen de eigen groep, met elk kopje op zijn vaste plek", () => {
     const sections = [
       { id: "a", role: "normaal" },
       { id: "x", role: "buffer" },

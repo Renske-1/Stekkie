@@ -1,13 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
-import { formatCurrency, todayISO } from "@/lib/format";
+import { todayISO } from "@/lib/format";
 import { currentPeriod } from "@/lib/period";
 import { getMonthStartDay } from "@/lib/monthStart";
-import { isBufferSection, isMaintenanceSection, isRealExpense, isSeasonal, monthsLabel, plannedInMonth, sortItems, type BudgetSectionRow } from "@/lib/budget";
+import { isSeasonal, monthsLabel, plannedInMonth, sortItems, type BudgetSectionRow } from "@/lib/budget";
 import { NAV_ICON_PATHS } from "@/lib/navigation";
 import PageHeader from "@/components/PageHeader";
 import PageTabs from "@/components/ui/PageTabs";
 import { BUDGET_TABS } from "@/lib/tabs";
-import StatCard, { StatGrid } from "@/components/ui/StatCard";
+import BudgetStats from "@/components/BudgetStats";
 import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import BudgetList from "./BudgetList";
 import CostSplitCard from "./CostSplitCard";
@@ -62,19 +62,14 @@ export default async function BudgetPage() {
   const month = Number(currentPeriod(todayISO(), await getMonthStartDay(supabase)).slice(5));
   const seasonalIncome = items.filter((i) => isSeasonal(i) && !i.is_estimate && sectionById.get(i.section_id)?.type === "inkomsten");
 
-  const monthlyFor = (predicate: (item: BudgetItem, section: BudgetSectionRow | undefined) => boolean) =>
-    items
-      .filter((item) => predicate(item, sectionById.get(item.section_id)))
-      .reduce((sum, item) => sum + plannedInMonth(item, month), 0);
-
-  const totaalInkomen = monthlyFor((item, s) => s?.type === "inkomsten" && !item.is_estimate);
-  const totaalSparen = monthlyFor((item, s) => s?.role === "sparen" && !item.is_estimate);
-  const totaalUitgaven = monthlyFor((item, s) => isRealExpense(s) && !item.is_estimate);
-  const totaalBuffer = monthlyFor((item, s) => isBufferSection(s) && !item.is_estimate);
-  const totaalOnderhoud = monthlyFor((item, s) => isMaintenanceSection(s) && !item.is_estimate);
-  const heeftBuffer = sections.some(isBufferSection);
-  const heeftOnderhoud = sections.some(isMaintenanceSection);
-  const saldo = totaalInkomen - totaalSparen - totaalUitgaven - totaalOnderhoud - totaalBuffer;
+  const monthlyBySection: Record<string, number> = {};
+  for (const item of items) {
+    if (!item.is_estimate) monthlyBySection[item.section_id] = (monthlyBySection[item.section_id] ?? 0) + plannedInMonth(item, month);
+  }
+  const sumWhere = (predicate: (section: BudgetSectionRow) => boolean) =>
+    sections.filter(predicate).reduce((sum, s) => sum + (monthlyBySection[s.id] ?? 0), 0);
+  const totaalInkomen = sumWhere((s) => s.type === "inkomsten");
+  const totaalUitgaven = sumWhere((s) => s.type === "uitgaven" && s.role !== "sparen");
 
   const yearly = yearlyCosts(
     items,
@@ -93,27 +88,16 @@ export default async function BudgetPage() {
 
       <PageTabs tabs={BUDGET_TABS} active="/dashboard/budget" />
 
-      <StatGrid columns={heeftBuffer && heeftOnderhoud ? 3 : heeftBuffer || heeftOnderhoud ? 5 : 4}>
-        <StatCard
-          label="Inkomen / maand"
-          value={formatCurrency(totaalInkomen)}
-          tone="positive"
-          hint={
-            seasonalIncome.length > 0
-              ? `Telt ook ${seasonalIncome.map((i) => `${i.name} (alleen ${monthsLabel(i.months!)})`).join(", ")} mee in de gekozen maanden`
-              : undefined
-          }
-        />
-        <StatCard label="Sparen / maand" value={formatCurrency(totaalSparen)} tone="positive" />
-        <StatCard label={heeftBuffer || heeftOnderhoud ? "Echte uitgaven / maand" : "Uitgaven / maand"} value={formatCurrency(totaalUitgaven)} />
-        {heeftOnderhoud && <StatCard label="Onderhoud / maand" value={formatCurrency(totaalOnderhoud)} />}
-        {heeftBuffer && <StatCard label="Buffer / maand" value={formatCurrency(totaalBuffer)} tone="muted" />}
-        <StatCard
-          label={`${saldo >= 0 ? "Overschot" : "Tekort"} / maand`}
-          value={formatCurrency(Math.abs(saldo))}
-          tone={saldo >= 0 ? "positive" : "negative"}
-        />
-      </StatGrid>
+      <BudgetStats
+        income={totaalInkomen}
+        incomeHint={
+          seasonalIncome.length > 0
+            ? `Telt ook ${seasonalIncome.map((i) => `${i.name} (alleen ${monthsLabel(i.months!)})`).join(", ")} mee in de gekozen maanden`
+            : undefined
+        }
+        sections={sections}
+        monthlyBySection={monthlyBySection}
+      />
 
       <CollapsibleSection
         id="kostenverdeler"
@@ -122,7 +106,7 @@ export default async function BudgetPage() {
         defaultCollapsed
       >
         <div className="flex flex-col gap-4">
-          <CostSplitCard totaalUitgaven={totaalUitgaven + totaalOnderhoud + totaalBuffer} split={split} myPerson={myPerson} />
+          <CostSplitCard totaalUitgaven={totaalUitgaven} split={split} myPerson={myPerson} />
           <SharedLedger split={split} expenses={sharedExpenses} myPerson={myPerson} />
         </div>
       </CollapsibleSection>

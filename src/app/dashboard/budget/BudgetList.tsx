@@ -3,7 +3,7 @@
 import { Fragment, startTransition, useOptimistic, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatCurrency } from "@/lib/format";
-import { FREQUENTIE_LABEL, isRealExpense, isSeasonal, monthsLabel, placeItem, plannedInMonth, SECTION_GROUPS, sectionGroup, type BudgetSectionRow } from "@/lib/budget";
+import { FREQUENTIE_LABEL, groupTotals, isSeasonal, monthsLabel, placeItem, plannedInMonth, SECTION_GROUP_LABEL, SECTION_GROUPS, sectionGroup, type SectionGroup, type BudgetSectionRow } from "@/lib/budget";
 import ScheduleFields from "./ScheduleFields";
 import { actionErrorMessage } from "@/lib/clientErrors";
 import Input from "@/components/ui/Input";
@@ -20,6 +20,7 @@ import {
   deleteBudgetSection,
   moveBudgetItem,
   moveBudgetSection,
+  setBudgetSectionRole,
   updateBudgetItem,
 } from "./actions";
 import AddBudgetItemForm from "./AddBudgetItemForm";
@@ -35,6 +36,19 @@ type BudgetItem = {
   pay_day?: number | null;
   is_estimate: boolean;
 };
+
+function RoleOptions() {
+  return (
+    <>
+      <option value="normaal">Vaste lasten</option>
+      <option value="wonen">Vaste lasten (woonlasten)</option>
+      <option value="reservering">Reserveringen</option>
+      <option value="onderhoud">Onderhoud</option>
+      <option value="buffer">Onvoorzien</option>
+      <option value="sparen">Sparen</option>
+    </>
+  );
+}
 
 function AddSectionForm({ type }: { type: "inkomsten" | "uitgaven" }) {
   const [open, setOpen] = useState(false);
@@ -65,12 +79,8 @@ function AddSectionForm({ type }: { type: "inkomsten" | "uitgaven" }) {
           <Input label="Naam" name="label" required />
         </div>
         {type === "uitgaven" && (
-          <Select label="Soort" name="role" defaultValue="normaal">
-            <option value="normaal">Normale uitgave</option>
-            <option value="sparen">Sparen</option>
-            <option value="wonen">Woonlasten</option>
-            <option value="onderhoud">Onderhoud</option>
-            <option value="buffer">Buffer</option>
+          <Select label="Kopje" name="role" defaultValue="normaal">
+            <RoleOptions />
           </Select>
         )}
         {error && <p className="text-xs text-danger sm:col-span-3">{error}</p>}
@@ -82,10 +92,12 @@ function AddSectionForm({ type }: { type: "inkomsten" | "uitgaven" }) {
   );
 }
 
-const GROUP_TITLE = { gewoon: "Echte uitgaven", onderhoud: "Onderhoud", buffer: "Buffer" };
-const GROUP_HINT = {
-  onderhoud: "Wat je opzij zet voor onderhoud. Gaat wel van je overschot af, maar telt niet mee bij Echte uitgaven.",
-  buffer: "Extra ruimte om het jezelf makkelijk te maken. Gaat wel van je overschot af, maar telt niet als echte uitgave.",
+const GROUP_HINT: Record<SectionGroup, string> = {
+  vast: "Wat elke maand doorloopt, zoals verzekeringen, aflossingen en energie.",
+  reservering: "Potjes voor leuke dingen, zoals uitstapjes, uit eten en shoppen.",
+  onderhoud: "Wat je opzij zet voor onderhoud.",
+  buffer: "Extra ruimte voor onvoorziene zaken.",
+  sparen: "Wat je elke maand spaart.",
 };
 
 function GroupHeading({ title, total, hint }: { title: string; total: number; hint: string }) {
@@ -112,6 +124,7 @@ export default function BudgetList({
 }) {
   const [tab, setTab] = useState<"inkomsten" | "uitgaven">("inkomsten");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [roleSectionId, setRoleSectionId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -174,6 +187,25 @@ export default function BudgetList({
     }
   }
 
+  async function handleRoleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!roleSection) return;
+    const role = String(new FormData(e.currentTarget).get("role"));
+    setSaving(true);
+    setError(null);
+    try {
+      const result = await setBudgetSectionRole(roleSection.id, role);
+      if (result.error) return setError(result.error);
+      setRoleSectionId(null);
+      showToast(`${roleSection.label} staat nu bij ${SECTION_GROUP_LABEL[sectionGroup(role)]}.`);
+    } catch (err) {
+      setError(actionErrorMessage(err, "Opslaan mislukt."));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const roleSection = sections.find((s) => s.id === roleSectionId) ?? null;
   const editingItem = items.find((i) => i.id === editingId) ?? null;
 
   function toggleCollapsed(sectionId: string) {
@@ -197,11 +229,11 @@ export default function BudgetList({
       .filter((item) => !item.is_estimate)
       .reduce((sum, item) => sum + plannedInMonth(item, month), 0);
 
-  // Onderhoud en buffer staan onder een eigen kopje onderaan, los van de echte uitgaven.
+  // Uitgaven staan per kopje bij elkaar, in een vaste volgorde.
   const ofTab = sections.filter((s) => s.type === tab);
   const groups = SECTION_GROUPS.map((key) => ofTab.filter((s) => sectionGroup(s.role) === key));
   const tabSections = groups.flat();
-  const showHeadings = groups[1].length > 0 || groups[2].length > 0;
+  const showHeadings = groupTotals(ofTab, {}).split;
   const sumOf = (list: BudgetSectionRow[]) => list.reduce((sum, s) => sum + sectionTotal(s.id), 0);
   const sectionById = new Map(tabSections.map((s) => [s.id, s]));
 
@@ -296,15 +328,9 @@ export default function BudgetList({
           <Fragment key={section.id}>
           {showHeadings && sectionIndex === 0 && (
             <GroupHeading
-              title={GROUP_TITLE[groupKey]}
-              total={sumOf(groupKey === "gewoon" ? group.filter(isRealExpense) : group)}
-              hint={
-                groupKey !== "gewoon"
-                  ? GROUP_HINT[groupKey]
-                  : group.some((s) => s.role === "sparen")
-                    ? "Wat je echt kwijt bent. Sparen staat hier ook bij, maar telt niet mee in dit bedrag."
-                    : "Wat je echt kwijt bent."
-              }
+              title={SECTION_GROUP_LABEL[groupKey]}
+              total={sumOf(group)}
+              hint={GROUP_HINT[groupKey]}
             />
           )}
           <div
@@ -356,10 +382,23 @@ export default function BudgetList({
                   {section.label} <span className="text-muted">({sectionItems.length})</span>
                 </h3>
               </button>
-              <div className="ml-auto flex shrink-0 items-center gap-3 pl-9 sm:pl-0">
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1 pl-9 sm:shrink-0 sm:pl-0">
               <span className="shrink-0 text-right text-sm font-semibold text-foreground">
                 {formatCurrency(definitiefTotal)} / maand
               </span>
+              {section.type === "uitgaven" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setRoleSectionId(section.id);
+                  }}
+                  aria-label={`${section.label} onder een ander kopje zetten`}
+                  className="shrink-0 text-xs text-muted hover:text-foreground"
+                >
+                  Kopje
+                </button>
+              )}
               <ConfirmDeleteButton
                 action={deleteBudgetSection.bind(null, section.id)}
                 label={`Verwijderen${allSectionItems.length > 0 ? ` (${allSectionItems.length} posten)` : ""}`}
@@ -461,6 +500,21 @@ export default function BudgetList({
         )}
 
       <AddSectionForm type={tab} />
+
+      <EditDialog open={roleSection !== null} onClose={() => setRoleSectionId(null)} title={`${roleSection?.label ?? "Hoofdpost"} verplaatsen`}>
+        {roleSection && (
+          <form key={roleSection.id} onSubmit={handleRoleSubmit} className="flex flex-col gap-4">
+            <Select label="Onder welk kopje?" id="section-role" name="role" defaultValue={roleSection.role}>
+              <RoleOptions />
+            </Select>
+            <p className="text-xs text-muted">Alle posten in deze hoofdpost gaan mee.</p>
+            {error && <p className="text-xs text-danger">{error}</p>}
+            <Button type="submit" disabled={saving} className="sm:w-fit">
+              {saving ? "Bezig…" : "Opslaan"}
+            </Button>
+          </form>
+        )}
+      </EditDialog>
 
       <EditDialog open={editingItem !== null} onClose={() => setEditingId(null)} title="Post bewerken">
         {editingItem && (

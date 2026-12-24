@@ -51,7 +51,7 @@ export function averageMonthly(item: BudgetAmount) {
 }
 
 export type BudgetSectionType = "inkomsten" | "uitgaven";
-export type BudgetSectionRole = "normaal" | "sparen" | "wonen" | "onderhoud" | "buffer";
+export type BudgetSectionRole = "normaal" | "sparen" | "wonen" | "reservering" | "onderhoud" | "buffer";
 
 export type BudgetSectionRow = {
   id: string;
@@ -60,29 +60,43 @@ export type BudgetSectionRow = {
   role: BudgetSectionRole;
 };
 
-type SectionKind = Pick<BudgetSectionRow, "type" | "role">;
-
-/** Een extra potje om het jezelf makkelijk te maken: gaat wel van je overschot af, maar is geen echte uitgave. */
-export const isBufferSection = (s: SectionKind | undefined) => s?.type === "uitgaven" && s.role === "buffer";
-
-/** Geld voor onderhoud, met een eigen kopje en totaal naast de echte uitgaven. */
-export const isMaintenanceSection = (s: SectionKind | undefined) => s?.type === "uitgaven" && s.role === "onderhoud";
-
-/** Wat je echt uitgeeft: alle uitgaven, zonder sparen, onderhoud en buffer. */
-export const isRealExpense = (s: SectionKind | undefined) =>
-  s?.type === "uitgaven" && s.role !== "sparen" && s.role !== "onderhoud" && s.role !== "buffer";
-
-/** De kopjes op Vast budget, van boven naar beneden. */
-export const SECTION_GROUPS = ["gewoon", "onderhoud", "buffer"] as const;
+/** De kopjes op Vast budget, van boven naar beneden. De soort 'buffer' heet op het scherm Onvoorzien. */
+export const SECTION_GROUPS = ["vast", "reservering", "onderhoud", "buffer", "sparen"] as const;
 export type SectionGroup = (typeof SECTION_GROUPS)[number];
-export const sectionGroup = (role: string): SectionGroup => (role === "onderhoud" || role === "buffer" ? role : "gewoon");
+
+export const SECTION_GROUP_LABEL: Record<SectionGroup, string> = {
+  vast: "Vaste lasten",
+  reservering: "Reserveringen",
+  onderhoud: "Onderhoud",
+  buffer: "Onvoorzien",
+  sparen: "Sparen",
+};
+
+/** Onder welk kopje een hoofdpost valt: gewone uitgaven en woonlasten zijn vaste lasten. */
+export const sectionGroup = (role: string): SectionGroup => SECTION_GROUPS.find((g) => g === role) ?? "vast";
+
+/**
+ * Het maandbedrag per kopje. `split` is waar zodra er naast vaste lasten en sparen nog een kopje in gebruik is;
+ * daarvóór blijft de pagina de gewone, onverdeelde lijst met uitgaven.
+ */
+export function groupTotals(sections: Pick<BudgetSectionRow, "id" | "type" | "role">[], monthlyBySection: Record<string, number>) {
+  const totals: Record<SectionGroup, number> = { vast: 0, reservering: 0, onderhoud: 0, buffer: 0, sparen: 0 };
+  const present = new Set<SectionGroup>();
+  for (const section of sections) {
+    if (section.type !== "uitgaven") continue;
+    const group = sectionGroup(section.role);
+    present.add(group);
+    totals[group] += monthlyBySection[section.id] ?? 0;
+  }
+  return { totals, present, split: present.has("reservering") || present.has("onderhoud") || present.has("buffer") };
+}
 
 /** Kleuren voor de donutgrafiek op Overzicht — hoofdposten zijn nu vrij benoembaar, dus op volgorde toegekend i.p.v. op naam. */
 export const SECTION_PALETTE = ["#149a5e", "#2f6fb0", "#3f9142", "#9c3f7a", "#2b6f66", "#d99b52"];
 
 /**
- * De nieuwe volgorde van alle hoofdposten van één soort. Onderhoud en buffer staan onderaan onder een eigen kopje,
- * dus een hoofdpost schuift alleen langs hoofdposten uit zijn eigen groep. Verandert er niets, dan is het resultaat null.
+ * De nieuwe volgorde van alle hoofdposten van één soort. Elk kopje houdt zijn eigen volgorde, dus
+ * een hoofdpost schuift alleen langs hoofdposten uit zijn eigen groep. Verandert er niets, dan is het resultaat null.
  */
 export function moveSection(sections: { id: string; role: string }[], id: string, direction: "up" | "down"): string[] | null {
   const current = sections.find((s) => s.id === id);

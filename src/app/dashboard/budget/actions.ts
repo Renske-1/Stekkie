@@ -173,6 +173,17 @@ export async function moveBudgetSection(id: string, direction: "up" | "down") {
   revalidatePath("/dashboard");
 }
 
+/** Zet een hoofdpost met uitgaven onder een ander kopje. De database bewaakt welke soorten er bestaan. */
+export async function setBudgetSectionRole(id: string, role: string): Promise<{ error?: string }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("budget_sections").update({ role }).eq("id", id).eq("type", "uitgaven").select("id");
+  if (error) return { error: friendlyError(error) };
+  if (!data?.length) return { error: "Deze hoofdpost bestaat niet meer. Ververs de pagina." };
+  revalidatePath("/dashboard/budget");
+  revalidatePath("/dashboard");
+  return {};
+}
+
 export async function deleteBudgetSection(id: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("budget_sections").delete().eq("id", id);
