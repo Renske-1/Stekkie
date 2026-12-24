@@ -10,8 +10,9 @@ const DISMISS_KEY = "stekkie-aan-de-slag-weg";
  * "Aan de slag": de eerste stappen met een vinkje bij wat al klaar is. Verdwijnt vanzelf als alles klaar is. Met het
  * kruisje verberg je hem op dit apparaat (de oude welkomstmelding telt niet meer mee).
  */
-export default function GettingStartedCard({ steps }: { steps: GettingStartedStep[] }) {
+export default function GettingStartedCard({ steps, compact = false }: { steps: GettingStartedStep[]; /** Dichtgeklapt, met de stappen achter een tik. */ compact?: boolean }) {
   const [hidden, setHidden] = useState(false);
+  const [open, setOpen] = useState(!compact);
   const done = steps.filter((s) => s.done).length;
 
   useEffect(() => {
@@ -42,12 +43,20 @@ export default function GettingStartedCard({ steps }: { steps: GettingStartedSte
             Aan de slag met Stekkie
           </h2>
           <p className="mt-1 text-xs text-muted">
-            {done} van {steps.length} stappen gedaan. Gebruik je een pagina niet? Verberg die via{" "}
+            {done} van {steps.length} stappen gedaan.
+            {!open && (
+              <button type="button" onClick={() => setOpen(true)} className="ml-1 text-[var(--huis-accent)] underline">
+                Bekijk de stappen
+              </button>
+            )}
+          </p>
+          {open && <p className="mt-1 text-xs text-muted">
+            Gebruik je een pagina niet? Verberg die via{" "}
             <Link href="/dashboard/beheer/onderdelen" className="underline hover:text-[var(--huis-accent)]">
               Instellingen
             </Link>
             .
-          </p>
+          </p>}
         </div>
         <button type="button" onClick={handleDismiss} aria-label="Sluiten" className="shrink-0 rounded-lg p-1 text-muted hover:bg-black/5">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -55,7 +64,7 @@ export default function GettingStartedCard({ steps }: { steps: GettingStartedSte
           </svg>
         </button>
       </div>
-      <ul className="mt-3 divide-y divide-border">
+      {open && <ul className="mt-3 divide-y divide-border">
         {steps.map((step) => (
           <li key={step.key}>
             <Link href={step.href} className="flex items-center gap-3 py-2.5 text-sm hover:opacity-90">
@@ -75,7 +84,7 @@ export default function GettingStartedCard({ steps }: { steps: GettingStartedSte
             </Link>
           </li>
         ))}
-      </ul>
+      </ul>}
     </section>
   );
 }

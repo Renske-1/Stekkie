@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Grip op je huis en huishouden: budget, kosten, sparen, onderhoud en documenten op één plek.",
     start_url: "/dashboard",
     display: "standalone",
-    background_color: "#faf7f2",
-    theme_color: "#faf7f2",
+    background_color: "#f4f9f0",
+    theme_color: "#f4f9f0",
     // Lang indrukken op het icoon (Android): meteen naar een uitgave of de boodschappenlijst.
     shortcuts: [
       { name: "Uitgave toevoegen", short_name: "Uitgave", url: "/dashboard/huishoudboekje?nieuw=1", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },

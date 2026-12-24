@@ -3,7 +3,9 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, daysBetween, formatCurrency, formatDate, monthYearShort, shiftMonth, todayISO } from "@/lib/format";
 import { currentPeriod, dayInPeriod, daysInPeriod, periodRange, periodText } from "@/lib/period";
-import { dailyAllowance } from "@/lib/allowance";
+import { freeToSpend } from "@/lib/freeToSpend";
+import { loadPots } from "@/lib/potsData";
+import { fetchVuilnisOphaaldata } from "@/lib/vuilnis";
 import { sanitizeLayout, visibleBlocks } from "@/lib/overviewLayout";
 import { getMonthStartDay } from "@/lib/monthStart";
 import { loadClosing } from "@/lib/closingData";
@@ -15,7 +17,8 @@ import Card from "@/components/ui/Card";
 import DonutChart from "@/components/charts/DonutChart";
 import LineChart from "@/components/charts/LineChart";
 import { getOverviewPhotoUrl } from "./actions";
-import PageHeader from "@/components/PageHeader";
+import MonthHero from "./MonthHero";
+import PotsCard from "./PotsCard";
 import BudgetStats from "@/components/BudgetStats";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
 import GettingStartedCard from "@/components/GettingStartedCard";
@@ -29,7 +32,6 @@ import MoveInDateForm from "./MoveInDateForm";
 import { AddUnexpectedCostForm } from "./huishoudboekje/CostForms";
 import { expenseCategoriesFrom, expensePostsFrom } from "@/lib/expenseCategories";
 import MonthProgressCard from "./MonthProgressCard";
-import { NAV_ICON_PATHS } from "@/lib/navigation";
 
 export const metadata = { title: "Overzicht" };
 
@@ -42,8 +44,14 @@ function greeting() {
   return "Goedenavond";
 }
 
-function todayLabel() {
-  return new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Amsterdam" }).format(new Date());
+/** De afvalkalender is een externe site: doet die het niet, dan blijft het Overzicht gewoon werken. */
+async function wasteSoon(bagid: string | null) {
+  if (!bagid) return [];
+  try {
+    return await fetchVuilnisOphaaldata(bagid);
+  } catch {
+    return [];
+  }
 }
 
 export default async function OverzichtPage() {
@@ -79,10 +87,10 @@ export default async function OverzichtPage() {
       supabase.from("gifts").select("amount, status"),
       supabase.from("savings_goals").select("month, end_balance").order("month", { ascending: true }),
       supabase.from("house_settings").select("welcome_dismissed, renovation_mode, lock_code_hash, modules_chosen").maybeSingle(),
-      supabase.from("household_settings").select("move_in_date, overview_photo_path").maybeSingle(),
+      supabase.from("household_settings").select("move_in_date, overview_photo_path, vuilnis_bagid").maybeSingle(),
       supabase.from("budget_items").select("*"),
       supabase.from("budget_sections").select("*").order("sort_order").order("created_at", { ascending: true }),
-      supabase.from("unexpected_costs").select("date, amount, category, kind").gte("date", monthStart).lte("date", monthEnd),
+      supabase.from("unexpected_costs").select("date, amount, category, kind, item_id").gte("date", monthStart).lte("date", monthEnd),
       supabase
         .from("bank_transactions")
         .select("date, amount, status, section_id, item_id")
@@ -125,8 +133,8 @@ export default async function OverzichtPage() {
     .filter((e) => e.status === "komt" && e.date >= todayStr && e.date <= soonEnd)
     .map((e) => ({ key: `vast-${e.id}-${e.date}`, date: e.date, title: e.name, amount: e.amount, income: e.kind === "inkomst", href: "/dashboard/huishoudboekje", kind: "vast" as const }));
   for (const o of occurrencesBetween((calendarEvents.data ?? []) as AgendaEvent[], todayStr, addDays(todayStr, 7)).slice(0, 5)) {
-    const time = !o.event.all_day && o.event.start_time ? ` ${shortTime(o.event.start_time)}` : "";
-    soonItems.push({ key: `agenda-${o.event.id}-${o.date}`, date: o.date, title: `${o.event.title}${time}`, href: `/dashboard/agenda?maand=${o.date.slice(0, 7)}`, kind: "agenda" });
+    const time = !o.event.all_day && o.event.start_time ? shortTime(o.event.start_time) : undefined;
+    soonItems.push({ key: `agenda-${o.event.id}-${o.date}`, date: o.date, title: o.event.title, time, href: `/dashboard/agenda?maand=${o.date.slice(0, 7)}`, kind: "agenda" });
   }
   for (const m of mealToday.data ?? []) {
     soonItems.push({ key: `maaltijd-${m.date}`, date: m.date as string, title: m.meal as string, href: "/dashboard/maaltijden", kind: "maaltijd" });
@@ -139,11 +147,21 @@ export default async function OverzichtPage() {
     if (b.daysUntil > 10) continue;
     soonItems.push({ key: `jarig-${b.id}-${b.next}`, date: b.next, title: b.turning ? `${b.name} (wordt ${b.turning})` : b.name, href: "/dashboard/verjaardagen", kind: "verjaardag" });
   }
+  for (const v of await wasteSoon(householdSettings.data?.vuilnis_bagid ?? null)) {
+    if (v.datum < todayStr || v.datum > addDays(todayStr, 3)) continue;
+    soonItems.push({ key: `vuilnis-${v.afvalstroomId}-${v.datum}`, date: v.datum, title: v.label.split(" (")[0], href: "/dashboard/vuilnis", kind: "vuilnis" });
+  }
   soonItems.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
 
-  const overviewPhotoUrl = await getOverviewPhotoUrl(householdSettings.data?.overview_photo_path ?? null);
-
   const sections = (budgetSections.data ?? []) as BudgetSectionRow[];
+  const [overviewPhotoUrl, pots] = await Promise.all([
+    getOverviewPhotoUrl(householdSettings.data?.overview_photo_path ?? null),
+    // Kunnen de potjes niet laden, dan blijft dat blok weg en doet de rest van Overzicht het nog.
+    loadPots(supabase, sections, budgetItems.data ?? [], startDay).catch((error) => {
+      console.error(error);
+      return null;
+    }),
+  ]);
   const sectionById = new Map(sections.map((s) => [s.id, s]));
 
   // Schattingen tellen bewust niet mee — zelfde regel als Vast budget, zodat de twee
@@ -233,6 +251,16 @@ export default async function OverzichtPage() {
     ? Math.min(100, Math.max(0, (daysBetween(eersteMaand, vandaag) / daysBetween(eersteMaand, moveInDate)) * 100))
     : 0;
 
+  const free = freeToSpend({
+    sections,
+    items: budgetItems.data ?? [],
+    month: monthNumber,
+    bank: bankThisMonth.data ?? [],
+    costs: unexpectedCosts.data ?? [],
+    trackedPots: (pots ?? []).filter((p) => p.state).map((p) => p.category),
+  });
+  const daysLeft = daysInPeriod(thisPeriod, startDay) - dayInPeriod(todayDate, startDay) + 1;
+
   const layout = sanitizeLayout(overviewLayout.data?.overview_layout);
 
   const blocks: Record<string, ReactNode> = {
@@ -249,6 +277,7 @@ export default async function OverzichtPage() {
     binnenkort: (
       <SoonCard items={soonItems} today={todayStr} />
     ),
+    potjes: pots && <PotsCard pots={pots} />,
     cijfers: (
       <BudgetStats income={totaalInkomenPerMaand} sections={sections} items={budgetItems.data ?? []} month={monthNumber} />
     ),
@@ -260,7 +289,6 @@ export default async function OverzichtPage() {
           spent={spentThisMonth}
           planned={totaalUitgavenPerMaand}
           progress={monthProgress}
-          allowance={dailyAllowance(monthProgress.remaining, todayDate, thisPeriod, startDay)}
           unsortedCount={monthReview.unsortedCount}
         />
       ),
@@ -395,31 +423,16 @@ export default async function OverzichtPage() {
   };
 
   return (
-    <div className="flex flex-col gap-8">
-      {overviewPhotoUrl ? (
-        <div className="relative h-48 overflow-hidden rounded-xl shadow-sm sm:h-64">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={overviewPhotoUrl} alt="Foto op Overzicht" className="absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
-          <div className="absolute bottom-0 left-0 p-5">
-            <h1 className="text-2xl font-semibold text-white">Overzicht</h1>
-            <p className="text-sm text-white/80">Inkomen, uitgaven en sparen in één oogopslag.</p>
-          </div>
-        </div>
-      ) : (
-        <PageHeader
-          icon={NAV_ICON_PATHS.overzicht}
-          color="accent"
-          title="Overzicht"
-          subtitle={`${greeting()} — ${todayLabel()}. Inkomen, uitgaven en sparen in één oogopslag.`}
-        />
-      )}
+    <div className="flex flex-col gap-6 md:gap-8">
+      <MonthHero greeting={greeting()} result={free} daysLeft={daysLeft} unsortedCount={monthReview.unsortedCount} photoUrl={overviewPhotoUrl} />
 
-      {showGettingStarted && <GettingStartedCard steps={startedSteps} />}
+      {showGettingStarted && !free && <GettingStartedCard steps={startedSteps} />}
 
       {visibleBlocks(layout).map((key) => (
         <Fragment key={key}>{blocks[key]}</Fragment>
       ))}
+
+      {showGettingStarted && free && <GettingStartedCard steps={startedSteps} compact />}
 
       <p className="text-center text-xs text-muted">
         <Link href="/dashboard/beheer/overzicht" className="hover:text-[var(--huis-accent)] hover:underline">

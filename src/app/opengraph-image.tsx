@@ -21,7 +21,7 @@ export default async function OpengraphImage() {
           flexDirection: "column",
           justifyContent: "center",
           padding: "0 96px",
-          background: "radial-gradient(900px 520px at 20% 0%, #1f5a3a, #10140d 70%)",
+          background: "radial-gradient(900px 520px at 20% 0%, #1f5a3a, #0c2f23 70%)",
           color: "#f2f5ee",
         }}
       >

@@ -6,6 +6,7 @@ import { formatCurrency, formatDate, todayISO } from "@/lib/format";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
+import EmptyState from "@/components/ui/EmptyState";
 import EditDialog from "@/components/ui/EditDialog";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { bucketPlan } from "@/lib/savingsGoal";
@@ -63,7 +64,7 @@ export default function BucketList({ buckets }: { buckets: Bucket[] }) {
 
   if (buckets.length === 0) {
     return (
-      <p className="rounded-xl bg-surface p-4 text-sm text-muted shadow-sm">Nog geen spaarpotjes.</p>
+      <EmptyState scene="plant" title="Nog geen spaarpotjes">Maak er een voor iets waar je naartoe spaart.</EmptyState>
     );
   }
 

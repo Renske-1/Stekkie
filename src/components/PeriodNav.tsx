@@ -32,6 +32,27 @@ export default function PeriodNav({
   const range = month ? periodText(month, startDay) : null;
   const monthOfYear = thisMonth.startsWith(year) ? thisMonth : `${year}-01`;
 
+  const months = (
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Kies een maand">
+        {MONTH_NAMES.map((name, i) => {
+          const value = `${year}-${String(i + 1).padStart(2, "0")}`;
+          const active = month === value;
+          return (
+            <Link
+              key={value}
+              href={`${basePath}?maand=${value}`}
+              aria-current={active ? "page" : undefined}
+              className={`rounded-full px-3 py-1 text-xs ${
+                active ? "bg-[var(--huis-accent)] text-white" : "bg-surface text-muted shadow-sm hover:text-foreground"
+              }`}
+            >
+              {name}
+            </Link>
+          );
+        })}
+      </div>
+  );
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -71,24 +92,12 @@ export default function PeriodNav({
         )}
       </div>
 
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Kies een maand">
-        {MONTH_NAMES.map((name, i) => {
-          const value = `${year}-${String(i + 1).padStart(2, "0")}`;
-          const active = month === value;
-          return (
-            <Link
-              key={value}
-              href={`${basePath}?maand=${value}`}
-              aria-current={active ? "page" : undefined}
-              className={`rounded-full px-3 py-1 text-xs ${
-                active ? "bg-[var(--huis-accent)] text-white" : "bg-surface text-muted shadow-sm hover:text-foreground"
-              }`}
-            >
-              {name}
-            </Link>
-          );
-        })}
-      </div>
+      {/* Op de telefoon staan de twaalf maanden achter een tik. */}
+      <details className="-mt-2 sm:hidden">
+        <summary className="flex min-h-11 w-fit cursor-pointer items-center text-sm text-[var(--huis-accent)] underline underline-offset-4">Andere maand kiezen</summary>
+        {months}
+      </details>
+      <div className="max-sm:hidden">{months}</div>
     </div>
   );
 }

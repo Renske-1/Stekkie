@@ -6,6 +6,7 @@ import { daysBetween, formatDate, todayISO } from "@/lib/format";
 import { nextMaintenanceDue } from "@/lib/maintenance";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
+import EmptyState from "@/components/ui/EmptyState";
 import EditDialog from "@/components/ui/EditDialog";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { deleteMaintenanceTask, markMaintenanceDoneToday, updateMaintenanceTask } from "./actions";
@@ -42,7 +43,7 @@ export default function MaintenanceList({ tasks }: { tasks: Task[] }) {
 
   if (tasks.length === 0) {
     return (
-      <p className="rounded-xl bg-surface p-4 text-sm text-muted shadow-sm">Nog geen onderhoudstaken.</p>
+      <EmptyState scene="gereedschap" title="Nog geen onderhoud">Voeg toe wat regelmatig terugkomt, zoals de cv-ketel of de rookmelders. Stekkie herinnert je eraan.</EmptyState>
     );
   }
 

@@ -24,4 +24,12 @@ export async function vulVoorbeeld(db) {
     for (const row of items) await item(id, row);
   }
   await item(await section("Sparen", "uitgaven", "sparen", 9), ["Spaarrekening", 250, "maand"]);
+
+  // Iets voor de komende dagen en in de potjes, zodat Overzicht er gebruikt uitziet.
+  const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+  for (const table of ["calendar_events", "meal_plan", "household_tasks", "reserve_entries", "reserve_pots"]) await db.query(`delete from ${table} where user_id = $1`, [user]);
+  await db.query("insert into calendar_events (user_id, title, date, all_day, start_time) values ($1, 'Tandarts', $2, false, '15:30')", [user, day(1)]);
+  await db.query("insert into meal_plan (user_id, date, meal) values ($1, $2, 'Pasta pesto')", [user, day(0)]);
+  await db.query("insert into household_tasks (user_id, title, due_date) values ($1, 'Ramen lappen', $2)", [user, day(-1)]);
+  await db.query("insert into reserve_pots (user_id, category, start_date, start_amount) values ($1, 'reservering', $2, 1900), ($1, 'onderhoud', $2, 450)", [user, day(0)]);
 }

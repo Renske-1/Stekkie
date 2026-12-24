@@ -7,7 +7,7 @@ type Theme = "light" | "dark";
 function getEffectiveTheme(): Theme {
   const explicit = document.documentElement.dataset.theme;
   if (explicit === "light" || explicit === "dark") return explicit;
-  return "dark";
+  return "light";
 }
 
 export default function ThemeToggle({ className = "" }: { className?: string }) {

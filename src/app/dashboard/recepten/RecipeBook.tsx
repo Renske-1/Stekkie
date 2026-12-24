@@ -4,6 +4,7 @@ import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import Button from "@/components/ui/Button";
+import EmptyState from "@/components/ui/EmptyState";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import Input from "@/components/ui/Input";
 import { formatCurrency } from "@/lib/format";
@@ -53,7 +54,7 @@ export default function RecipeBook({
           {rows.length > 5 && <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Zoek op naam of label" aria-label="Recepten zoeken" className={`${fieldClass} w-48`} />}
         </div>
         {rows.length === 0 ? (
-          <p className="rounded-xl bg-surface p-5 text-sm text-muted shadow-sm">Nog geen recepten. Plak hierboven de link van een recept om te beginnen.</p>
+          <EmptyState scene="pan" title="Nog geen recepten">Plak hierboven de link van een recept om te beginnen.</EmptyState>
         ) : (
           <ul className="flex flex-col divide-y divide-border rounded-xl bg-surface shadow-sm">
             {shown.map((row) => (

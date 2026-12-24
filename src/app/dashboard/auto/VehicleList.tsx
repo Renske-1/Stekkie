@@ -4,6 +4,7 @@ import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import AddCard from "@/components/ui/AddCard";
 import Button from "@/components/ui/Button";
+import EmptyState from "@/components/ui/EmptyState";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import EditDialog from "@/components/ui/EditDialog";
 import Input from "@/components/ui/Input";
@@ -178,9 +179,9 @@ export default function VehicleList({ vehicles, maintenance, today }: { vehicles
       </AddCard>
 
       {vehicles.length === 0 ? (
-        <p className="rounded-xl bg-surface p-5 text-sm text-muted shadow-sm">
-          Nog geen auto. Voeg je auto toe, dan herinnert Stekkie je een maand van tevoren aan de APK en het verlengen van je verzekering.
-        </p>
+        <EmptyState scene="auto" title="Nog geen auto">
+          Voeg je auto toe, dan herinnert Stekkie je een maand van tevoren aan de APK en het verlengen van je verzekering.
+        </EmptyState>
       ) : (
         <div className="flex flex-col gap-4">
           {vehicles.map((v) => (

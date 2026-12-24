@@ -1,25 +1,25 @@
 @import "tailwindcss";
 
 :root {
-  --color-bg: #faf7f2;
+  --color-bg: #f4f9f0;
   --color-surface: #ffffff;
   --color-surface-solid: #ffffff;
-  --color-fg: #23291f;
-  --color-muted: #6b7280;
-  --color-border: #e5e0d8;
-  --color-accent: #149a5e;
-  --color-accent-dark: #0c7548;
-  --color-success: #3f9142;
+  --color-fg: #12382c;
+  --color-muted: #4c5f58;
+  --color-border: #d9e6dc;
+  --color-accent: #17794f;
+  --color-accent-dark: #0f5f3d;
+  --color-success: #1b7f45;
   --color-danger: #dc2626;
 
   /* Decoratieve kleuren voor navigatie-badges/iconen/grafieken (Fase I, bijgewerkt naar het logo). */
   --color-nav-teal: #2b6f66;
   --color-nav-blue: #2f6fb0;
-  --color-nav-gold: #d99b52;
+  --color-nav-gold: #a8651a;
   --color-nav-plum: #9c3f7a;
 
   /* Vaste, donkere navigatiebalk — blijft hetzelfde in licht én donker thema. */
-  --color-sidebar-bg: #23291f;
+  --color-sidebar-bg: #0f5139;
 
   /* Aliassen voor bestaande code, tot alle pagina's zijn omgebouwd (Fase B2). */
   --background: var(--color-bg);
@@ -29,16 +29,23 @@
   --huis-accent-dark: var(--color-accent-dark);
   --huis-groen: var(--color-success);
 
+  /* De groene kop van Overzicht, en de menubalk onderin op de telefoon. */
+  --hero-bg: #1e7d5b;
+  --hero-hill-far: #17684c;
+  --hero-hill-near: #0f5139;
+  --bar-active-bg: #d9f3e5;
+  --bar-active-fg: #0f5139;
+
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --color-bg: #10140d;
+    --color-bg: #0b1f18;
     --color-surface: rgba(255, 255, 255, 0.055);
-    --color-surface-solid: #1a2117;
-    --color-fg: #f2f5ee;
-    --color-muted: #9aa692;
+    --color-surface-solid: #14322a;
+    --color-fg: #eef7f1;
+    --color-muted: #a5bdb3;
     --color-border: rgba(255, 255, 255, 0.11);
     --color-accent: #34c47c;
     --color-accent-dark: #1fa866;
@@ -52,11 +59,11 @@
 }
 
 :root[data-theme="dark"] {
-  --color-bg: #10140d;
+  --color-bg: #0b1f18;
   --color-surface: rgba(255, 255, 255, 0.055);
-  --color-surface-solid: #1a2117;
-  --color-fg: #f2f5ee;
-  --color-muted: #9aa692;
+  --color-surface-solid: #14322a;
+  --color-fg: #eef7f1;
+  --color-muted: #a5bdb3;
   --color-border: rgba(255, 255, 255, 0.11);
   --color-accent: #34c47c;
   --color-accent-dark: #1fa866;
@@ -66,6 +73,16 @@
   --color-nav-blue: #5b9bdc;
   --color-nav-gold: #eec48a;
   --color-nav-plum: #c46aa3;
+}
+
+/* Het menu is in beide thema's donkergroen en gebruikt dus altijd de lichte kleuren voor de iconen. */
+.on-dark {
+  --color-accent: #34c47c;
+  --color-success: #6fd08a;
+  --color-nav-teal: #5fc4b4;
+  --color-nav-blue: #7db8f2;
+  --color-nav-gold: #eec48a;
+  --color-nav-plum: #e08fc3;
 }
 
 @theme inline {
@@ -83,7 +100,7 @@
   --color-nav-blue: var(--color-nav-blue);
   --color-nav-gold: var(--color-nav-gold);
   --color-nav-plum: var(--color-nav-plum);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-nunito);
   --font-mono: var(--font-geist-mono);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 24px -14px rgba(0, 0, 0, 0.22);
   --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.06), 0 14px 32px -12px rgba(0, 0, 0, 0.24);
@@ -93,7 +110,7 @@
 body {
   background: var(--color-bg);
   color: var(--color-fg);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-nunito), Arial, Helvetica, sans-serif;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
@@ -134,7 +151,18 @@ html {
 h1,
 h2,
 h3 {
+  font-weight: 800;
   letter-spacing: -0.015em;
+}
+
+h1 {
+  font-weight: 900;
+}
+
+/* Kopjes van kaarten stonden zo klein als de tekst eronder. */
+h2.text-sm {
+  font-size: 1.0625rem;
+  line-height: 1.375rem;
 }
 
 ::selection {
@@ -148,7 +176,7 @@ h3 {
 
 /* Bestaande kaarten: ruimere hoeken, een haarfijne rand en een zachtere schaduw. */
 .rounded-xl.bg-surface.shadow-sm {
-  border-radius: 1rem;
+  border-radius: 1.25rem;
   box-shadow:
     0 0 0 1px var(--ring-card),
     0 1px 2px rgba(35, 41, 31, 0.04),
@@ -227,6 +255,11 @@ th {
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --hero-bg: #14573f;
+  --hero-hill-far: #104a35;
+  --hero-hill-near: #0c3a2a;
+  --bar-active-bg: #1d5441;
+  --bar-active-fg: #d9f3e5;
   --glow-1: color-mix(in srgb, var(--color-accent) 34%, transparent);
   --glow-2: color-mix(in srgb, var(--color-nav-gold) 18%, transparent);
   --ring-card: rgba(255, 255, 255, 0.1);
@@ -247,7 +280,7 @@ th {
 }
 
 :root[data-theme="dark"] .bg-background\/80 {
-  background-color: rgba(16, 20, 13, 0.72);
+  background-color: rgba(11, 31, 24, 0.72);
 }
 
 /* Glazen kaarten en velden. */
@@ -271,7 +304,7 @@ th {
 }
 
 :root[data-theme="dark"] dialog.bg-surface::backdrop {
-  background: rgba(8, 11, 6, 0.6);
+  background: rgba(4, 14, 10, 0.6);
   backdrop-filter: blur(6px);
 }
 

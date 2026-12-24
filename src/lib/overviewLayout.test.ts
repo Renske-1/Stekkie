@@ -48,8 +48,12 @@ describe("moveBlock", () => {
 });
 
 describe("standaard Overzicht", () => {
-  it("toont zonder eigen keuze alleen de drie rustige blokken (en de bouw)", () => {
-    expect(visibleBlocks(sanitizeLayout(null))).toEqual(["snel", "binnenkort", "maand", "bouw"]);
+  it("toont zonder eigen keuze alleen de rustige blokken (en de bouw)", () => {
+    expect(visibleBlocks(sanitizeLayout(null))).toEqual(["snel", "binnenkort", "potjes", "maand", "bouw"]);
+  });
+
+  it("zet de potjes bij een eerder opgeslagen indeling na Vandaag en binnenkort", () => {
+    expect(sanitizeLayout({ order: ["maand", "binnenkort", "snel"], hidden: [] }).order.slice(0, 4)).toEqual(["maand", "binnenkort", "potjes", "snel"]);
   });
 
   it("houdt een eigen keuze zoals hij was", () => {

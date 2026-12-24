@@ -4,6 +4,7 @@ import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
+import EmptyState from "@/components/ui/EmptyState";
 import EditDialog from "@/components/ui/EditDialog";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { deleteContractor, updateContractor } from "./actions";
@@ -41,7 +42,7 @@ export default function VakmensenList({ rows }: { rows: Contractor[] }) {
 
   if (rows.length === 0) {
     return (
-      <p className="rounded-xl bg-surface p-4 text-sm text-muted shadow-sm">Nog geen vakmensen bewaard.</p>
+      <EmptyState scene="gereedschap" title="Nog geen vakmensen">Bewaar hier wie goed werk leverde, dan vind je het nummer zo terug.</EmptyState>
     );
   }
 

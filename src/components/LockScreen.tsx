@@ -109,7 +109,7 @@ export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
   if (!hasLockCode) return null;
 
   if (locked === null) {
-    return <div aria-hidden="true" className="fixed inset-0 z-[100] bg-[#12160f]" />;
+    return <div aria-hidden="true" className="fixed inset-0 z-[100] bg-[#0c3a2b]" />;
   }
 
   if (!locked) {
@@ -126,7 +126,7 @@ export default function LockScreen({ hasLockCode }: { hasLockCode: boolean }) {
       role="dialog"
       aria-modal="true"
       aria-label="Stekkie is vergrendeld"
-      className="fixed inset-0 z-[100] overflow-y-auto bg-[#12160f]/92 text-white backdrop-blur-2xl"
+      className="fixed inset-0 z-[100] overflow-y-auto bg-[#0c3a2b]/92 text-white backdrop-blur-2xl"
     >
       <div
         aria-hidden="true"

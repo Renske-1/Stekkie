@@ -4,6 +4,7 @@ import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import AddCard from "@/components/ui/AddCard";
 import Button from "@/components/ui/Button";
+import EmptyState from "@/components/ui/EmptyState";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import EditDialog from "@/components/ui/EditDialog";
 import Input from "@/components/ui/Input";
@@ -146,7 +147,9 @@ export default function ContractList({ contracts, today, receiptUrls = {} }: { c
       </AddCard>
 
       {contracts.length === 0 ? (
-        <p className="rounded-xl bg-surface p-5 text-sm text-muted shadow-sm">Nog geen contracten. Voeg je energie-, internet- of verzekeringscontract toe, dan houdt Stekkie de opzegdatum bij.</p>
+        <EmptyState scene="map" title="Nog geen contracten">
+          Voeg je energie-, internet- of verzekeringscontract toe, dan houdt Stekkie de opzegdatum bij.
+        </EmptyState>
       ) : (
         <ul className="flex flex-col divide-y divide-border rounded-xl bg-surface shadow-sm">
           {contracts.map((c) => {

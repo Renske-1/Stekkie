@@ -27,7 +27,8 @@ export type Pot = {
   state: { balance: number; deposited: number; spent: number; since: string; moves: PotMove[] } | null;
 };
 
-const cents = (value: number) => Math.round(value * 100) / 100;
+// "+ 0" maakt van min nul gewoon nul; anders staat er "€ -0,00" op het scherm.
+const cents = (value: number) => Math.round(value * 100) / 100 + 0;
 const normalize = (text: string) => text.trim().toLowerCase();
 
 /** Wat er per categorie volgens Vast budget bij komt in een maand (schattingen tellen niet mee). */

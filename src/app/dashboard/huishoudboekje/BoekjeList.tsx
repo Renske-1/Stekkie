@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { formatCurrency } from "@/lib/format";
 import EditDialog from "@/components/ui/EditDialog";
+import EmptyState from "@/components/ui/EmptyState";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import { DEDUCTIBLE_KINDS, parseDeductible } from "@/lib/deductible";
 import type { PostOption } from "@/lib/expenseCategories";
@@ -35,7 +36,7 @@ export default function BoekjeList({
   const editingRow = rows.find((r) => r.id === editingId) ?? null;
 
   if (rows.length === 0) {
-    return <p className="rounded-xl bg-surface p-5 text-sm text-muted shadow-sm">Nog geen uitgaven in deze maand. Voeg hierboven je eerste toe.</p>;
+    return <EmptyState scene="plant" title="Nog geen uitgaven in deze maand">Voeg hierboven je eerste toe.</EmptyState>;
   }
 
   const days = new Map<string, UnexpectedCost[]>();

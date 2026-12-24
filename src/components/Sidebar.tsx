@@ -77,7 +77,7 @@ export default function Sidebar({
 
   return (
     <>
-      <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between bg-[var(--color-sidebar-bg)] px-4 py-3 text-white md:hidden print:hidden">
+      <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between bg-[var(--hero-bg)] px-4 py-3 text-white md:hidden print:hidden">
         <Link href={TOP_LINK.href}>
           <Logo className="h-8 w-auto" tone="onDark" />
         </Link>
@@ -86,7 +86,7 @@ export default function Sidebar({
 
       <nav
         aria-label="Hoofdmenu"
-        className="fixed inset-x-0 bottom-0 z-30 flex gap-1 border-t border-white/15 bg-[#2e3628] px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] text-white shadow-[0_-6px_20px_rgba(0,0,0,0.35)] md:hidden print:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex gap-1 border-t border-border bg-[var(--color-surface-solid)] px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] text-foreground shadow-[0_-6px_20px_rgba(18,56,44,0.1)] md:hidden print:hidden"
       >
         {[
           { id: "overzicht", href: TOP_LINK.href, label: TOP_LINK.label, icon: TOP_LINK.icon, active: onOverview },
@@ -96,8 +96,8 @@ export default function Sidebar({
             key={item.id}
             href={item.href}
             aria-current={item.active ? "page" : undefined}
-            className={`flex flex-1 flex-col items-center gap-1 rounded-xl py-2 text-xs font-medium transition ${
-              item.active ? "bg-[var(--huis-accent)] text-white" : "text-gray-100 active:bg-white/10"
+            className={`flex flex-1 flex-col items-center gap-1 rounded-2xl py-2 text-xs font-bold transition ${
+              item.active ? "bg-[var(--bar-active-bg)] text-[var(--bar-active-fg)]" : "text-muted active:bg-black/5"
             }`}
           >
             <BarIcon path={item.icon} />
@@ -107,8 +107,8 @@ export default function Sidebar({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className={`flex flex-1 flex-col items-center gap-1 rounded-xl py-2 text-xs font-medium transition ${
-            moreActive ? "bg-[var(--huis-accent)] text-white" : "text-gray-100 active:bg-white/10"
+          className={`flex flex-1 flex-col items-center gap-1 rounded-2xl py-2 text-xs font-bold transition ${
+            moreActive ? "bg-[var(--bar-active-bg)] text-[var(--bar-active-fg)]" : "text-muted active:bg-black/5"
           }`}
         >
           <BarIcon path="M4 6h16M4 12h16M4 18h16" />
@@ -129,7 +129,7 @@ export default function Sidebar({
         // (@property) en het losse `translate`-kenmerk, en Safari op de iPhone schoof het menu daarmee niet
         // in beeld — het scherm werd wel donker, maar het menu bleef buiten beeld. Op de telefoon schuift
         // het menu van rechts in (via "Meer" onderin); vanaf md staat het vast links.
-        className={`print:hidden fixed inset-y-0 right-0 md:right-auto md:left-0 z-50 flex w-64 shrink-0 flex-col justify-between overflow-y-auto bg-gradient-to-b from-[#12160f] to-[#0b0e08] border-l md:border-l-0 md:border-r border-white/5 text-white transition-[transform] duration-200 md:static md:z-auto md:w-60 md:[transform:none] ${
+        className={`on-dark print:hidden fixed inset-y-0 right-0 md:right-auto md:left-0 z-50 flex w-64 shrink-0 flex-col justify-between overflow-y-auto bg-gradient-to-b from-[#0f5139] to-[#0c3a2b] border-l md:border-l-0 md:border-r border-white/5 text-white transition-[transform] duration-200 md:static md:z-auto md:w-60 md:[transform:none] ${
           open ? "[transform:none]" : "[transform:translateX(100%)]"
         }`}
       >

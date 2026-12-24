@@ -15,7 +15,7 @@
   --line: #d8c9ab;
   --border: #efe4cf;
   color: var(--ink);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-nunito), Arial, Helvetica, sans-serif;
   font-size: 10pt;
   line-height: 1.55;
   -webkit-print-color-adjust: exact;
@@ -30,7 +30,7 @@
 
 /* Koppen en titels: een rond, vriendelijk lettertype. */
 .nm-head-font {
-  font-family: var(--font-nunito), var(--font-geist-sans), Arial, sans-serif;
+  font-family: var(--font-nunito), var(--font-nunito), Arial, sans-serif;
   font-weight: 700;
   letter-spacing: -0.01em;
 }

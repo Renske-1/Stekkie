@@ -4,6 +4,7 @@ import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import AddCard from "@/components/ui/AddCard";
 import Button from "@/components/ui/Button";
+import EmptyState from "@/components/ui/EmptyState";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import EditDialog from "@/components/ui/EditDialog";
 import Input from "@/components/ui/Input";
@@ -99,7 +100,7 @@ export default function BirthdayList({ birthdays }: { birthdays: Row[] }) {
       </AddCard>
 
       {birthdays.length === 0 ? (
-        <p className="rounded-xl bg-surface p-5 text-sm text-muted shadow-sm">Nog geen verjaardagen. Voeg de eerste toe, dan herinnert Stekkie je op tijd.</p>
+        <EmptyState scene="cadeau" title="Nog geen verjaardagen">Voeg de eerste toe, dan herinnert Stekkie je op tijd.</EmptyState>
       ) : (
         <ul className="flex flex-col divide-y divide-border rounded-xl bg-surface shadow-sm">
           {birthdays.map((b) => (

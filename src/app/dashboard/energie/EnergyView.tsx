@@ -4,6 +4,7 @@ import { actionErrorMessage } from "@/lib/clientErrors";
 import { useState } from "react";
 import AddCard from "@/components/ui/AddCard";
 import Button from "@/components/ui/Button";
+import EmptyState from "@/components/ui/EmptyState";
 import ConfirmDeleteButton from "@/components/ui/ConfirmDeleteButton";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
@@ -63,9 +64,9 @@ export default function EnergyView({ readings, today }: { readings: StoredReadin
       </AddCard>
 
       {kinds.length === 0 && (
-        <p className="rounded-xl bg-surface p-5 text-sm text-muted shadow-sm">
-          Nog geen meterstanden. Noteer nu je eerste stand en over een paar weken de volgende: dan ziet Stekkie wat je verbruikt. Hoe langer je het bijhoudt, hoe beter de verwachting voor het jaar.
-        </p>
+        <EmptyState scene="stekker" title="Nog geen meterstanden">
+          Noteer nu je eerste stand en over een paar weken de volgende: dan ziet Stekkie wat je verbruikt. Hoe langer je het bijhoudt, hoe beter de verwachting voor het jaar.
+        </EmptyState>
       )}
 
       {kinds.map((kind) => {

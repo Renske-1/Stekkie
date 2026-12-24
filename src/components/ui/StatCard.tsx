@@ -24,8 +24,8 @@ export default function StatCard({
 }) {
   return (
     <Card className="hover-lift fade-up">
-      <p className="text-xs font-medium tracking-wide text-muted uppercase">{label}</p>
-      <p className={`tabular mt-1.5 text-2xl font-semibold tracking-tight ${TONE_CLASS[tone]}`}>{value}</p>
+      <p className="text-sm font-semibold text-muted">{label}</p>
+      <p className={`tabular mt-1.5 text-2xl font-extrabold tracking-tight ${TONE_CLASS[tone]}`}>{value}</p>
       {hint && <div className="mt-1 text-xs text-muted">{hint}</div>}
     </Card>
   );

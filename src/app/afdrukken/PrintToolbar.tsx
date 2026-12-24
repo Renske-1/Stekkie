@@ -33,7 +33,7 @@ export default function PrintToolbar({
   };
 
   return (
-    <div className="nm-noprint sticky top-0 z-20 border-b border-black/10 bg-[#faf7f2]/95 backdrop-blur" style={{ fontFamily: "var(--font-geist-sans), system-ui, sans-serif", color: "#23291f" }}>
+    <div className="nm-noprint sticky top-0 z-20 border-b border-black/10 bg-[#faf7f2]/95 backdrop-blur" style={{ fontFamily: "var(--font-nunito), system-ui, sans-serif", color: "#23291f" }}>
       <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3">
         <Link href={backHref} className="text-sm text-[#6b7566] hover:text-[#23291f]">
           ← Terug
