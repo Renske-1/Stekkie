@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, startTransition, useOptimistic, useState } from "react";
+import { Fragment, startTransition, useOptimistic, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { formatCurrency } from "@/lib/format";
 import { categoryFor, FREQUENTIE_LABEL, groupTotals, isItemCategory, ITEM_CATEGORIES, itemGroup, isSeasonal, monthsLabel, placeItem, plannedInMonth, SECTION_GROUP_LABEL, sectionGroup, type ItemCategory, type BudgetSectionRow } from "@/lib/budget";
@@ -133,6 +133,22 @@ function CategoryTotal({ label, total, included, onToggle }: { label: string; to
   );
 }
 
+const WIDE = "(min-width: 640px)";
+const subscribeWide = (onChange: () => void) => {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+};
+const useIsWide = () => useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => true);
+
+/** Een rustige kleur per categorie, zodat je op je telefoon in één oogopslag ziet wat geen vaste last is. */
+const CATEGORY_STYLE: Record<ItemCategory, string> = {
+  vast: "bg-black/5 text-muted",
+  reservering: "bg-[#2f6fb0]/25 text-foreground",
+  onderhoud: "bg-[#d99b52]/30 text-foreground",
+  buffer: "bg-[#9c3f7a]/25 text-foreground",
+};
+
 /** Zonder `beforeId` verandert alleen de categorie en blijft de volgorde gelijk. */
 type Move = { id: string; sectionId: string; category: ItemCategory | null; beforeId?: string | null };
 
@@ -151,7 +167,9 @@ export default function BudgetList({
   const [roleSectionId, setRoleSectionId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  // Zelf open- of dichtgeklapt. Wat hier niet in staat, is op een telefoon dicht en op een groter scherm open.
+  const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const isWide = useIsWide();
   const [excluded, setExcluded] = useState<ReadonlySet<ItemCategory>>(new Set());
   const [moving, setMoving] = useState(false);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -249,14 +267,7 @@ export default function BudgetList({
   const editingItem = items.find((i) => i.id === editingId) ?? null;
   const editingSection = sections.find((s) => s.id === editingItem?.section_id);
 
-  function toggleCollapsed(sectionId: string) {
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(sectionId)) next.delete(sectionId);
-      else next.add(sectionId);
-      return next;
-    });
-  }
+  const toggleSection = (sectionId: string, open: boolean) => setToggled((prev) => new Map(prev).set(sectionId, open));
 
   // Zolang stap 84 niet in de database staat, bestaat de kolom nog niet en valt er niets te kiezen.
   const canCategorize = tab === "uitgaven" && savedItems.some((item) => item.category !== undefined);
@@ -381,7 +392,12 @@ export default function BudgetList({
 
       {cards.map(({ section, savings, sectionItems, isFirst, isLast }) => {
         const allSectionItems = bySection.get(section.id) ?? [];
-        const isCollapsed = collapsed.has(section.id);
+        const chosen = toggled.get(section.id);
+        const isOpen = chosen ?? isWide;
+        // Zolang je niets koos beslist de schermbreedte, via CSS: zo verspringt er niets bij het laden.
+        const bodyClass = chosen === undefined ? "hidden sm:block" : chosen ? "" : "hidden";
+        // De knoppen van een dichtgeklapte subpost staan op een telefoon alleen maar in de weg.
+        const toolsClass = chosen ? "flex" : "hidden sm:flex";
         const isTarget = drag?.target?.sectionId === section.id;
         return (
           <Fragment key={section.id}>
@@ -402,10 +418,10 @@ export default function BudgetList({
           )}
           <div
             data-section-id={section.id}
-            className={`rounded-xl bg-surface shadow-sm ${isTarget ? "outline-2 outline-[var(--huis-accent)]" : ""}`}
+            className={`rounded-xl bg-surface shadow-sm ${isFirst ? "" : "max-sm:-mt-5"} ${isTarget ? "outline-2 outline-[var(--huis-accent)]" : ""}`}
           >
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">
-              <div className="flex shrink-0 flex-col" role="group" aria-label={`Volgorde van ${section.label}`}>
+              <div className={`${toolsClass} shrink-0 flex-col`} role="group" aria-label={`Volgorde van ${section.label}`}>
                 <button
                   type="button"
                   disabled={moving || isFirst}
@@ -431,8 +447,9 @@ export default function BudgetList({
               </div>
               <button
                 type="button"
-                onClick={() => toggleCollapsed(section.id)}
-                className="flex min-w-[9rem] flex-1 items-center gap-2 text-left"
+                onClick={() => toggleSection(section.id, !isOpen)}
+                aria-expanded={isOpen}
+                className="flex min-w-[7rem] flex-1 items-center gap-2 text-left max-sm:py-1"
               >
                 <svg
                   width="14"
@@ -441,7 +458,7 @@ export default function BudgetList({
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2"
-                  className={`shrink-0 text-muted transition-transform ${isCollapsed ? "-rotate-90" : ""}`}
+                  className={`shrink-0 text-muted transition-transform ${chosen === undefined ? "-rotate-90 sm:rotate-0" : chosen ? "" : "-rotate-90"}`}
                 >
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
                 </svg>
@@ -449,10 +466,12 @@ export default function BudgetList({
                   {section.label} <span className="text-muted">({sectionItems.length})</span>
                 </h3>
               </button>
-              <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1 pl-9 sm:shrink-0 sm:pl-0">
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1 sm:shrink-0">
               <span className="shrink-0 text-right text-sm font-semibold text-foreground">
-                {formatCurrency(sumItems(sectionItems.filter((item) => counts(item, section))))} / maand
+                {formatCurrency(sumItems(sectionItems.filter((item) => counts(item, section))))}
+                <span className="max-sm:hidden"> / maand</span>
               </span>
+              <span className={`${toolsClass} flex-wrap items-center gap-x-3`}>
               {section.type === "uitgaven" && (
                 <button
                   type="button"
@@ -476,9 +495,11 @@ export default function BudgetList({
                 }
                 className="shrink-0 text-xs text-muted hover:text-danger"
               />
+              </span>
               </div>
             </div>
-            {!isCollapsed && (sectionItems.length === 0 ? (
+            <div className={bodyClass}>
+            {sectionItems.length === 0 ? (
               <p className="border-t border-border px-5 py-4 text-sm text-muted">
                 {allSectionItems.length > 0 ? "Alle posten hierin staan nog bij “Nog te bevestigen” hierboven." : "Nog geen posten."}
               </p>
@@ -528,11 +549,14 @@ export default function BudgetList({
                           {item.name}
                         </button>
                         {canCategorize && !savings && (
+                          // Het lijstje ligt onzichtbaar over het label: zo blijft het label klein, zonder dat een iPhone inzoomt.
+                          <span className={`relative mt-1 block w-fit rounded-full px-2 py-0.5 text-xs focus-within:outline-2 focus-within:outline-[var(--huis-accent)] ${CATEGORY_STYLE[itemGroup(item, section) as ItemCategory]}`}>
+                          {SECTION_GROUP_LABEL[itemGroup(item, section)]}
                           <select
                             value={itemGroup(item, section)}
                             onChange={(e) => chooseCategory(item, section, e.target.value)}
                             aria-label={`Categorie van ${item.name}`}
-                            className="mt-1 block max-w-full rounded-md border border-border bg-surface px-1.5 py-1 text-xs text-muted focus:border-[var(--huis-accent)] focus:outline-none"
+                            className="absolute -inset-y-1.5 inset-x-0 w-full cursor-pointer opacity-0"
                           >
                             {ITEM_CATEGORIES.map((c) => (
                               <option key={c} value={c}>
@@ -540,6 +564,7 @@ export default function BudgetList({
                               </option>
                             ))}
                           </select>
+                          </span>
                         )}
                       </td>
                       <td className="px-2 py-2.5 sm:px-5 text-muted">
@@ -566,7 +591,8 @@ export default function BudgetList({
                 </tbody>
               </table>
               </div>
-            ))}
+            )}
+            </div>
           </div>
           </Fragment>
         );

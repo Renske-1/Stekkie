@@ -3,6 +3,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { computeRemindersForUser } from "@/lib/notifications";
 import { sendPush } from "@/lib/push";
 import { resolveHouseholdOwner } from "@/lib/household";
+import { savePotMonths } from "@/lib/potsData";
 import { isAuthorizedCron } from "@/lib/cronAuth";
 import { isAllowedPushEndpoint } from "@/lib/pushEndpoint";
 
@@ -12,6 +13,9 @@ export async function GET(request: NextRequest) {
   }
 
   const supabase = createServiceClient();
+
+  // Los van de meldingen: gaat hier iets mis, dan moeten die gewoon doorgaan. Morgen volgt vanzelf een nieuwe poging.
+  const potjes = await savePotMonths(supabase).catch(() => 0);
 
   const { data: subs, error } = await supabase.from("push_subscriptions").select("*");
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -63,5 +67,5 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  return NextResponse.json({ status: "ok", gebruikers: userIds.length, verstuurd: sent, opgeruimd: removed });
+  return NextResponse.json({ status: "ok", gebruikers: userIds.length, verstuurd: sent, opgeruimd: removed, potjes });
 }

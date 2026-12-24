@@ -14,6 +14,8 @@ import CostSplitCard from "./CostSplitCard";
 import SharedLedger from "./SharedLedger";
 import YearlyCostsCard from "./YearlyCostsCard";
 import { yearlyCosts } from "@/lib/yearlyCosts";
+import { loadPots } from "@/lib/potsData";
+import PotsPanel from "./PotsPanel";
 
 export const metadata = { title: "Vast budget" };
 
@@ -60,7 +62,9 @@ export default async function BudgetPage() {
     method: (splitData?.method ?? "inkomen") as "inkomen" | "gelijk",
   };
 
-  const month = Number(currentPeriod(todayISO(), await getMonthStartDay(supabase)).slice(5));
+  const startDay = await getMonthStartDay(supabase);
+  const month = Number(currentPeriod(todayISO(), startDay).slice(5));
+  const pots = await loadPots(supabase, sections, items, startDay);
   const seasonalIncome = items.filter((i) => isSeasonal(i) && !i.is_estimate && sectionById.get(i.section_id)?.type === "inkomsten");
 
   const monthlyBySection: Record<string, number> = {};
@@ -100,6 +104,12 @@ export default async function BudgetPage() {
         items={items}
         month={month}
       />
+
+      {pots?.some((p) => p.perMonth > 0 || p.state) && (
+        <CollapsibleSection id="potjes" title="Potjes" subtitle="Wat je opzij hebt gezet, wat eruit is gegaan en wat er nog in zit.">
+          <PotsPanel pots={pots} />
+        </CollapsibleSection>
+      )}
 
       <CollapsibleSection
         id="kostenverdeler"

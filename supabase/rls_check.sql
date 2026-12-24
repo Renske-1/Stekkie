@@ -15,7 +15,7 @@ begin
     'savings_goals', 'savings_buckets', 'savings_bucket_entries', 'household_split', 'shared_expenses',
     'purchases', 'planning_tasks', 'maintenance_tasks', 'shopping_items', 'contractors', 'documents',
     'photos', 'inspirations', 'household_settings', 'household_members', 'house_settings',
-    'bank_transactions', 'bank_rules', 'calendar_events', 'calendar_feeds', 'noodmap_items', 'noodmap_viewers', 'kid_profiles', 'kid_transactions', 'kid_goals', 'kid_goal_deposits', 'kid_subscriptions', 'kid_birthdays', 'kid_events', 'push_subscriptions', 'seen_notifications', 'invited_emails', 'error_log', 'contracts', 'household_tasks', 'meal_plan', 'birthdays', 'meter_readings', 'vehicles', 'vehicle_maintenance', 'document_folders', 'recipes'
+    'bank_transactions', 'bank_rules', 'calendar_events', 'calendar_feeds', 'noodmap_items', 'noodmap_viewers', 'kid_profiles', 'kid_transactions', 'kid_goals', 'kid_goal_deposits', 'kid_subscriptions', 'kid_birthdays', 'kid_events', 'push_subscriptions', 'seen_notifications', 'invited_emails', 'error_log', 'contracts', 'household_tasks', 'meal_plan', 'birthdays', 'meter_readings', 'vehicles', 'vehicle_maintenance', 'document_folders', 'recipes', 'reserve_pots', 'reserve_entries'
   ] loop
     tabel := t;
     execute format('select count(*) from public.%I', t) into zichtbaar;

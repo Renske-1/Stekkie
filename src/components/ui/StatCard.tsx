@@ -38,6 +38,7 @@ const COLUMNS: Record<2 | 3 | 4 | 5, string> = {
   5: "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5",
 };
 
-export function StatGrid({ columns, children }: { columns: 2 | 3 | 4 | 5; children: React.ReactNode }) {
-  return <div className={`grid grid-cols-1 gap-4 ${COLUMNS[columns]}`}>{children}</div>;
+/** `compact`: op een telefoon twee kaarten naast elkaar, met een kleiner bedrag. */
+export function StatGrid({ columns, compact = false, children }: { columns: 2 | 3 | 4 | 5; compact?: boolean; children: React.ReactNode }) {
+  return <div className={`grid ${compact ? "grid-cols-2 gap-2 max-sm:[&_.tabular]:text-lg sm:gap-4" : "grid-cols-1 gap-4"} ${COLUMNS[columns]}`}>{children}</div>;
 }

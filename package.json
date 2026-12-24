@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "testhuis": "node testhuis/start.mjs",
     "predev": "node scripts/copy-ocr-assets.mjs",
     "dev": "next dev",
     "prebuild": "node scripts/copy-ocr-assets.mjs",

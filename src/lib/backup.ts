@@ -1,6 +1,8 @@
 import { UserError } from "@/lib/userError";
 import { createServiceClient } from "./supabase/service";
 import { checkBackup, type BackupReport } from "./backupCheck";
+import { fetchAll } from "./fetchAll";
+import { compareRows, RESTORE_PARTS, type RestorePartPreview, type Row } from "./restore";
 
 export const BACKUP_BUCKET = "backups";
 export const KEEP_BACKUPS = 12;
@@ -12,6 +14,8 @@ type TableDef = { name: string; orderBy: string };
 export const BACKUP_TABLES: TableDef[] = [
   { name: "budget_sections", orderBy: "id" },
   { name: "budget_items", orderBy: "id" },
+  { name: "reserve_pots", orderBy: "id" },
+  { name: "reserve_entries", orderBy: "id" },
   { name: "build_costs", orderBy: "id" },
   { name: "unexpected_costs", orderBy: "id" },
   { name: "extra_income", orderBy: "id" },
@@ -106,7 +110,7 @@ async function pruneBackups(admin: Admin) {
 }
 
 /** Maakt een volledige back-up van alle gegevens (niet van de foto's/documenten zelf) en bewaart de laatste 12. */
-export async function createBackup() {
+export async function createBackup({ prune = true } = {}) {
   const admin = createServiceClient();
   await ensureBucket(admin);
 
@@ -138,10 +142,21 @@ export async function createBackup() {
     .upload(name, new Blob([body], { type: "application/json" }), { contentType: "application/json" });
   if (error) throw new Error(`Back-up opslaan mislukt: ${error.message}`);
 
-  await pruneBackups(admin);
+  if (prune) await pruneBackups(admin);
 
   const rows = Object.values(tables).reduce((sum, list) => sum + list.length, 0);
   return { name, bytes: body.length, rows, errors };
+}
+
+async function readBackup(admin: Admin, name: string): Promise<unknown> {
+  if (!/^backup-[\d-]+\.json$/.test(name)) throw new UserError("Ongeldige back-up.");
+  const { data: file, error } = await admin.storage.from(BACKUP_BUCKET).download(name);
+  if (error || !file) throw new UserError("De back-up kon niet worden opgehaald.");
+  try {
+    return JSON.parse(await file.text());
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -149,18 +164,8 @@ export async function createBackup() {
  * Zet niets terug; het laat alleen zien dat een herstel mogelijk zou zijn.
  */
 export async function verifyBackup(name: string): Promise<BackupReport> {
-  if (!/^backup-[\d-]+\.json$/.test(name)) throw new UserError("Ongeldige back-up.");
   const admin = createServiceClient();
-
-  const { data: file, error } = await admin.storage.from(BACKUP_BUCKET).download(name);
-  if (error || !file) throw new UserError("De back-up kon niet worden opgehaald.");
-
-  let content: unknown = null;
-  try {
-    content = JSON.parse(await file.text());
-  } catch {
-    content = null;
-  }
+  const content = await readBackup(admin, name);
 
   const liveCounts: Record<string, number | null> = {};
   await Promise.all(
@@ -171,6 +176,56 @@ export async function verifyBackup(name: string): Promise<BackupReport> {
   );
 
   return checkBackup(content, BACKUP_TABLES.map((t) => t.name), liveCounts, new Date());
+}
+
+/** Vergelijkt een back-up met wat dit huishouden nu heeft, per onderdeel. */
+async function compareBackup(admin: Admin, name: string, ownerId: string) {
+  const content = (await readBackup(admin, name)) as { tables?: Record<string, unknown> } | null;
+  const tables = content?.tables;
+  if (!tables) throw new UserError("Deze back-up kon niet worden gelezen.");
+  return Promise.all(
+    RESTORE_PARTS.map(async (part) => ({
+      key: part.key as string,
+      label: part.label as string,
+      tables: await Promise.all(
+        part.tables.map(async (table) => {
+          if (!Array.isArray(tables[table]) || tables[table].length === 0) return { table, missing: [], changed: [] };
+          const live = await fetchAll<Row>((a, b) => admin.from(table).select("*").eq("user_id", ownerId).order("id").range(a, b));
+          if (live.error) throw new Error(`Vergelijken met ${table} mislukt: ${live.error.message}`);
+          return { table, ...compareRows(tables[table], live.data, ownerId) };
+        }),
+      ),
+    })),
+  );
+}
+
+export async function previewRestore(name: string, ownerId: string): Promise<RestorePartPreview[]> {
+  const parts = await compareBackup(createServiceClient(), name, ownerId);
+  return parts.map(({ key, label, tables }) => ({
+    key,
+    label,
+    missing: tables.reduce((sum, t) => sum + t.missing.length, 0),
+    changed: tables.reduce((sum, t) => sum + t.changed.length, 0),
+  }));
+}
+
+/**
+ * Zet de gekozen onderdelen van één huishouden terug. Maakt eerst een nieuwe back-up, zodat ook dit weer terug te
+ * draaien is. Er wordt nooit iets verwijderd, en het lukt helemaal of helemaal niet (zie restore_rows in schema.sql).
+ */
+export async function restoreBackup(name: string, ownerId: string, keys: string[], overwrite: boolean): Promise<number> {
+  const admin = createServiceClient();
+  const parts = (await compareBackup(admin, name, ownerId)).filter((p) => keys.includes(p.key));
+  const tables = parts.flatMap((p) => p.tables.map((t) => ({ table: t.table, rows: overwrite ? [...t.missing, ...t.changed] : t.missing }))).filter((t) => t.rows.length > 0);
+  if (tables.length === 0) throw new UserError("Er is niets om terug te zetten.");
+
+  const safety = await createBackup({ prune: false });
+  if (safety.errors.length > 0) throw new UserError("Er kon vooraf geen volledige back-up worden gemaakt, dus er is niets teruggezet. Is stap 85 al uitgevoerd in Supabase?");
+
+  const { data, error } = await admin.rpc("restore_rows", { p_owner: ownerId, p_tables: tables, p_overwrite: overwrite });
+  if (error?.code === "PGRST202") throw new UserError("Terugzetten werkt pas als stap 85 in Supabase is uitgevoerd.");
+  if (error) throw new Error(`Back-up terugzetten mislukt: ${error.message}`);
+  return Number(data);
 }
 
 export async function getBackupDownloadUrl(name: string) {

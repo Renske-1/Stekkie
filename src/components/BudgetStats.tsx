@@ -20,7 +20,7 @@ export default function BudgetStats({
   const saldo = income - expenses - totals.sparen;
 
   return (
-    <StatGrid columns={4}>
+    <StatGrid columns={4} compact>
       <StatCard label="Inkomen / maand" value={formatCurrency(income)} tone="positive" hint={incomeHint} />
       <StatCard label="Vaste lasten / maand" value={formatCurrency(expenses)} />
       <StatCard label="Sparen / maand" value={formatCurrency(totals.sparen)} tone="positive" />

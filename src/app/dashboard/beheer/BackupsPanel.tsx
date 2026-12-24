@@ -6,7 +6,9 @@ import { useToast } from "@/components/ToastProvider";
 import Button from "@/components/ui/Button";
 import type { BackupFile } from "@/lib/backup";
 import type { BackupReport } from "@/lib/backupCheck";
-import { checkBackupAction, createBackupNow, getBackupUrl } from "./backupActions";
+import type { RestorePartPreview } from "@/lib/restore";
+import { checkBackupAction, createBackupNow, getBackupUrl, previewRestoreAction } from "./backupActions";
+import RestoreDialog from "./RestoreDialog";
 
 const dateTime = new Intl.DateTimeFormat("nl-NL", {
   dateStyle: "medium",
@@ -22,6 +24,8 @@ export default function BackupsPanel({ backups }: { backups: BackupFile[] }) {
   const { showToast } = useToast();
   const [creating, setCreating] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [comparing, setComparing] = useState<string | null>(null);
+  const [restore, setRestore] = useState<{ backup: BackupFile; parts: RestorePartPreview[] } | null>(null);
   const [checking, setChecking] = useState<string | null>(null);
   const [report, setReport] = useState<{ name: string; result: BackupReport } | null>(null);
 
@@ -33,6 +37,17 @@ export default function BackupsPanel({ backups }: { backups: BackupFile[] }) {
       showToast(actionErrorMessage(err, "Controleren mislukt."), "error");
     } finally {
       setChecking(null);
+    }
+  }
+
+  async function handlePreview(backup: BackupFile) {
+    setComparing(backup.name);
+    try {
+      setRestore({ backup, parts: await previewRestoreAction(backup.name) });
+    } catch (err) {
+      showToast(actionErrorMessage(err, "Vergelijken mislukt."), "error");
+    } finally {
+      setComparing(null);
     }
   }
 
@@ -93,7 +108,15 @@ export default function BackupsPanel({ backups }: { backups: BackupFile[] }) {
                   <p className="text-foreground">{backup.createdAt ? dateTime.format(new Date(backup.createdAt)) : backup.name}</p>
                   <p className="text-xs text-muted">{formatSize(backup.bytes)}</p>
                 </div>
-                <div className="flex shrink-0 gap-4">
+                <div className="flex flex-wrap justify-end gap-x-4 gap-y-2">
+                  <button
+                    type="button"
+                    disabled={comparing !== null}
+                    onClick={() => handlePreview(backup)}
+                    className="text-xs text-[var(--huis-accent)] hover:underline disabled:opacity-60"
+                  >
+                    {comparing === backup.name ? "Bezig…" : "Terugzetten"}
+                  </button>
                   <button
                     type="button"
                     disabled={checking === backup.name}
@@ -140,9 +163,18 @@ export default function BackupsPanel({ backups }: { backups: BackupFile[] }) {
             <p className="mt-2 text-sm text-danger">Deze back-up kon niet worden gelezen. Maak een nieuwe en download een kopie.</p>
           )}
           <p className="mt-3 text-xs text-muted">
-            Dit controleert alleen of de back-up leesbaar en compleet is; er wordt niets teruggezet. Terugzetten doe je met een kopie van het bestand en de SQL-editor van Supabase.
+            Dit controleert alleen of de back-up leesbaar en compleet is; er wordt niets teruggezet.
           </p>
         </div>
+      )}
+
+      {restore && (
+        <RestoreDialog
+          name={restore.backup.name}
+          date={restore.backup.createdAt ? dateTime.format(new Date(restore.backup.createdAt)) : restore.backup.name}
+          parts={restore.parts}
+          onClose={() => setRestore(null)}
+        />
       )}
     </div>
   );
