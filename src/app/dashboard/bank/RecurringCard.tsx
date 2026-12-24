@@ -60,7 +60,7 @@ export default function RecurringCard({ suggestions, sections }: { suggestions: 
                 </p>
               </div>
               <select
-                aria-label={`Hoofdpost voor ${s.name}`}
+                aria-label={`Subpost voor ${s.name}`}
                 value={sectionId}
                 onChange={(e) => setChosen((c) => ({ ...c, [s.key]: e.target.value }))}
                 className="w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-xs sm:w-48"

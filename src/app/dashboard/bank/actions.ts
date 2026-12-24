@@ -76,15 +76,15 @@ export async function addRecurringToBudget(formData: FormData) {
   if (!name || name.length > 120) throw new Error("Geef de post een naam.");
   if (!(amount > 0) || amount > 1_000_000) throw new Error("Het bedrag klopt niet.");
   if (!Number.isInteger(payDay) || payDay < 1 || payDay > 31) throw new Error("De dag van de maand klopt niet.");
-  if (!/^[0-9a-f-]{36}$/.test(sectionId)) throw new Error("Kies een hoofdpost.");
+  if (!/^[0-9a-f-]{36}$/.test(sectionId)) throw new Error("Kies een subpost.");
   if (direction !== "uitgave" && direction !== "inkomst") throw new Error("Onbekende soort.");
   if (txIds.length === 0 || txIds.length > 500 || txIds.some((id) => !/^[0-9a-f-]{36}$/.test(id))) throw new Error("Onbekende regels.");
 
   const supabase = await createClient();
   const { data: section } = await supabase.from("budget_sections").select("id, type").eq("id", sectionId).maybeSingle();
-  if (!section) throw new Error("Hoofdpost niet gevonden.");
+  if (!section) throw new Error("Subpost niet gevonden.");
   if (section.type !== (direction === "inkomst" ? "inkomsten" : "uitgaven")) {
-    throw new Error(direction === "inkomst" ? "Kies een hoofdpost bij Inkomsten." : "Kies een hoofdpost bij Uitgaven.");
+    throw new Error(direction === "inkomst" ? "Kies een subpost bij Inkomsten." : "Kies een subpost bij Uitgaven.");
   }
 
   const { data: item, error } = await supabase
@@ -175,7 +175,7 @@ export async function deleteTransaction(id: string) {
   revalidatePath("/dashboard/bank");
 }
 
-/** Koppelt een ingedeelde uitgave aan een post uit Vast budget (binnen dezelfde hoofdpost), of haalt die koppeling weg. */
+/** Koppelt een ingedeelde uitgave aan een post uit Vast budget (binnen dezelfde subpost), of haalt die koppeling weg. */
 export async function setTransactionItem(id: string, itemId: string | null, alsoSimilar: boolean) {
   if (itemId !== null && !/^[0-9a-f-]{36}$/.test(itemId)) throw new Error("Onbekende post.");
   const supabase = await createClient();
@@ -185,11 +185,11 @@ export async function setTransactionItem(id: string, itemId: string | null, also
     .select("counterparty, description, status, section_id")
     .eq("id", id)
     .maybeSingle();
-  if (findError || !row || row.status !== "vast" || !row.section_id) throw new Error("Deel de regel eerst in bij een hoofdpost.");
+  if (findError || !row || row.status !== "vast" || !row.section_id) throw new Error("Deel de regel eerst in bij een subpost.");
 
   if (itemId) {
     const { data: item } = await supabase.from("budget_items").select("section_id").eq("id", itemId).maybeSingle();
-    if (!item || item.section_id !== row.section_id) throw new Error("Deze post hoort niet bij die hoofdpost.");
+    if (!item || item.section_id !== row.section_id) throw new Error("Deze post hoort niet bij die subpost.");
   }
 
   const { error } = await supabase.from("bank_transactions").update({ item_id: itemId }).eq("id", id);

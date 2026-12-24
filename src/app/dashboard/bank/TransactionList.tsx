@@ -122,7 +122,7 @@ export default function TransactionList({
                       </option>
                     ))}
                 </optgroup>
-                <option value="onvoorzien">Overige uitgave (zonder hoofdpost)</option>
+                <option value="onvoorzien">Overige uitgave (zonder subpost)</option>
                 <option value="genegeerd">Negeren (telt niet mee)</option>
               </select>
               {sectionItems.length > 0 && (

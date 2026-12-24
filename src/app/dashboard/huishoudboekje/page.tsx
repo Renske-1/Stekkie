@@ -53,7 +53,7 @@ export default async function HuishoudboekjePage({
   const sections = (sectionData ?? []) as BudgetSectionRow[];
   const items = (itemData ?? []) as { id: string; name: string; section_id: string; amount: number; frequency: string; months: number[] | null; is_estimate: boolean; pay_day: number | null }[];
 
-  // Wat er begroot is en besteed, per hoofdpost: aankopen uit dit boekje, overige uitgaven en ingelezen bankregels.
+  // Wat er begroot is en besteed, per subpost: aankopen uit dit boekje, overige uitgaven en ingelezen bankregels.
   const { bars, review } = monthBudget({
     month,
     startDay,
@@ -86,7 +86,7 @@ export default async function HuishoudboekjePage({
         icon={NAV_ICON_PATHS.huishoudboekje}
         color="teal"
         title="Huishoudboekje"
-        subtitle="Schrijf elke uitgave meteen op, van boodschappen tot een reparatie bij de garage. Scan een bonnetje en het wordt ingevuld. Zie direct hoeveel je nog over hebt per hoofdpost."
+        subtitle="Schrijf elke uitgave meteen op, van boodschappen tot een reparatie bij de garage. Scan een bonnetje en het wordt ingevuld. Zie direct hoeveel je nog over hebt per subpost."
       />
 
       <BoekjeTabs active="/dashboard/huishoudboekje" />
@@ -115,7 +115,7 @@ export default async function HuishoudboekjePage({
           {bars.length > 0 && (
             <section className="rounded-xl bg-surface p-5 shadow-sm" aria-labelledby="per-post">
               <h2 id="per-post" className="text-sm font-medium text-foreground">
-                Per hoofdpost
+                Per subpost
               </h2>
               <p className="mt-1 text-xs text-muted">Telt uitgaven uit dit boekje en ingelezen bankregels mee.</p>
               <ul className="mt-4 flex flex-col gap-4">
@@ -149,7 +149,7 @@ export default async function HuishoudboekjePage({
                 ))}
                 {otherSpent > 0.004 && (
                   <li className="flex items-baseline justify-between gap-3 text-sm">
-                    <span className="text-foreground">Zonder hoofdpost</span>
+                    <span className="text-foreground">Zonder subpost</span>
                     <span className="tabular text-muted">{formatCurrency(otherSpent)}</span>
                   </li>
                 )}

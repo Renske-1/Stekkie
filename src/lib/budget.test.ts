@@ -16,8 +16,8 @@ describe("monthlyAmount", () => {
   });
 });
 
-describe("kopjes", () => {
-  it("verdeelt uitgaven over de kopjes, los van inkomsten", () => {
+describe("categorieën", () => {
+  it("telt uitgaven per categorie, los van inkomsten", () => {
     expect(["normaal", "wonen", "reservering", "onderhoud", "buffer", "sparen"].map(sectionGroup)).toEqual([
       "vast", "vast", "reservering", "onderhoud", "buffer", "sparen",
     ]);
@@ -29,13 +29,13 @@ describe("kopjes", () => {
     ];
     const post = (section_id: string, amount: number, category?: string) => ({ section_id, amount, category, frequency: "maand", is_estimate: false });
     const items = [post("i", 3000), post("w", 1000), post("v", 200), post("s", 100)];
-    expect(groupTotals(sections, items, 1).split).toBe(false);
+    expect(groupTotals(sections, items, 1).expenses).toBe(1200);
     const met = groupTotals(sections, [...items, post("v", 50, "onderhoud"), { ...post("v", 999, "buffer"), is_estimate: true }], 1);
-    expect(met.split).toBe(true);
+    expect(met.expenses).toBe(1250);
     expect(met.totals).toEqual({ vast: 1200, reservering: 0, onderhoud: 50, buffer: 0, sparen: 100 });
   });
 
-  it("laat de categorie van een post voorgaan op die van de hoofdpost, behalve bij sparen", () => {
+  it("laat de categorie van een post voorgaan op die van de subpost, behalve bij sparen", () => {
     const vast = { type: "uitgaven" as const, role: "normaal" as const };
     expect(itemGroup({}, vast)).toBe("vast");
     expect(itemGroup({ category: "reservering" }, vast)).toBe("reservering");
@@ -47,21 +47,19 @@ describe("kopjes", () => {
     expect(categoryFor("onderhoud", "sparen")).toBeNull();
   });
 
-  it("schuift alleen binnen de eigen groep, met elk kopje op zijn vaste plek", () => {
+  it("schuift subposten binnen één lijst, met sparen apart onderaan", () => {
     const sections = [
       { id: "a", role: "normaal" },
+      { id: "s", role: "sparen" },
       { id: "x", role: "buffer" },
       { id: "b", role: "wonen" },
-      { id: "y", role: "buffer" },
+      { id: "t", role: "sparen" },
     ];
-    expect(moveSection(sections, "b", "up")).toEqual(["b", "a", "x", "y"]);
-    expect(moveSection(sections, "y", "up")).toEqual(["a", "b", "y", "x"]);
+    expect(moveSection(sections, "b", "up")).toEqual(["a", "b", "x", "s", "t"]);
+    expect(moveSection(sections, "t", "up")).toEqual(["a", "x", "b", "t", "s"]);
     expect(moveSection(sections, "b", "down")).toBeNull();
-    expect(moveSection(sections, "x", "up")).toBeNull();
+    expect(moveSection(sections, "s", "up")).toBeNull();
     expect(moveSection(sections, "onbekend", "up")).toBeNull();
-    const metOnderhoud = [...sections, { id: "o", role: "onderhoud" }, { id: "p", role: "onderhoud" }];
-    expect(moveSection(metOnderhoud, "p", "up")).toEqual(["a", "b", "p", "o", "x", "y"]);
-    expect(moveSection(metOnderhoud, "o", "up")).toBeNull();
   });
 });
 

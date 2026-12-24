@@ -19,7 +19,7 @@ export default function AddBudgetItemForm({ sections, canCategorize }: { section
   if (sections.length === 0) {
     return (
       <p className="rounded-xl bg-surface p-4 text-sm text-muted shadow-sm">
-        Voeg eerst een hoofdpost toe om hier een post aan te kunnen toevoegen.
+        Voeg eerst een subpost toe om hier een post aan te kunnen toevoegen.
       </p>
     );
   }
@@ -43,7 +43,7 @@ export default function AddBudgetItemForm({ sections, canCategorize }: { section
   return (
     <AddCard open={open} onOpenChange={setOpen} label="Nieuwe post toevoegen" title="Nieuwe post toevoegen">
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-        <Select label="Hoofdpost" name="section_id" required>
+        <Select label="Subpost" name="section_id" required>
           {sections.map((s) => (
             <option key={s.id} value={s.id}>
               {s.label}

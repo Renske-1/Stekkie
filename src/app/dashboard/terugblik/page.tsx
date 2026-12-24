@@ -214,7 +214,7 @@ export default async function TerugblikPage({
               <p className="text-sm text-foreground">
                 {review.unsortedCount} regel{review.unsortedCount === 1 ? "" : "s"} nog niet ingedeeld
                 {review.unsortedSpent > 0 && <> ({formatCurrency(review.unsortedSpent)} aan uitgaven)</>}. Die tellen mee
-                in het totaal, maar nog niet bij een hoofdpost.{" "}
+                in het totaal, maar nog niet bij een subpost.{" "}
                 <Link href="/dashboard/bank?filter=nieuw" className="text-[var(--huis-accent)] underline">
                   Nu indelen
                 </Link>
@@ -226,14 +226,14 @@ export default async function TerugblikPage({
             <h2 className="text-sm font-medium text-foreground">Uitgaven: gepland en werkelijk</h2>
             <p className="mt-1 text-xs text-muted">
               Gepland is je Vast budget per maand, vermenigvuldigd met het aantal maanden waarvoor je iets hebt ingelezen
-              of ingevoerd ({review.monthsWithData}). Schattingen tellen niet mee. Uitgaven uit het Huishoudboekje tellen mee bij de hoofdpost met
+              of ingevoerd ({review.monthsWithData}). Schattingen tellen niet mee. Uitgaven uit het Huishoudboekje tellen mee bij de subpost met
               dezelfde naam als hun categorie.
             </p>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs text-muted">
-                    <th className="py-2 pr-3 font-normal">Hoofdpost</th>
+                    <th className="py-2 pr-3 font-normal">Subpost</th>
                     <th className="px-3 py-2 text-right font-normal">Gepland</th>
                     <th className="px-3 py-2 text-right font-normal">Werkelijk</th>
                     <th className="px-3 py-2 text-right font-normal">Verschil</th>

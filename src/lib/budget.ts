@@ -60,7 +60,7 @@ export type BudgetSectionRow = {
   role: BudgetSectionRole;
 };
 
-/** De kopjes op Vast budget, van boven naar beneden. De soort 'buffer' heet op het scherm Onvoorzien. */
+/** Waar een uitgave voor is. De soort 'buffer' heet op het scherm Onvoorzien. */
 export const SECTION_GROUPS = ["vast", "reservering", "onderhoud", "buffer", "sparen"] as const;
 export type SectionGroup = (typeof SECTION_GROUPS)[number];
 
@@ -72,30 +72,30 @@ export const SECTION_GROUP_LABEL: Record<SectionGroup, string> = {
   sparen: "Sparen",
 };
 
-/** Onder welk kopje een hoofdpost valt: gewone uitgaven en woonlasten zijn vaste lasten. */
+/** De categorie van een subpost zelf: gewone uitgaven en woonlasten zijn vaste lasten. */
 export const sectionGroup = (role: string): SectionGroup => SECTION_GROUPS.find((g) => g === role) ?? "vast";
 
-/** De categorieën die je per post kunt kiezen. Sparen hoort daar niet bij: dat bepaalt de hoofdpost. */
+/** De categorieën die je per post kunt kiezen. Sparen hoort daar niet bij: dat bepaalt de subpost. */
 export const ITEM_CATEGORIES = ["vast", "reservering", "onderhoud", "buffer"] as const satisfies readonly SectionGroup[];
 export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
 export const isItemCategory = (value: unknown): value is ItemCategory => ITEM_CATEGORIES.some((c) => c === value);
 
-/** Onder welk kopje een post telt: zijn eigen categorie, of anders die van zijn hoofdpost. */
+/** Bij welke categorie een post telt: de zelf gekozen, of anders die van zijn subpost. */
 export function itemGroup(item: { category?: string | null }, section: Pick<BudgetSectionRow, "type" | "role">): SectionGroup {
   const own = sectionGroup(section.role);
   if (section.type !== "uitgaven" || own === "sparen") return own;
   return isItemCategory(item.category) ? item.category : own;
 }
 
-/** Wat er bewaard wordt als een post onder dit kopje komt: niets als dat al het kopje van de hoofdpost is. */
+/** Wat er bewaard wordt bij deze categorie: niets als de subpost die al heeft. */
 export function categoryFor(group: SectionGroup, role: string): ItemCategory | null {
   const own = sectionGroup(role);
   return own === "sparen" || group === own || !isItemCategory(group) ? null : group;
 }
 
 /**
- * Het maandbedrag per kopje, zonder schattingen. `split` is waar zodra er naast vaste lasten en sparen nog een kopje
- * in gebruik is; daarvóór blijft de pagina de gewone, onverdeelde lijst met uitgaven.
+ * Het maandbedrag per categorie, zonder schattingen. `expenses` is alles behalve sparen: dat staat op Vast budget
+ * als één lijst onder Vaste lasten.
  */
 export function groupTotals(
   sections: Pick<BudgetSectionRow, "id" | "type" | "role">[],
@@ -103,34 +103,31 @@ export function groupTotals(
   month: number,
 ) {
   const totals: Record<SectionGroup, number> = { vast: 0, reservering: 0, onderhoud: 0, buffer: 0, sparen: 0 };
-  const expenses = new Map(sections.filter((s) => s.type === "uitgaven").map((s) => [s.id, s]));
-  const present = new Set<SectionGroup>([...expenses.values()].map((s) => sectionGroup(s.role)));
+  const byId = new Map(sections.filter((s) => s.type === "uitgaven").map((s) => [s.id, s]));
   for (const item of items) {
-    const section = expenses.get(item.section_id);
+    const section = byId.get(item.section_id);
     if (!section || item.is_estimate) continue;
-    const group = itemGroup(item, section);
-    present.add(group);
-    totals[group] += plannedInMonth(item, month);
+    totals[itemGroup(item, section)] += plannedInMonth(item, month);
   }
-  return { totals, present, split: present.has("reservering") || present.has("onderhoud") || present.has("buffer") };
+  return { totals, expenses: totals.vast + totals.reservering + totals.onderhoud + totals.buffer };
 }
 
 /** Kleuren voor de donutgrafiek op Overzicht — hoofdposten zijn nu vrij benoembaar, dus op volgorde toegekend i.p.v. op naam. */
 export const SECTION_PALETTE = ["#149a5e", "#2f6fb0", "#3f9142", "#9c3f7a", "#2b6f66", "#d99b52"];
 
 /**
- * De nieuwe volgorde van alle hoofdposten van één soort. Elk kopje houdt zijn eigen volgorde, dus
- * een hoofdpost schuift alleen langs hoofdposten uit zijn eigen groep. Verandert er niets, dan is het resultaat null.
+ * De nieuwe volgorde van alle subposten van inkomsten of uitgaven. Sparen staat apart onderaan, dus een subpost
+ * schuift alleen langs subposten uit zijn eigen lijst. Verandert er niets, dan is het resultaat null.
  */
 export function moveSection(sections: { id: string; role: string }[], id: string, direction: "up" | "down"): string[] | null {
   const current = sections.find((s) => s.id === id);
   if (!current) return null;
-  const idsOf = (group: SectionGroup) => sections.filter((s) => sectionGroup(s.role) === group).map((s) => s.id);
-  const own = sectionGroup(current.role);
+  const idsOf = (savings: boolean) => sections.filter((s) => (s.role === "sparen") === savings).map((s) => s.id);
+  const own = current.role === "sparen";
   const before = idsOf(own);
   const moved = moveInOrder(before, id, direction);
   if (moved === before) return null;
-  return SECTION_GROUPS.flatMap((group) => (group === own ? moved : idsOf(group)));
+  return [false, true].flatMap((savings) => (savings === own ? moved : idsOf(savings)));
 }
 
 /** Posten in de zelf gekozen volgorde. Zonder plek (nieuw, of nooit versleept) staan ze onderaan, op aanmaakdatum. */

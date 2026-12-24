@@ -25,7 +25,7 @@ function parseSchedule(formData: FormData): { frequency: string; months: number[
   return { frequency: "jaar", months, pay_day: day };
 }
 
-/** De gekozen categorie, of null voor "zelfde als de hoofdpost". */
+/** De gekozen categorie, of null voor "zelfde als de subpost". */
 function parseCategory(formData: FormData) {
   const value = formData.get("category");
   return isItemCategory(value) ? value : null;
@@ -82,8 +82,8 @@ export async function confirmBudgetItem(id: string) {
 }
 
 /**
- * Zet een post in een (andere) hoofdpost en categorie, vóór `beforeId` of onderaan. Categorie null is die van de
- * hoofdpost; `beforeId` undefined laat de volgorde zoals hij is. Fouten komen terug als tekst, omdat een
+ * Zet een post in een (andere) subpost en categorie, vóór `beforeId` of onderaan. Categorie null is die van de
+ * subpost; `beforeId` undefined laat de volgorde zoals hij is. Fouten komen terug als tekst, omdat een
  * gegooide fout in de live versie onleesbaar is.
  */
 export async function moveBudgetItem(
@@ -97,7 +97,7 @@ export async function moveBudgetItem(
     supabase.from("budget_items").select("*").eq("id", id).maybeSingle(),
     supabase.from("budget_sections").select("id, type").eq("id", sectionId).maybeSingle(),
   ]);
-  if (!item || !target) return { error: "Deze post of hoofdpost bestaat niet meer. Ververs de pagina." };
+  if (!item || !target) return { error: "Deze post of subpost bestaat niet meer. Ververs de pagina." };
 
   if (category !== null && !isItemCategory(category)) return { error: "Kies een van de vier categorieën." };
 
@@ -133,7 +133,7 @@ export async function moveBudgetItem(
 
   revalidatePath("/dashboard/budget");
   revalidatePath("/dashboard");
-  // Staat de post wel al in de nieuwe hoofdpost, dan is alleen zijn plek daarbinnen niet bewaard: geen foutmelding waard.
+  // Staat de post wel al in de nieuwe subpost, dan is alleen zijn plek daarbinnen niet bewaard: geen foutmelding waard.
   return failed && item.section_id === sectionId ? { error: "De volgorde is niet opgeslagen. Ververs de pagina en probeer het nogmaals." } : {};
 }
 
@@ -151,7 +151,7 @@ export async function addBudgetSection(formData: FormData) {
   if (!label) throw new Error("Vul een naam in.");
 
   const type = String(formData.get("type"));
-  // Nieuwe hoofdpost komt onderaan zijn lijst.
+  // Nieuwe subpost komt onderaan zijn lijst.
   const { data: last } = await supabase
     .from("budget_sections")
     .select("sort_order")
@@ -172,13 +172,13 @@ export async function addBudgetSection(formData: FormData) {
   revalidatePath("/dashboard/budget");
 }
 
-/** Schuift een hoofdpost één plek omhoog of omlaag binnen inkomsten of uitgaven. */
+/** Schuift een subpost één plek omhoog of omlaag binnen inkomsten of uitgaven. */
 export async function moveBudgetSection(id: string, direction: "up" | "down") {
   if (direction !== "up" && direction !== "down") throw new Error("Ongeldige richting.");
   const supabase = await createClient();
 
   const { data: current } = await supabase.from("budget_sections").select("type").eq("id", id).maybeSingle();
-  if (!current) throw new Error("Hoofdpost niet gevonden.");
+  if (!current) throw new Error("Subpost niet gevonden.");
 
   const { data: siblings, error } = await supabase
     .from("budget_sections")
@@ -201,12 +201,12 @@ export async function moveBudgetSection(id: string, direction: "up" | "down") {
   revalidatePath("/dashboard");
 }
 
-/** Zet een hoofdpost met uitgaven onder een ander kopje. De database bewaakt welke soorten er bestaan. */
+/** Verandert de soort van een subpost met uitgaven (gewoon, woonlasten of sparen). De database bewaakt welke soorten er bestaan. */
 export async function setBudgetSectionRole(id: string, role: string): Promise<{ error?: string }> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("budget_sections").update({ role }).eq("id", id).eq("type", "uitgaven").select("id");
   if (error) return { error: friendlyError(error) };
-  if (!data?.length) return { error: "Deze hoofdpost bestaat niet meer. Ververs de pagina." };
+  if (!data?.length) return { error: "Deze subpost bestaat niet meer. Ververs de pagina." };
   revalidatePath("/dashboard/budget");
   revalidatePath("/dashboard");
   return {};
