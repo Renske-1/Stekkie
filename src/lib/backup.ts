@@ -8,7 +8,7 @@ type TableDef = { name: string; orderBy: string };
 
 // Alle tabellen met gebruikersgegevens. Push-abonnementen en uitnodigingen laten we weg: die zijn
 // apparaat- of tijdelijk en zijn na een herstel zo opnieuw aan te maken.
-const BACKUP_TABLES: TableDef[] = [
+export const BACKUP_TABLES: TableDef[] = [
   { name: "budget_sections", orderBy: "id" },
   { name: "budget_items", orderBy: "id" },
   { name: "build_costs", orderBy: "id" },
@@ -49,6 +49,7 @@ const BACKUP_TABLES: TableDef[] = [
   { name: "contracts", orderBy: "id" },
   { name: "household_tasks", orderBy: "id" },
   { name: "meal_plan", orderBy: "id" },
+  { name: "recipes", orderBy: "id" },
   { name: "birthdays", orderBy: "id" },
   { name: "meter_readings", orderBy: "id" },
   { name: "vehicles", orderBy: "id" },
