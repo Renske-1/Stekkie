@@ -113,6 +113,26 @@ function ListHeading({ title, total, hint }: { title: string; total: number; hin
   );
 }
 
+/** Het totaal van één categorie. Met `onToggle` is het een knop die bepaalt of die categorie meetelt in Vaste lasten. */
+function CategoryTotal({ label, total, included, onToggle }: { label: string; total: number; included: boolean; onToggle?: () => void }) {
+  const text = (
+    <span className="min-w-0">
+      <span className="block text-xs text-muted">{label}</span>
+      <span className={`block text-sm font-semibold ${included ? "text-foreground" : "text-muted line-through"}`}>{formatCurrency(total)}</span>
+    </span>
+  );
+  const box = "flex items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2.5 text-left shadow-sm";
+  if (!onToggle) return <div className={box}>{text}</div>;
+  return (
+    <button type="button" role="switch" aria-checked={included} aria-label={`${label} meetellen`} onClick={onToggle} className={`${box} hover:bg-black/5`}>
+      {text}
+      <span aria-hidden="true" className={`flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition ${included ? "bg-[var(--huis-accent)]" : "bg-muted/40"}`}>
+        <span className={`h-4 w-4 rounded-full bg-white transition ${included ? "translate-x-4" : ""}`} />
+      </span>
+    </button>
+  );
+}
+
 /** Zonder `beforeId` verandert alleen de categorie en blijft de volgorde gelijk. */
 type Move = { id: string; sectionId: string; category: ItemCategory | null; beforeId?: string | null };
 
@@ -132,6 +152,7 @@ export default function BudgetList({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [excluded, setExcluded] = useState<ReadonlySet<ItemCategory>>(new Set());
   const [moving, setMoving] = useState(false);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const { showToast } = useToast();
@@ -253,7 +274,19 @@ export default function BudgetList({
   const tabSections = sections.filter((s) => s.type === tab);
   const { totals, expenses } = groupTotals(tabSections, items, month);
   const extraTotals = (["reservering", "onderhoud", "buffer"] as const).filter((c) => totals[c] > 0);
-  const breakdown = extraTotals.map((c) => `${SECTION_GROUP_LABEL[c]} ${formatCurrency(totals[c])}`).join(" · ");
+  // Wat uit staat telt niet mee in de totalen van deze lijst. Alleen wat je ook kunt aanzetten, kan uit staan.
+  const off = extraTotals.filter((c) => excluded.has(c));
+  const counts = (item: BudgetItem, section: BudgetSectionRow) => !off.some((c) => c === itemGroup(item, section));
+  const offLabels = new Intl.ListFormat("nl").format(off.map((c) => SECTION_GROUP_LABEL[c]));
+
+  function toggleExcluded(category: ItemCategory) {
+    setExcluded((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(category)) next.add(category);
+      return next;
+    });
+  }
+
   const cards = [false, true].flatMap((savings) =>
     tabSections
       .filter((s) => (s.role === "sparen") === savings)
@@ -355,9 +388,17 @@ export default function BudgetList({
           {tab === "uitgaven" && isFirst && (
             <ListHeading
               title={savings ? "Sparen" : "Vaste lasten"}
-              total={savings ? totals.sparen : expenses}
-              hint={!savings && breakdown ? `Waarvan ${breakdown}` : undefined}
+              total={savings ? totals.sparen : off.reduce((sum, c) => sum - totals[c], expenses)}
+              hint={!savings && off.length > 0 ? `Zonder ${offLabels}. Met alles erbij is het ${formatCurrency(expenses)}.` : undefined}
             />
+          )}
+          {tab === "uitgaven" && isFirst && !savings && extraTotals.length > 0 && (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <CategoryTotal label="Alleen vaste lasten" total={totals.vast} included />
+              {extraTotals.map((c) => (
+                <CategoryTotal key={c} label={SECTION_GROUP_LABEL[c]} total={totals[c]} included={!excluded.has(c)} onToggle={() => toggleExcluded(c)} />
+              ))}
+            </div>
           )}
           <div
             data-section-id={section.id}
@@ -410,7 +451,7 @@ export default function BudgetList({
               </button>
               <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1 pl-9 sm:shrink-0 sm:pl-0">
               <span className="shrink-0 text-right text-sm font-semibold text-foreground">
-                {formatCurrency(sumItems(sectionItems))} / maand
+                {formatCurrency(sumItems(sectionItems.filter((item) => counts(item, section))))} / maand
               </span>
               {section.type === "uitgaven" && (
                 <button
@@ -449,7 +490,7 @@ export default function BudgetList({
                     <tr
                       key={item.id}
                       data-item-id={item.id}
-                      className={`border-b border-border last:border-0 ${drag?.id === item.id ? "opacity-40" : ""} ${
+                      className={`border-b border-border last:border-0 ${drag?.id === item.id ? "opacity-40" : counts(item, section) ? "" : "opacity-50"} ${
                         !isTarget || !drag?.target
                           ? ""
                           : drag.target.beforeId === item.id
