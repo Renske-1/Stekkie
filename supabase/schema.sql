@@ -1920,3 +1920,8 @@ select u.id, 'Onderhoud', 'uitgaven', 'onderhoud',
 from auth.users u
 where u.email = 'renskeroovers7@gmail.com'
   and not exists (select 1 from budget_sections s where s.user_id = u.id and s.role = 'onderhoud');
+
+-- 84. Vast budget: per post een eigen categorie. Leeg = dezelfde als de hoofdpost ('buffer' heet op het scherm Onvoorzien).
+alter table budget_items add column if not exists category text;
+alter table budget_items drop constraint if exists budget_items_category_check;
+alter table budget_items add constraint budget_items_category_check check (category is null or category in ('vast', 'reservering', 'onderhoud', 'buffer'));

@@ -4,13 +4,14 @@ import { useState } from "react";
 import { type BudgetSectionRow } from "@/lib/budget";
 import { actionErrorMessage } from "@/lib/clientErrors";
 import ScheduleFields from "./ScheduleFields";
+import CategorySelect from "./CategorySelect";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import AddCard from "@/components/ui/AddCard";
 import { addBudgetItem } from "./actions";
 
-export default function AddBudgetItemForm({ sections }: { sections: BudgetSectionRow[] }) {
+export default function AddBudgetItemForm({ sections, canCategorize }: { sections: BudgetSectionRow[]; canCategorize: boolean }) {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +54,7 @@ export default function AddBudgetItemForm({ sections }: { sections: BudgetSectio
           <Input label="Naam" name="name" required />
         </div>
         <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" required />
+        {canCategorize && <CategorySelect />}
         <ScheduleFields />
         <label className="flex items-center gap-2 text-sm text-muted sm:col-span-4">
           <input type="checkbox" name="is_estimate" className="h-4 w-4" />

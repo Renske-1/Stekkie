@@ -1,5 +1,5 @@
 import { formatCurrency } from "@/lib/format";
-import { groupTotals, SECTION_GROUP_LABEL, type BudgetSectionRow } from "@/lib/budget";
+import { type BudgetAmount, groupTotals, SECTION_GROUP_LABEL, type BudgetSectionRow } from "@/lib/budget";
 import StatCard, { StatGrid } from "@/components/ui/StatCard";
 
 /** De maandbedragen per kopje, gelijk op Vast budget en op Overzicht. */
@@ -7,14 +7,16 @@ export default function BudgetStats({
   income,
   incomeHint,
   sections,
-  monthlyBySection,
+  items,
+  month,
 }: {
   income: number;
   incomeHint?: string;
   sections: BudgetSectionRow[];
-  monthlyBySection: Record<string, number>;
+  items: (BudgetAmount & { section_id: string; category?: string | null; is_estimate: boolean })[];
+  month: number;
 }) {
-  const { totals, present, split } = groupTotals(sections, monthlyBySection);
+  const { totals, present, split } = groupTotals(sections, items, month);
   const saldo = income - totals.vast - totals.reservering - totals.onderhoud - totals.buffer - totals.sparen;
   const extra = (["reservering", "onderhoud", "buffer"] as const).filter((g) => present.has(g));
 

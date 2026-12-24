@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
-import { moveSection, placeItem, sortItems } from "@/lib/budget";
+import { isItemCategory, moveSection, placeItem, sortItems } from "@/lib/budget";
 import { todayISO } from "@/lib/format";
 
 /**
@@ -25,10 +25,18 @@ function parseSchedule(formData: FormData): { frequency: string; months: number[
   return { frequency: "jaar", months, pay_day: day };
 }
 
+/** De gekozen categorie, of null voor "zelfde als de hoofdpost". */
+function parseCategory(formData: FormData) {
+  const value = formData.get("category");
+  return isItemCategory(value) ? value : null;
+}
+
 export async function addBudgetItem(formData: FormData) {
   const supabase = await createClient();
 
+  const category = parseCategory(formData);
   const { error } = await supabase.from("budget_items").insert({
+    ...(category ? { category } : {}),
     section_id: String(formData.get("section_id")),
     name: String(formData.get("name")),
     amount: Number(formData.get("amount")),
@@ -48,6 +56,7 @@ export async function updateBudgetItem(id: string, formData: FormData) {
   const { error } = await supabase
     .from("budget_items")
     .update({
+      ...(formData.has("category") ? { category: parseCategory(formData) } : {}),
       section_id: String(formData.get("section_id")),
       name: String(formData.get("name")),
       amount: Number(formData.get("amount")),
@@ -73,10 +82,16 @@ export async function confirmBudgetItem(id: string) {
 }
 
 /**
- * Zet een post in een (andere) hoofdpost, vóór `beforeId` of onderaan. Fouten komen terug als tekst, omdat een
+ * Zet een post in een (andere) hoofdpost en categorie, vóór `beforeId` of onderaan. Categorie null is die van de
+ * hoofdpost; `beforeId` undefined laat de volgorde zoals hij is. Fouten komen terug als tekst, omdat een
  * gegooide fout in de live versie onleesbaar is.
  */
-export async function moveBudgetItem(id: string, sectionId: string, beforeId: string | null): Promise<{ error?: string }> {
+export async function moveBudgetItem(
+  id: string,
+  sectionId: string,
+  category: string | null,
+  beforeId?: string | null,
+): Promise<{ error?: string }> {
   const supabase = await createClient();
   const [{ data: item }, { data: target }] = await Promise.all([
     supabase.from("budget_items").select("*").eq("id", id).maybeSingle(),
@@ -84,11 +99,24 @@ export async function moveBudgetItem(id: string, sectionId: string, beforeId: st
   ]);
   if (!item || !target) return { error: "Deze post of hoofdpost bestaat niet meer. Ververs de pagina." };
 
+  if (category !== null && !isItemCategory(category)) return { error: "Kies een van de vier categorieën." };
+
   if (item.section_id !== sectionId) {
     const { data: source } = await supabase.from("budget_sections").select("type").eq("id", item.section_id).maybeSingle();
     if (source?.type !== target.type) return { error: "Een post kan niet van uitgaven naar inkomsten of andersom." };
-    const { error } = await supabase.from("budget_items").update({ section_id: sectionId }).eq("id", id);
+  }
+  const changes = {
+    ...(item.section_id !== sectionId ? { section_id: sectionId } : {}),
+    ...((item.category ?? null) !== category ? { category } : {}),
+  };
+  if (Object.keys(changes).length > 0) {
+    const { error } = await supabase.from("budget_items").update(changes).eq("id", id);
     if (error) return { error: friendlyError(error) };
+  }
+  if (beforeId === undefined) {
+    revalidatePath("/dashboard/budget");
+    revalidatePath("/dashboard");
+    return {};
   }
 
   const { data: siblings, error: readError } = await supabase

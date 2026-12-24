@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageMonthly, isSeasonal, monthlyAmount, monthsLabel, moveInOrder, moveSection, placeItem, sortItems, groupTotals, sectionGroup, plannedInMonth } from "./budget";
+import { averageMonthly, isSeasonal, monthlyAmount, monthsLabel, moveInOrder, moveSection, placeItem, sortItems, categoryFor, groupTotals, itemGroup, sectionGroup, plannedInMonth } from "./budget";
 
 describe("monthlyAmount", () => {
   it("rekent frequenties om naar een maandbedrag", () => {
@@ -27,11 +27,24 @@ describe("kopjes", () => {
       { id: "v", type: "uitgaven" as const, role: "normaal" as const },
       { id: "s", type: "uitgaven" as const, role: "sparen" as const },
     ];
-    const bedragen = { i: 3000, w: 1000, v: 200, s: 100, r: 50 };
-    expect(groupTotals(sections, bedragen).split).toBe(false);
-    const met = groupTotals([...sections, { id: "r", type: "uitgaven", role: "reservering" }], bedragen);
+    const post = (section_id: string, amount: number, category?: string) => ({ section_id, amount, category, frequency: "maand", is_estimate: false });
+    const items = [post("i", 3000), post("w", 1000), post("v", 200), post("s", 100)];
+    expect(groupTotals(sections, items, 1).split).toBe(false);
+    const met = groupTotals(sections, [...items, post("v", 50, "onderhoud"), { ...post("v", 999, "buffer"), is_estimate: true }], 1);
     expect(met.split).toBe(true);
-    expect(met.totals).toEqual({ vast: 1200, reservering: 50, onderhoud: 0, buffer: 0, sparen: 100 });
+    expect(met.totals).toEqual({ vast: 1200, reservering: 0, onderhoud: 50, buffer: 0, sparen: 100 });
+  });
+
+  it("laat de categorie van een post voorgaan op die van de hoofdpost, behalve bij sparen", () => {
+    const vast = { type: "uitgaven" as const, role: "normaal" as const };
+    expect(itemGroup({}, vast)).toBe("vast");
+    expect(itemGroup({ category: "reservering" }, vast)).toBe("reservering");
+    expect(itemGroup({ category: "onzin" }, vast)).toBe("vast");
+    expect(itemGroup({ category: "reservering" }, { type: "uitgaven", role: "sparen" })).toBe("sparen");
+    expect(categoryFor("reservering", "normaal")).toBe("reservering");
+    expect(categoryFor("vast", "wonen")).toBeNull();
+    expect(categoryFor("vast", "buffer")).toBe("vast");
+    expect(categoryFor("onderhoud", "sparen")).toBeNull();
   });
 
   it("schuift alleen binnen de eigen groep, met elk kopje op zijn vaste plek", () => {

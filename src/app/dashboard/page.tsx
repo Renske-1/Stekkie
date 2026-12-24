@@ -80,7 +80,7 @@ export default async function OverzichtPage() {
       supabase.from("savings_goals").select("month, end_balance").order("month", { ascending: true }),
       supabase.from("house_settings").select("welcome_dismissed, renovation_mode, lock_code_hash, modules_chosen").maybeSingle(),
       supabase.from("household_settings").select("move_in_date, overview_photo_path").maybeSingle(),
-      supabase.from("budget_items").select("id, name, section_id, amount, frequency, months, is_estimate, pay_day"),
+      supabase.from("budget_items").select("*"),
       supabase.from("budget_sections").select("*").order("sort_order").order("created_at", { ascending: true }),
       supabase.from("unexpected_costs").select("date, amount, category, kind").gte("date", monthStart).lte("date", monthEnd),
       supabase
@@ -250,7 +250,7 @@ export default async function OverzichtPage() {
       <SoonCard items={soonItems} today={todayStr} />
     ),
     cijfers: (
-      <BudgetStats income={totaalInkomenPerMaand} sections={sections} monthlyBySection={plannedMonthlyBySection} />
+      <BudgetStats income={totaalInkomenPerMaand} sections={sections} items={budgetItems.data ?? []} month={monthNumber} />
     ),
     maand: (monthReview.monthsWithData > 0 || onvoorzienDezeMaand > 0) && (
         <MonthProgressCard

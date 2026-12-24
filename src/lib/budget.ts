@@ -75,18 +75,42 @@ export const SECTION_GROUP_LABEL: Record<SectionGroup, string> = {
 /** Onder welk kopje een hoofdpost valt: gewone uitgaven en woonlasten zijn vaste lasten. */
 export const sectionGroup = (role: string): SectionGroup => SECTION_GROUPS.find((g) => g === role) ?? "vast";
 
+/** De categorieën die je per post kunt kiezen. Sparen hoort daar niet bij: dat bepaalt de hoofdpost. */
+export const ITEM_CATEGORIES = ["vast", "reservering", "onderhoud", "buffer"] as const satisfies readonly SectionGroup[];
+export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
+export const isItemCategory = (value: unknown): value is ItemCategory => ITEM_CATEGORIES.some((c) => c === value);
+
+/** Onder welk kopje een post telt: zijn eigen categorie, of anders die van zijn hoofdpost. */
+export function itemGroup(item: { category?: string | null }, section: Pick<BudgetSectionRow, "type" | "role">): SectionGroup {
+  const own = sectionGroup(section.role);
+  if (section.type !== "uitgaven" || own === "sparen") return own;
+  return isItemCategory(item.category) ? item.category : own;
+}
+
+/** Wat er bewaard wordt als een post onder dit kopje komt: niets als dat al het kopje van de hoofdpost is. */
+export function categoryFor(group: SectionGroup, role: string): ItemCategory | null {
+  const own = sectionGroup(role);
+  return own === "sparen" || group === own || !isItemCategory(group) ? null : group;
+}
+
 /**
- * Het maandbedrag per kopje. `split` is waar zodra er naast vaste lasten en sparen nog een kopje in gebruik is;
- * daarvóór blijft de pagina de gewone, onverdeelde lijst met uitgaven.
+ * Het maandbedrag per kopje, zonder schattingen. `split` is waar zodra er naast vaste lasten en sparen nog een kopje
+ * in gebruik is; daarvóór blijft de pagina de gewone, onverdeelde lijst met uitgaven.
  */
-export function groupTotals(sections: Pick<BudgetSectionRow, "id" | "type" | "role">[], monthlyBySection: Record<string, number>) {
+export function groupTotals(
+  sections: Pick<BudgetSectionRow, "id" | "type" | "role">[],
+  items: (BudgetAmount & { section_id: string; category?: string | null; is_estimate: boolean })[],
+  month: number,
+) {
   const totals: Record<SectionGroup, number> = { vast: 0, reservering: 0, onderhoud: 0, buffer: 0, sparen: 0 };
-  const present = new Set<SectionGroup>();
-  for (const section of sections) {
-    if (section.type !== "uitgaven") continue;
-    const group = sectionGroup(section.role);
+  const expenses = new Map(sections.filter((s) => s.type === "uitgaven").map((s) => [s.id, s]));
+  const present = new Set<SectionGroup>([...expenses.values()].map((s) => sectionGroup(s.role)));
+  for (const item of items) {
+    const section = expenses.get(item.section_id);
+    if (!section || item.is_estimate) continue;
+    const group = itemGroup(item, section);
     present.add(group);
-    totals[group] += monthlyBySection[section.id] ?? 0;
+    totals[group] += plannedInMonth(item, month);
   }
   return { totals, present, split: present.has("reservering") || present.has("onderhoud") || present.has("buffer") };
 }

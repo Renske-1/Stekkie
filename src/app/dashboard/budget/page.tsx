@@ -27,6 +27,7 @@ type BudgetItem = {
   pay_day?: number | null;
   is_estimate: boolean;
   sort_order?: number | null;
+  category?: string | null;
 };
 
 export default async function BudgetPage() {
@@ -96,7 +97,8 @@ export default async function BudgetPage() {
             : undefined
         }
         sections={sections}
-        monthlyBySection={monthlyBySection}
+        items={items}
+        month={month}
       />
 
       <CollapsibleSection

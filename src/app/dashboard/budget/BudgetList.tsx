@@ -3,8 +3,9 @@
 import { Fragment, startTransition, useOptimistic, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatCurrency } from "@/lib/format";
-import { FREQUENTIE_LABEL, groupTotals, isSeasonal, monthsLabel, placeItem, plannedInMonth, SECTION_GROUP_LABEL, SECTION_GROUPS, sectionGroup, type SectionGroup, type BudgetSectionRow } from "@/lib/budget";
+import { categoryFor, FREQUENTIE_LABEL, groupTotals, isItemCategory, ITEM_CATEGORIES, itemGroup, isSeasonal, monthsLabel, placeItem, plannedInMonth, SECTION_GROUP_LABEL, SECTION_GROUPS, sectionGroup, type ItemCategory, type SectionGroup, type BudgetSectionRow } from "@/lib/budget";
 import ScheduleFields from "./ScheduleFields";
+import CategorySelect from "./CategorySelect";
 import { actionErrorMessage } from "@/lib/clientErrors";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
@@ -35,6 +36,7 @@ type BudgetItem = {
   months?: number[] | null;
   pay_day?: number | null;
   is_estimate: boolean;
+  category?: string | null;
 };
 
 function RoleOptions() {
@@ -100,6 +102,13 @@ const GROUP_HINT: Record<SectionGroup, string> = {
   sparen: "Wat je elke maand spaart.",
 };
 
+/** Wat een post deze maand bijdraagt; null bij een gewone maandelijkse post, want dan is dat het bedrag zelf. */
+function perMonthText(item: BudgetItem, month: number) {
+  const planned = plannedInMonth(item, month);
+  if (isSeasonal(item)) return planned > 0 ? "telt deze maand mee" : "telt deze maand niet mee";
+  return item.frequency === "maand" ? null : `${formatCurrency(planned)} / maand`;
+}
+
 function GroupHeading({ title, total, hint }: { title: string; total: number; hint: string }) {
   return (
     <div className="px-1 pt-2">
@@ -111,6 +120,9 @@ function GroupHeading({ title, total, hint }: { title: string; total: number; hi
     </div>
   );
 }
+
+/** Zonder `beforeId` verandert alleen de categorie en blijft de volgorde gelijk. */
+type Move = { id: string; sectionId: string; category: ItemCategory | null; beforeId?: string | null };
 
 export default function BudgetList({
   sections,
@@ -132,36 +144,52 @@ export default function BudgetList({
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const { showToast } = useToast();
   // Een versleepte post staat meteen op zijn nieuwe plek; lukt opslaan niet, dan springt hij vanzelf terug.
-  const [items, placeOptimistic] = useOptimistic(savedItems, (list, m: DropTarget & { id: string }) =>
-    placeItem(list, m.id, m.sectionId, m.beforeId),
-  );
+  const [items, placeOptimistic] = useOptimistic(savedItems, (list, m: Move) => {
+    const next = list.map((i) => (i.id === m.id ? { ...i, category: m.category } : i));
+    return m.beforeId === undefined ? next : placeItem(next, m.id, m.sectionId, m.beforeId);
+  });
   const { drag, handleProps } = useItemDrag(moveItem);
 
-  function moveItem(id: string, target: DropTarget) {
-    const item = items.find((i) => i.id === id);
-    const visible = items.filter((i) => i.section_id === target.sectionId && !i.is_estimate);
-    const nextId = visible[visible.findIndex((i) => i.id === id) + 1]?.id ?? null;
-    if (!item || target.beforeId === id || (item.section_id === target.sectionId && target.beforeId === nextId)) return;
-    const label = sections.find((s) => s.id === target.sectionId)?.label;
+  function saveMove(move: Move, message: string | null) {
     startTransition(async () => {
-      placeOptimistic({ id, ...target });
+      placeOptimistic(move);
       try {
-        const { error } = await moveBudgetItem(id, target.sectionId, target.beforeId);
+        const { error } = await moveBudgetItem(move.id, move.sectionId, move.category, move.beforeId);
         if (error) showToast(error, "error");
-        else if (item.section_id !== target.sectionId) showToast(`${item.name} staat nu bij ${label}.`);
+        else if (message) showToast(message);
       } catch (err) {
         showToast(actionErrorMessage(err, "Verplaatsen mislukt."), "error");
       }
     });
   }
 
+  function moveItem(id: string, target: DropTarget) {
+    const item = items.find((i) => i.id === id);
+    const from = sections.find((s) => s.id === item?.section_id);
+    const to = sections.find((s) => s.id === target.sectionId);
+    if (!item || !from || !to || target.beforeId === id) return;
+    const sameCard = from.id === to.id && itemGroup(item, from) === target.group;
+    const visible = items.filter((i) => i.section_id === to.id && !i.is_estimate && itemGroup(i, to) === target.group);
+    const nextId = visible[visible.findIndex((i) => i.id === id) + 1]?.id ?? null;
+    if (sameCard && target.beforeId === nextId) return;
+    saveMove(
+      { id, sectionId: to.id, category: categoryFor(target.group, to.role), beforeId: target.beforeId },
+      sameCard ? null : from.id === to.id ? `${item.name} telt nu bij ${SECTION_GROUP_LABEL[target.group]}.` : `${item.name} staat nu bij ${to.label}.`,
+    );
+  }
+
+  function chooseCategory(item: BudgetItem, section: BudgetSectionRow, value: string) {
+    if (!isItemCategory(value)) return;
+    saveMove({ id: item.id, sectionId: section.id, category: categoryFor(value, section.role) }, `${item.name} telt nu bij ${SECTION_GROUP_LABEL[value]}.`);
+  }
+
   /** Met de pijltjestoetsen op het greepje schuift een post binnen zijn hoofdpost. */
-  function handleHandleKey(e: React.KeyboardEvent, item: BudgetItem, list: BudgetItem[]) {
+  function handleHandleKey(e: React.KeyboardEvent, item: BudgetItem, group: SectionGroup, list: BudgetItem[]) {
     if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
     e.preventDefault();
     const index = list.indexOf(item);
     if (e.key === "ArrowUp" ? index === 0 : index === list.length - 1) return;
-    moveItem(item.id, { sectionId: item.section_id, beforeId: (e.key === "ArrowUp" ? list[index - 1] : list[index + 2])?.id ?? null });
+    moveItem(item.id, { sectionId: item.section_id, group, beforeId: (e.key === "ArrowUp" ? list[index - 1] : list[index + 2])?.id ?? null });
   }
 
   async function handleConfirm(id: string) {
@@ -217,6 +245,9 @@ export default function BudgetList({
     });
   }
 
+  // Zolang stap 84 niet in de database staat, bestaat de kolom nog niet en valt er niets te kiezen.
+  const canCategorize = tab === "uitgaven" && savedItems.some((item) => item.category !== undefined);
+
   const bySection = new Map<string, BudgetItem[]>();
   for (const item of items) {
     const list = bySection.get(item.section_id) ?? [];
@@ -224,17 +255,24 @@ export default function BudgetList({
     bySection.set(item.section_id, list);
   }
 
-  const sectionTotal = (sectionId: string) =>
-    (bySection.get(sectionId) ?? [])
-      .filter((item) => !item.is_estimate)
-      .reduce((sum, item) => sum + plannedInMonth(item, month), 0);
+  const sumItems = (list: BudgetItem[]) => list.reduce((sum, item) => sum + plannedInMonth(item, month), 0);
 
-  // Uitgaven staan per kopje bij elkaar, in een vaste volgorde.
-  const ofTab = sections.filter((s) => s.type === tab);
-  const groups = SECTION_GROUPS.map((key) => ofTab.filter((s) => sectionGroup(s.role) === key));
-  const tabSections = groups.flat();
-  const showHeadings = groupTotals(ofTab, {}).split;
-  const sumOf = (list: BudgetSectionRow[]) => list.reduce((sum, s) => sum + sectionTotal(s.id), 0);
+  // Een hoofdpost staat onder zijn eigen kopje, en ook onder elk ander kopje waar een van zijn posten bij telt.
+  const tabSections = sections.filter((s) => s.type === tab);
+  const showHeadings = groupTotals(tabSections, items, month).split;
+  const cards = SECTION_GROUPS.flatMap((groupKey) => {
+    const inGroup = tabSections
+      .map((section) => ({
+        section,
+        groupKey,
+        isHome: sectionGroup(section.role) === groupKey,
+        sectionItems: (bySection.get(section.id) ?? []).filter((item) => !item.is_estimate && itemGroup(item, section) === groupKey),
+      }))
+      .filter((card) => card.isHome || card.sectionItems.length > 0);
+    const homes = inGroup.filter((card) => card.isHome);
+    const groupTotal = inGroup.reduce((sum, card) => sum + sumItems(card.sectionItems), 0);
+    return inGroup.map((card, i) => ({ ...card, isFirst: i === 0, groupTotal, homeIndex: homes.indexOf(card), homeCount: homes.length }));
+  });
   const sectionById = new Map(tabSections.map((s) => [s.id, s]));
 
   const pendingItems = items.filter((item) => item.is_estimate && sectionById.has(item.section_id));
@@ -272,7 +310,7 @@ export default function BudgetList({
         ))}
       </div>
 
-      <AddBudgetItemForm sections={tabSections} />
+      <AddBudgetItemForm sections={tabSections} canCategorize={canCategorize} />
 
       {pendingItems.length > 0 && (
         <div className="rounded-xl border-l-4 border-yellow-500 bg-yellow-500/5 p-5 shadow-sm">
@@ -316,32 +354,27 @@ export default function BudgetList({
         </div>
       )}
 
-      {tabSections.map((section) => {
-        const groupKey = sectionGroup(section.role);
-        const group = groups[SECTION_GROUPS.indexOf(groupKey)];
-        const sectionIndex = group.indexOf(section);
-        const sectionItems = (bySection.get(section.id) ?? []).filter((item) => !item.is_estimate);
+      {cards.map(({ section, groupKey, isHome, sectionItems, isFirst, groupTotal, homeIndex, homeCount }) => {
+        const cardKey = `${section.id}:${groupKey}`;
         const allSectionItems = bySection.get(section.id) ?? [];
-        const isCollapsed = collapsed.has(section.id);
-        const definitiefTotal = sectionTotal(section.id);
+        const isCollapsed = collapsed.has(cardKey);
+        const isTarget = drag?.target?.sectionId === section.id && drag.target.group === groupKey;
         return (
-          <Fragment key={section.id}>
-          {showHeadings && sectionIndex === 0 && (
-            <GroupHeading
-              title={SECTION_GROUP_LABEL[groupKey]}
-              total={sumOf(group)}
-              hint={GROUP_HINT[groupKey]}
-            />
+          <Fragment key={cardKey}>
+          {showHeadings && isFirst && (
+            <GroupHeading title={SECTION_GROUP_LABEL[groupKey]} total={groupTotal} hint={GROUP_HINT[groupKey]} />
           )}
           <div
             data-section-id={section.id}
-            className={`rounded-xl bg-surface shadow-sm ${drag?.target?.sectionId === section.id ? "outline-2 outline-[var(--huis-accent)]" : ""}`}
+            data-group={groupKey}
+            className={`rounded-xl bg-surface shadow-sm ${isTarget ? "outline-2 outline-[var(--huis-accent)]" : ""}`}
           >
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">
+              {isHome && (
               <div className="flex shrink-0 flex-col" role="group" aria-label={`Volgorde van ${section.label}`}>
                 <button
                   type="button"
-                  disabled={moving || sectionIndex === 0}
+                  disabled={moving || homeIndex === 0}
                   onClick={() => handleMove(section.id, "up")}
                   aria-label={`${section.label} omhoog`}
                   className="flex h-5 w-6 items-center justify-center rounded text-muted hover:bg-black/5 hover:text-foreground disabled:opacity-25"
@@ -352,7 +385,7 @@ export default function BudgetList({
                 </button>
                 <button
                   type="button"
-                  disabled={moving || sectionIndex === group.length - 1}
+                  disabled={moving || homeIndex === homeCount - 1}
                   onClick={() => handleMove(section.id, "down")}
                   aria-label={`${section.label} omlaag`}
                   className="flex h-5 w-6 items-center justify-center rounded text-muted hover:bg-black/5 hover:text-foreground disabled:opacity-25"
@@ -362,9 +395,10 @@ export default function BudgetList({
                   </svg>
                 </button>
               </div>
+              )}
               <button
                 type="button"
-                onClick={() => toggleCollapsed(section.id)}
+                onClick={() => toggleCollapsed(cardKey)}
                 className="flex min-w-[9rem] flex-1 items-center gap-2 text-left"
               >
                 <svg
@@ -384,9 +418,9 @@ export default function BudgetList({
               </button>
               <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1 pl-9 sm:shrink-0 sm:pl-0">
               <span className="shrink-0 text-right text-sm font-semibold text-foreground">
-                {formatCurrency(definitiefTotal)} / maand
+                {formatCurrency(sumItems(sectionItems))} / maand
               </span>
-              {section.type === "uitgaven" && (
+              {isHome && section.type === "uitgaven" && (
                 <button
                   type="button"
                   onClick={() => {
@@ -399,6 +433,7 @@ export default function BudgetList({
                   Kopje
                 </button>
               )}
+              {isHome && (
               <ConfirmDeleteButton
                 action={deleteBudgetSection.bind(null, section.id)}
                 label={`Verwijderen${allSectionItems.length > 0 ? ` (${allSectionItems.length} posten)` : ""}`}
@@ -409,11 +444,16 @@ export default function BudgetList({
                 }
                 className="shrink-0 text-xs text-muted hover:text-danger"
               />
+              )}
               </div>
             </div>
             {!isCollapsed && (sectionItems.length === 0 ? (
               <p className="border-t border-border px-5 py-4 text-sm text-muted">
-                {allSectionItems.length > 0 ? "Alle posten hierin staan nog bij “Nog te bevestigen” hierboven." : "Nog geen posten."}
+                {allSectionItems.length === 0
+                  ? "Nog geen posten."
+                  : allSectionItems.every((item) => item.is_estimate)
+                    ? "Alle posten hierin staan nog bij “Nog te bevestigen” hierboven."
+                    : "De posten hierin tellen bij een ander kopje."}
               </p>
             ) : (
               <div className="overflow-x-auto border-t border-border">
@@ -424,7 +464,7 @@ export default function BudgetList({
                       key={item.id}
                       data-item-id={item.id}
                       className={`border-b border-border last:border-0 ${drag?.id === item.id ? "opacity-40" : ""} ${
-                        drag?.target?.sectionId !== section.id
+                        !isTarget || !drag?.target
                           ? ""
                           : drag.target.beforeId === item.id
                             ? "shadow-[inset_0_3px_0_var(--huis-accent)]"
@@ -437,7 +477,7 @@ export default function BudgetList({
                         <button
                           type="button"
                           {...handleProps(item.id)}
-                          onKeyDown={(e) => handleHandleKey(e, item, sectionItems)}
+                          onKeyDown={(e) => handleHandleKey(e, item, groupKey, sectionItems)}
                           aria-label={`${item.name} verslepen`}
                           title="Sleep naar een andere plek"
                           className="flex h-9 w-8 cursor-grab touch-none items-center justify-center text-muted select-none [-webkit-touch-callout:none] hover:text-foreground active:cursor-grabbing"
@@ -460,22 +500,39 @@ export default function BudgetList({
                         >
                           {item.name}
                         </button>
+                        {canCategorize && groupKey !== "sparen" && (
+                          <select
+                            value={groupKey}
+                            onChange={(e) => chooseCategory(item, section, e.target.value)}
+                            aria-label={`Categorie van ${item.name}`}
+                            className="mt-1 block max-w-full rounded-md border border-border bg-surface px-1.5 py-1 text-xs text-muted focus:border-[var(--huis-accent)] focus:outline-none"
+                          >
+                            {ITEM_CATEGORIES.map((c) => (
+                              <option key={c} value={c}>
+                                {SECTION_GROUP_LABEL[c]}
+                              </option>
+                            ))}
+                          </select>
+                        )}
                       </td>
                       <td className="px-2 py-2.5 sm:px-5 text-muted">
                         {formatCurrency(Number(item.amount))} {isSeasonal(item) ? `in ${monthsLabel(item.months!)}` : `/ ${FREQUENTIE_LABEL[item.frequency]}`}
                         {item.pay_day ? ` · op de ${item.pay_day}e` : ""}
+                        <span className="block text-xs text-foreground sm:hidden">{perMonthText(item, month)}</span>
                       </td>
-                      <td className="px-2 py-2.5 sm:px-5 text-right text-foreground">
-                        {isSeasonal(item)
-                          ? plannedInMonth(item, month) > 0
-                            ? "telt deze maand mee"
-                            : "telt deze maand niet mee"
-                          : item.frequency === "maand"
-                            ? "–"
-                            : `${formatCurrency(plannedInMonth(item, month))} / maand`}
-                      </td>
+                      <td className="hidden px-5 py-2.5 text-right text-foreground sm:table-cell">{perMonthText(item, month) ?? "–"}</td>
                       <td className="px-2 py-2.5 sm:px-5 text-right whitespace-nowrap">
-                        <ConfirmDeleteButton action={deleteBudgetItem.bind(null, item.id)} />
+                        <span className="hidden sm:inline">
+                          <ConfirmDeleteButton action={deleteBudgetItem.bind(null, item.id)} />
+                        </span>
+                        <span className="sm:hidden">
+                          <ConfirmDeleteButton
+                            action={deleteBudgetItem.bind(null, item.id)}
+                            label="✕"
+                            ariaLabel={`${item.name} verwijderen`}
+                            className="h-9 w-8 text-sm text-muted hover:text-danger"
+                          />
+                        </span>
                       </td>
                     </tr>
                   ))}
@@ -507,7 +564,7 @@ export default function BudgetList({
             <Select label="Onder welk kopje?" id="section-role" name="role" defaultValue={roleSection.role}>
               <RoleOptions />
             </Select>
-            <p className="text-xs text-muted">Alle posten in deze hoofdpost gaan mee.</p>
+            <p className="text-xs text-muted">De posten gaan mee, behalve posten waarbij je zelf een andere categorie hebt gekozen.</p>
             {error && <p className="text-xs text-danger">{error}</p>}
             <Button type="submit" disabled={saving} className="sm:w-fit">
               {saving ? "Bezig…" : "Opslaan"}
@@ -531,6 +588,7 @@ export default function BudgetList({
             </Select>
             <Input label="Naam" name="name" defaultValue={editingItem.name} required />
             <Input label="Bedrag (€)" type="number" name="amount" step="0.01" min="0" defaultValue={editingItem.amount} required />
+            {canCategorize && <CategorySelect key={`cat-${editingItem.id}`} defaultValue={editingItem.category} />}
             <ScheduleFields key={editingItem.id} defaultFrequency={editingItem.frequency} defaultMonths={editingItem.months ?? null} defaultPayDay={editingItem.pay_day ?? null} />
             <label className="flex items-center gap-2 text-sm text-muted sm:col-span-2">
               <input
