@@ -16,7 +16,6 @@ export default async function BoodschappenPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.boodschappen}
-        color="teal"
         title="Bouwmarktlijst"
         subtitle="Wat je nog moet kopen voor de bouwmarkt of een klus — vink af zodra je het hebt."
       />

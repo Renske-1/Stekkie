@@ -77,7 +77,6 @@ export default async function AgendaPage({
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.agenda}
-        color="accent"
         title="Agenda"
         subtitle="Gedeelde afspraken van jullie huishouden: voor jullie samen of voor één van jullie."
       />

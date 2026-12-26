@@ -14,7 +14,6 @@ export default async function BeheerMaandstartPage() {
     <div className="flex flex-col gap-8">
       <BeheerSubpageHeader
         icon={NAV_ICON_PATHS.agenda}
-        color="blue"
         title="Begin van je maand"
         subtitle="Komt je inkomen rond de 20e binnen? Laat je maand dan op die dag beginnen, zodat alles klopt met hoe jullie echt rondkomen."
       />

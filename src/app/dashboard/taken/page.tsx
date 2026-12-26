@@ -17,7 +17,6 @@ export default async function TakenPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.taken}
-        color="gold"
         title="Taken"
         subtitle="Wie doet wat in huis. Zet een klus op iemands naam of op jullie samen, en vink af zodra het klaar is."
       />

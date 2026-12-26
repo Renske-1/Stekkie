@@ -16,7 +16,6 @@ export default async function BeheerAccountsPage() {
     <div className="flex flex-col gap-8">
       <BeheerSubpageHeader
         icon={BEHEER_ICON_PATHS.accounts}
-        color="teal"
         title="Accounts"
         subtitle="Stekkie is alleen toegankelijk op uitnodiging. Hier geef je iemand toegang."
       />

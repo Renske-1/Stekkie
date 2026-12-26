@@ -25,7 +25,6 @@ export default async function InspiratiePage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.inspiratie}
-        color="plum"
         title="Ideeën"
         subtitle="Verzamel ideeën voor het huis: TikTok- en Instagram-links, foto's en notities."
       />

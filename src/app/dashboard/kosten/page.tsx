@@ -34,7 +34,6 @@ export default async function KostenPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.kosten}
-        color="gold"
         title="Bouwkosten"
         subtitle="Alle kosten rond de bouw en verbouwing van het huis, onderverdeeld in verwacht en gemaakt."
       />

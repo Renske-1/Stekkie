@@ -26,7 +26,6 @@ export default async function FotosPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.fotos}
-        color="plum"
         title="Bouwfoto&apos;s"
         subtitle="Album met foto&apos;s en pdf&apos;s (bijv. tekeningen) van de bouw en verbouwing."
       />

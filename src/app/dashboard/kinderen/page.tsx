@@ -39,7 +39,6 @@ export default async function KinderenPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.kinderen}
-        color="gold"
         title="Kinderen"
         subtitle="Een eigen omgeving voor je kinderen met zakgeld, bijbaan, sparen en een agenda. Jullie kijken mee en keuren goed."
       />

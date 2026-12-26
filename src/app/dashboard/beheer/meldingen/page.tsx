@@ -16,7 +16,6 @@ export default async function BeheerMeldingenPage() {
     <div className="flex flex-col gap-8">
       <BeheerSubpageHeader
         icon={NAV_ICON_PATHS.meldingen}
-        color="gold"
         title="Meldingen"
         subtitle="Zet meldingen aan op je telefoon en kies waarover je een herinnering krijgt, zoals verjaardagen."
       />

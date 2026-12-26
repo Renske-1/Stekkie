@@ -86,7 +86,6 @@ export default async function BudgetPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.budget}
-        color="accent"
         title="Vast budget"
         subtitle="Je vaste, maandelijkse inkomsten en uitgaven — het basisplan, automatisch omgerekend naar een maandbedrag."
       />

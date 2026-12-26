@@ -27,7 +27,7 @@ export default async function NoodmapHomePage() {
               href={`/noodmap/${chapter.id}`}
               className="hover-lift flex items-start gap-4 rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-black/5"
             >
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-nav-plum/12 text-nav-plum">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-nav-violet/12 text-nav-violet">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d={chapter.icon} />
                 </svg>

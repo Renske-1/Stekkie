@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatCurrency } from "@/lib/format";
-import { NAV_COLOR_CLASSES, NAV_ICON_PATHS, type NavColor } from "@/lib/navigation";
+import { NAV_COLOR_CLASSES, NAV_ICON_PATHS, pageColor } from "@/lib/navigation";
 import { relativeDay } from "@/lib/soon";
 
 export type SoonItem = {
@@ -17,20 +17,21 @@ export type SoonItem = {
   kind: "vast" | "agenda" | "maaltijd" | "taak" | "verjaardag" | "vuilnis";
 };
 
-const KIND: Record<SoonItem["kind"], { icon: string; color: NavColor; label: string }> = {
-  vast: { icon: NAV_ICON_PATHS.budget, color: "gold", label: "wordt afgeschreven" },
-  agenda: { icon: NAV_ICON_PATHS.agenda, color: "blue", label: "afspraak" },
-  maaltijd: { icon: NAV_ICON_PATHS.maaltijden, color: "plum", label: "avondeten" },
-  taak: { icon: NAV_ICON_PATHS.taken, color: "teal", label: "taak" },
-  verjaardag: { icon: NAV_ICON_PATHS.verjaardagen, color: "plum", label: "jarig" },
-  vuilnis: { icon: NAV_ICON_PATHS.vuilnis, color: "success", label: "wordt opgehaald" },
+const KIND: Record<SoonItem["kind"], { icon: string; label: string }> = {
+  vast: { icon: NAV_ICON_PATHS.budget, label: "wordt afgeschreven" },
+  agenda: { icon: NAV_ICON_PATHS.agenda, label: "afspraak" },
+  maaltijd: { icon: NAV_ICON_PATHS.maaltijden, label: "avondeten" },
+  taak: { icon: NAV_ICON_PATHS.taken, label: "taak" },
+  verjaardag: { icon: NAV_ICON_PATHS.verjaardagen, label: "jarig" },
+  vuilnis: { icon: NAV_ICON_PATHS.vuilnis, label: "wordt opgehaald" },
 };
 
 const SHOWN = 5;
 
 function Row({ item, today }: { item: SoonItem; today: string }) {
   const kind = KIND[item.kind];
-  const color = item.income ? "success" : kind.color;
+  // Dezelfde kleur als het onderdeel waar je na het tikken uitkomt.
+  const color = pageColor(item.href.split("?")[0]);
   const label = item.income ? "komt binnen" : kind.label;
   return (
     <li>

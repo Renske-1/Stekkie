@@ -29,7 +29,6 @@ export default async function VakmensenPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.vakmensen}
-        color="plum"
         title="Vakmensen"
         subtitle="Contactgegevens van aannemers en klussers die goed werk leverden — handig bij het volgende klusje."
       />

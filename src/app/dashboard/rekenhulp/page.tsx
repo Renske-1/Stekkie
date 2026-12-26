@@ -29,7 +29,6 @@ export default async function RekenhulpPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.rekenhulp}
-        color="teal"
         title="Wat is normaal?"
         subtitle="Vul één keer je huishouden in en zie wat een realistisch bedrag is voor boodschappen, energie, vaste lasten, kinderen en meer, naast wat jij in Vast budget hebt staan."
       />

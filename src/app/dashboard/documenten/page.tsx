@@ -10,7 +10,6 @@ export default function DocumentenPage() {
       header={
         <PageHeader
           icon={NAV_ICON_PATHS.documenten}
-          color="blue"
           title="Documenten"
           subtitle="Offertes, facturen, handleidingen en andere belangrijke bestanden op één plek."
         />

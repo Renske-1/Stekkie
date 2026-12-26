@@ -27,7 +27,6 @@ export default async function ExtraInkomstenPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.extraInkomsten}
-        color="success"
         title="Extra inkomsten"
         subtitle="Onregelmatige inkomsten los van je vaste inkomen — bijbaan, freelance werk, of iets anders."
       />

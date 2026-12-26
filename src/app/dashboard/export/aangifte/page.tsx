@@ -36,7 +36,6 @@ export default async function AangiftePage({
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.exporteren}
-        color="accent"
         title="Jaaroverzicht aangifte"
         subtitle="De uitgaven die je in het Huishoudboekje als aftrekbaar hebt gemarkeerd, per soort en met totalen. Handig bij je belastingaangifte. Dit is geen belastingadvies: of en hoeveel je mag aftrekken, hangt van je situatie af."
       />

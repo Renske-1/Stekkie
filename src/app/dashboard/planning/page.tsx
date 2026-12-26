@@ -19,7 +19,6 @@ export default async function PlanningPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.planning}
-        color="accent"
         title="Bouwplanning"
         subtitle="Klussen en vakmensen inplannen. Sleep een kaart naar een andere kolom om de status te wijzigen."
       />

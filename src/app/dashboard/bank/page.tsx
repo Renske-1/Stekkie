@@ -61,7 +61,6 @@ export default async function BankPage({
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.bank}
-        color="blue"
         title="Bankafschrift"
         subtitle="Lees je afschriften in en deel ze in, zodat je ziet waar het geld echt naartoe gaat."
       />

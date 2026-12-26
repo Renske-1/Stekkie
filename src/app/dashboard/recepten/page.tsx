@@ -31,7 +31,6 @@ export default async function ReceptenPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.recepten}
-        color="gold"
         title="Recepten"
         subtitle="Je eigen receptenboek. Plak de link van een recept dat je lekker vindt; Stekkie gebruikt je recepten om een weekmenu voor te stellen."
       />

@@ -16,7 +16,6 @@ export default async function BeheerBackupsPage() {
     <div className="flex flex-col gap-8">
       <BeheerSubpageHeader
         icon={BEHEER_ICON_PATHS.backups}
-        color="blue"
         title="Back-ups"
         subtitle="Een veiligheidskopie van alle gegevens, voor als er iets misgaat."
       />

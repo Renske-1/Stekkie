@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { activeSection, isLinkActive, type NavSection } from "@/lib/navigation";
+import { NAV_COLOR_CLASSES, activeSection, isLinkActive, type NavSection } from "@/lib/navigation";
 
 /**
  * De tabbladen van de menuknop waar je nu bent (bv. Geld: Vast budget, Huishoudboekje, Sparen). Staat bovenaan
@@ -28,7 +28,7 @@ export default function SectionTabs({ sections }: { sections: NavSection[] }) {
             aria-current={active ? "page" : undefined}
             className={`-mb-px flex min-w-0 flex-1 items-center justify-center border-b-2 px-1 py-2 text-center text-xs leading-tight break-words transition sm:flex-none sm:px-3 sm:text-sm ${
               active
-                ? "border-[var(--huis-accent)] font-medium text-foreground"
+                ? `${NAV_COLOR_CLASSES[section.color].tab} font-bold`
                 : "border-transparent text-muted hover:text-foreground"
             }`}
           >

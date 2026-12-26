@@ -16,7 +16,6 @@ export default async function VerjaardagenPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.verjaardagen}
-        color="plum"
         title="Verjaardagen"
         subtitle="Wie wanneer jarig is, met een cadeaubudget en een idee. Stekkie herinnert je twee weken van tevoren en op de dag zelf."
       />

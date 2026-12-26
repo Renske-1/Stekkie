@@ -13,7 +13,6 @@ export default function ExportPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.exporteren}
-        color="accent"
         title="Exporteren"
         subtitle="Kies welke onderdelen je wilt downloaden, als PDF of als Excel-bestand."
       />

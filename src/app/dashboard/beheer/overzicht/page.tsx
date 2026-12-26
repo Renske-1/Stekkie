@@ -20,7 +20,6 @@ export default async function BeheerOverzichtPage() {
     <div className="flex flex-col gap-8">
       <BeheerSubpageHeader
         icon={NAV_ICON_PATHS.overzicht}
-        color="accent"
         title="Overzicht"
         subtitle="Kies welke blokken je op Overzicht ziet en in welke volgorde, en zet er eventueel een eigen foto boven."
       />

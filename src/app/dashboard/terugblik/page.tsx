@@ -120,7 +120,6 @@ export default async function TerugblikPage({
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.terugblik}
-        color="accent"
         title={requestedMonth ? "Maandoverzicht" : "Terugblik"}
         subtitle="Wat er echt binnenkwam en uitging, naast wat je had gepland in Vast budget: en of je het goed begroot hebt."
       />

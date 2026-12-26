@@ -14,7 +14,6 @@ export default async function EnergiePage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.energie}
-        color="gold"
         title="Energie"
         subtitle="Noteer je meterstanden voor stroom, gas en water. Stekkie laat zien hoeveel je verbruikt en wat dat over een jaar ongeveer wordt, zodat de jaarafrekening je niet verrast."
       />

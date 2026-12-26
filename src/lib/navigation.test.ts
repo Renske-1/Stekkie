@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RENOVATION_ONLY_KEYS, activeSection, computeNavSections, isLinkActive } from "./navigation";
+import { NAV_GROUPS, RENOVATION_ONLY_KEYS, activeSection, computeNavSections, isLinkActive, pageColor } from "./navigation";
 import { BOEKJE_TABS, visibleTabs } from "./tabs";
 
 const keysOf = (sections: ReturnType<typeof computeNavSections>) => sections.flatMap((s) => s.links.map((l) => l.key));
@@ -63,6 +63,19 @@ describe("welke knop actief is", () => {
   it("verwart geen pagina's met een gelijk begin", () => {
     const boodschappenlijst = sections.flatMap((s) => s.links).find((l) => l.key === "boodschappenlijst")!;
     expect(isLinkActive(boodschappenlijst, "/dashboard/boodschappen")).toBe(false);
+  });
+});
+
+describe("de kleur van een onderdeel", () => {
+  it("is voor elk onderdeel anders", () => {
+    expect(new Set(NAV_GROUPS.map((g) => g.color)).size).toBe(NAV_GROUPS.length);
+  });
+
+  it("geldt op alle pagina's van dat onderdeel, ook dieper en op tabbladen", () => {
+    for (const group of NAV_GROUPS) for (const link of group.links) expect(pageColor(link.href)).toBe(group.color);
+    expect(pageColor("/dashboard/terugblik")).toBe(pageColor("/dashboard/budget"));
+    expect(pageColor("/dashboard/noodmap/financien")).toBe(pageColor("/dashboard/documenten"));
+    expect(pageColor("/dashboard/beheer")).toBe("accent");
   });
 });
 

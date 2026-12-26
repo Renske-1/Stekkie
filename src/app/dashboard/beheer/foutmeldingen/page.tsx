@@ -21,7 +21,6 @@ export default async function BeheerFoutmeldingenPage() {
     <div className="flex flex-col gap-8">
       <BeheerSubpageHeader
         icon={BEHEER_ICON_PATHS.foutmeldingen}
-        color="accent"
         title="Foutmeldingen"
         subtitle="Wat er in de app misging, zodat je het niet hoeft te horen van een gebruiker."
       />

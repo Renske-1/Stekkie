@@ -15,8 +15,11 @@
   /* Decoratieve kleuren voor navigatie-badges/iconen/grafieken (Fase I, bijgewerkt naar het logo). */
   --color-nav-teal: #2b6f66;
   --color-nav-blue: #2f6fb0;
-  --color-nav-gold: #a8651a;
+  --color-nav-gold: #955510;
   --color-nav-plum: #9c3f7a;
+  --color-nav-violet: #6a52b3;
+  /* Icoon of letters op een effen vlak in een van deze kleuren. */
+  --color-on-color: #ffffff;
 
   /* Vaste, donkere navigatiebalk — blijft hetzelfde in licht én donker thema. */
   --color-sidebar-bg: #0f5139;
@@ -51,10 +54,12 @@
     --color-accent-dark: #1fa866;
     --color-success: #6fd08a;
     --color-danger: #f87171;
-    --color-nav-teal: #5aada0;
-    --color-nav-blue: #5b9bdc;
+    --color-nav-teal: #5fc4b4;
+    --color-nav-blue: #7db8f2;
     --color-nav-gold: #eec48a;
-    --color-nav-plum: #c46aa3;
+    --color-nav-plum: #e08fc3;
+    --color-nav-violet: #b5a4f2;
+    --color-on-color: #0b1f18;
   }
 }
 
@@ -69,10 +74,12 @@
   --color-accent-dark: #1fa866;
   --color-success: #6fd08a;
   --color-danger: #f87171;
-  --color-nav-teal: #5aada0;
-  --color-nav-blue: #5b9bdc;
+  --color-nav-teal: #5fc4b4;
+  --color-nav-blue: #7db8f2;
   --color-nav-gold: #eec48a;
-  --color-nav-plum: #c46aa3;
+  --color-nav-plum: #e08fc3;
+  --color-nav-violet: #b5a4f2;
+  --color-on-color: #0b1f18;
 }
 
 /* Het menu is in beide thema's donkergroen en gebruikt dus altijd de lichte kleuren voor de iconen. */
@@ -83,6 +90,8 @@
   --color-nav-blue: #7db8f2;
   --color-nav-gold: #eec48a;
   --color-nav-plum: #e08fc3;
+  --color-nav-violet: #b5a4f2;
+  --color-on-color: #0b1f18;
 }
 
 @theme inline {
@@ -100,6 +109,8 @@
   --color-nav-blue: var(--color-nav-blue);
   --color-nav-gold: var(--color-nav-gold);
   --color-nav-plum: var(--color-nav-plum);
+  --color-nav-violet: var(--color-nav-violet);
+  --color-on-color: var(--color-on-color);
   --font-sans: var(--font-nunito);
   --font-mono: var(--font-geist-mono);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 24px -14px rgba(0, 0, 0, 0.22);

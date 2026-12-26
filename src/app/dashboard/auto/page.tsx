@@ -39,7 +39,6 @@ export default async function AutoPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.auto}
-        color="blue"
         title="Auto"
         subtitle="Kenteken, APK, verzekering en onderhoud van je auto op één plek. Stekkie waarschuwt je een maand voor de APK en voor het verlengen van je verzekering."
       />

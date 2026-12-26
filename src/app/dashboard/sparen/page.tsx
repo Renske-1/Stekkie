@@ -90,7 +90,6 @@ export default async function SparenPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.sparen}
-        color="success"
         title="Sparen"
         subtitle="Je totale spaardoel maand voor maand bijhouden, en een deel daarvan verdelen over specifieke spaarpotjes."
       />

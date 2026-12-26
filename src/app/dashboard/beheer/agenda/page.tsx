@@ -20,7 +20,6 @@ export default async function BeheerAgendaPage() {
     <div className="flex flex-col gap-8">
       <BeheerSubpageHeader
         icon={NAV_ICON_PATHS.agenda}
-        color="blue"
         title="Agenda's koppelen"
         subtitle="Toon je iCloud-, Google- of Outlook-agenda in Stekkie, of zet de Stekkie-agenda in je telefoon."
       />

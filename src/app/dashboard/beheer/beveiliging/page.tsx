@@ -19,7 +19,6 @@ export default async function BeheerBeveiligingPage() {
     <div className="flex flex-col gap-8">
       <BeheerSubpageHeader
         icon={NAV_ICON_PATHS.noodmap}
-        color="success"
         title="Account en beveiliging"
         subtitle="Je wachtwoord, een extra code bij het inloggen, en een vergrendelscherm voor je telefoon."
       />

@@ -16,7 +16,6 @@ export default async function BeheerLandingspaginaPage() {
     <div className="flex flex-col gap-8">
       <BeheerSubpageHeader
         icon={BEHEER_ICON_PATHS.landingspagina}
-        color="accent"
         title="Landingspagina"
         subtitle="De inhoud van de openbare pagina die bezoekers zien vóórdat ze inloggen."
       />

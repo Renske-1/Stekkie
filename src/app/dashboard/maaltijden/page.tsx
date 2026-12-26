@@ -41,7 +41,6 @@ export default async function MaaltijdenPage({ searchParams }: { searchParams: P
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.maaltijden}
-        color="teal"
         title="Maaltijden"
         subtitle="Wat eten we deze week? Vul per dag een maaltijd in. Stekkie zoekt de prijzen bij jouw supermarkt en houdt je weekbudget bij."
       />

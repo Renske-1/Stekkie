@@ -89,15 +89,15 @@ export default function Sidebar({
         className="fixed inset-x-0 bottom-0 z-30 flex gap-1 border-t border-border bg-[var(--color-surface-solid)] px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] text-foreground shadow-[0_-6px_20px_rgba(18,56,44,0.1)] md:hidden print:hidden"
       >
         {[
-          { id: "overzicht", href: TOP_LINK.href, label: TOP_LINK.label, icon: TOP_LINK.icon, active: onOverview },
-          ...barSections.map((s) => ({ id: s.id, href: s.links[0].href, label: s.label, icon: s.icon, active: current?.id === s.id })),
+          { id: "overzicht", href: TOP_LINK.href, label: TOP_LINK.label, icon: TOP_LINK.icon, color: TOP_LINK.color, active: onOverview },
+          ...barSections.map((s) => ({ id: s.id, href: s.links[0].href, label: s.label, icon: s.icon, color: s.color, active: current?.id === s.id })),
         ].map((item) => (
           <Link
             key={item.id}
             href={item.href}
             aria-current={item.active ? "page" : undefined}
             className={`flex flex-1 flex-col items-center gap-1 rounded-2xl py-2 text-xs font-bold transition ${
-              item.active ? "bg-[var(--bar-active-bg)] text-[var(--bar-active-fg)]" : "text-muted active:bg-black/5"
+              item.active ? NAV_COLOR_CLASSES[item.color].bar : "text-muted active:bg-black/5"
             }`}
           >
             <BarIcon path={item.icon} />
@@ -108,7 +108,7 @@ export default function Sidebar({
           type="button"
           onClick={() => setOpen(true)}
           className={`flex flex-1 flex-col items-center gap-1 rounded-2xl py-2 text-xs font-bold transition ${
-            moreActive ? "bg-[var(--bar-active-bg)] text-[var(--bar-active-fg)]" : "text-muted active:bg-black/5"
+            moreActive ? NAV_COLOR_CLASSES[current?.color ?? "accent"].bar : "text-muted active:bg-black/5"
           }`}
         >
           <BarIcon path="M4 6h16M4 12h16M4 18h16" />

@@ -24,7 +24,6 @@ export default async function MeldingenPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.meldingen}
-        color="gold"
         title="Meldingen"
         subtitle="Alle herinneringen op één plek — markeer ze als gezien zodra je ze niet meer in het belletje wilt zien."
       />

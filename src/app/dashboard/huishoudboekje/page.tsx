@@ -84,7 +84,6 @@ export default async function HuishoudboekjePage({
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.huishoudboekje}
-        color="teal"
         title="Huishoudboekje"
         subtitle="Schrijf elke uitgave meteen op, van boodschappen tot een reparatie bij de garage. Scan een bonnetje en het wordt ingevuld. Zie direct hoeveel je nog over hebt per subpost."
       />

@@ -14,7 +14,6 @@ export default async function BoodschappenlijstPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.boodschappenlijst}
-        color="teal"
         title="Boodschappenlijst"
         subtitle="De gezamenlijke lijst voor de supermarkt. Jullie zien allebei meteen wat erbij komt en wat al in het mandje ligt."
       />

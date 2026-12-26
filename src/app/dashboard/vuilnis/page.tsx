@@ -37,7 +37,6 @@ export default async function VuilnisPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.vuilnis}
-        color="success"
         title="Vuilnis"
         subtitle="Wanneer welk afval aan de straat moet, live opgehaald bij de Afvalstoffendienst."
       />

@@ -62,7 +62,7 @@ export default async function NoodmapChapterPage({ params }: { params: Promise<{
         ))}
 
         {chapter.tip && (
-          <p className="rounded-xl border-l-4 border-nav-plum bg-surface p-4 text-sm text-muted shadow-sm">
+          <p className="rounded-xl border-l-4 border-nav-violet bg-surface p-4 text-sm text-muted shadow-sm">
             <span className="font-medium text-foreground">Tip: </span>
             {chapter.tip}
           </p>

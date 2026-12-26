@@ -29,7 +29,6 @@ export default async function NoodmapPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.noodmap}
-        color="plum"
         title="Noodmap"
         subtitle="Alles wat je partner, kinderen of een vertrouwd persoon moet weten als jij er even niet bent, rustig op één plek."
       />
@@ -96,7 +95,7 @@ export default async function NoodmapPage() {
                   className="hover-lift flex flex-col gap-3 rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-black/5"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-nav-plum/12 text-nav-plum">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-nav-violet/12 text-nav-violet">
                       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d={chapter.icon} />
                       </svg>
@@ -119,7 +118,7 @@ export default async function NoodmapPage() {
             </div>
           </section>
 
-          <Card className="flex flex-col gap-1 border-l-4 border-nav-plum">
+          <Card className="flex flex-col gap-1 border-l-4 border-nav-violet">
             <h2 className="text-sm font-semibold text-foreground">Wachtwoorden en pincodes horen hier niet in</h2>
             <p className="text-sm text-muted">
               Noteer alleen waar veilige toegang is geregeld, bijvoorbeeld in een wachtwoordmanager. BSN, IBAN en medische gegevens worden

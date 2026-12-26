@@ -26,7 +26,6 @@ export default async function BeheerOnderdelenPage() {
     <div className="flex flex-col gap-8">
       <BeheerSubpageHeader
         icon={NAV_ICON_PATHS.beheer}
-        color="success"
         title="Wat zie je in Stekkie"
         subtitle="Kies de onderdelen die je gebruikt. De rest verdwijnt uit je menu; je gegevens blijven bewaard."
       />

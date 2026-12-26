@@ -19,7 +19,6 @@ export default async function OnderhoudPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         icon={NAV_ICON_PATHS.onderhoud}
-        color="gold"
         title="Onderhoud"
         subtitle="Terugkerend onderhoud bijhouden — cv-ketel, dakgoot, rookmelders — met een herinnering zodra het weer aan de beurt is."
       />

@@ -69,7 +69,7 @@ export default async function KindDetailPage({ params }: { params: Promise<{ id:
           ← Alle kinderen
         </Link>
       </div>
-      <PageHeader icon={NAV_ICON_PATHS.kinderen} color="gold" title={`${kid.emoji} ${kid.name}`} subtitle={`Gebruikersnaam: ${kid.username}`} />
+      <PageHeader icon={NAV_ICON_PATHS.kinderen} title={`${kid.emoji} ${kid.name}`} subtitle={`Gebruikersnaam: ${kid.username}`} />
 
       <StatGrid columns={4}>
         <StatCard label="Saldo" value={formatCurrency(balance)} tone="neutral" />

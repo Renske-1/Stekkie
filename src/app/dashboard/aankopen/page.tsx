@@ -37,7 +37,7 @@ export default async function AankopenPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader icon={NAV_ICON_PATHS.aankopen} color="gold" title="Inrichting" subtitle="Wat je koopt voor de inrichting van het huis, per verdieping en kamer." />
+      <PageHeader icon={NAV_ICON_PATHS.aankopen} title="Inrichting" subtitle="Wat je koopt voor de inrichting van het huis, per verdieping en kamer." />
 
       <StatGrid columns={4}>
         <StatCard label="Nu" value={formatCurrency(totaalNu)} />
