@@ -2,6 +2,7 @@ import CommandPalette from "@/components/CommandPalette";
 import Sidebar from "@/components/Sidebar";
 import SectionTabs from "@/components/SectionTabs";
 import { computeNavSections } from "@/lib/navigation";
+import QuickExpense from "@/components/QuickExpense";
 import LockScreen from "@/components/LockScreen";
 import ToastProvider from "@/components/ToastProvider";
 import { getReminders } from "@/lib/notifications";
@@ -30,16 +31,20 @@ export default async function DashboardLayout({ children }: { children: React.Re
     settings?.hidden_pages,
   );
 
+  // Wie het Huishoudboekje heeft uitgezet, hoeft ook geen knop om er iets in te zetten.
+  const showQuickExpense = sections.some((s) => s.links.some((l) => l.key === "huishoudboekje"));
+
   return (
     <ToastProvider>
       <div className="flex min-h-screen">
         <Sidebar reminders={reminders} sections={sections} isAdmin={settings?.is_admin ?? false} />
-        <main className="page-wash flex-1 overflow-x-hidden px-6 pb-[var(--bottom-nav-space)] pt-20 sm:px-10 md:pb-10 md:pt-10">
+        <main className="page-wash flex-1 overflow-x-hidden px-6 pb-[calc(var(--bottom-nav-space)+4.5rem)] pt-20 sm:px-10 md:pb-10 md:pt-10">
           <div className="mx-auto w-full max-w-6xl">
             <SectionTabs sections={sections} />
             {children}
           </div>
         </main>
+        {showQuickExpense && <QuickExpense />}
         <CommandPalette />
         <LockScreen hasLockCode={!!settings?.lock_code_hash} />
       </div>

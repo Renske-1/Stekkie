@@ -1,6 +1,6 @@
 /** De blokken van Overzicht die je kunt aan- of uitzetten en verplaatsen, in de standaardvolgorde. */
 export const OVERVIEW_BLOCKS: { key: string; label: string; hint: string }[] = [
-  { key: "snel", label: "Snel een uitgave toevoegen", hint: "Het formulier bovenaan, met bonnetje scannen" },
+  { key: "snel", label: "Snel een uitgave toevoegen", hint: "Het formulier bovenaan op de computer; op de telefoon gebruik je de plusknop" },
   { key: "afsluiting", label: "Maandafsluiting", hint: "Na afloop van een maand: het overschot opzij zetten" },
   { key: "binnenkort", label: "Vandaag en binnenkort", hint: "Eten, taken, afspraken, verjaardagen en vaste lasten van de komende dagen" },
   { key: "potjes", label: "Je potjes", hint: "Wat er in je potjes zit; hoe voller, hoe groter de plant" },

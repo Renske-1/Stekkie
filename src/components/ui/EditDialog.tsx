@@ -6,11 +6,14 @@ export default function EditDialog({
   open,
   onClose,
   title,
+  top = false,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** Op de telefoon bovenaan in plaats van in het midden, zodat het toetsenbord er niet overheen valt. */
+  top?: boolean;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -29,7 +32,7 @@ export default function EditDialog({
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className="m-auto w-full max-w-lg rounded-2xl bg-surface-solid p-5 text-foreground shadow-xl backdrop:bg-black/40"
+      className={`m-auto ${top ? "max-md:mt-3 max-md:w-[calc(100%-1.5rem)]" : ""} w-full max-w-lg rounded-2xl bg-surface-solid p-5 text-foreground shadow-xl backdrop:bg-black/40`}
     >
       <div className="mb-4 flex items-center justify-between">
         <h3 className="text-sm font-medium text-foreground">{title}</h3>

@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
 import { parseDeductible } from "@/lib/deductible";
+import { addDays, todayISO } from "@/lib/format";
+import { quickOptions, type QuickOptions } from "@/lib/quickExpense";
 
 /** De gekozen post uit Vast budget (optioneel); alleen een geldig id wordt opgeslagen. */
 function itemIdFrom(formData: FormData) {
@@ -21,6 +23,19 @@ function fieldsFrom(formData: FormData) {
     item_id: itemIdFrom(formData),
     deductible: parseDeductible(formData.get("deductible")),
   };
+}
+
+/** De posten voor de plusknop, met wat de laatste maanden het meest is gebruikt vooraan. */
+export async function getQuickOptions(): Promise<QuickOptions> {
+  const supabase = await createClient();
+  const [sections, items, used] = await Promise.all([
+    supabase.from("budget_sections").select("id, label, type, role").order("sort_order").order("created_at", { ascending: true }),
+    supabase.from("budget_items").select("id, name, section_id").order("name"),
+    supabase.from("unexpected_costs").select("category, item_id").gte("date", addDays(todayISO(), -120)).order("date", { ascending: false }).limit(500),
+  ]);
+  const error = sections.error ?? items.error ?? used.error;
+  if (error) throw new UserError(friendlyError(error));
+  return quickOptions(sections.data ?? [], items.data ?? [], used.data ?? []);
 }
 
 export async function addUnexpectedCost(formData: FormData) {

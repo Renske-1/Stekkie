@@ -265,13 +265,16 @@ export default async function OverzichtPage() {
 
   const blocks: Record<string, ReactNode> = {
     snel: (
-      <AddUnexpectedCostForm
-        categories={expenseCategoriesFrom(sections)}
-        posts={expensePostsFrom(
-          sections,
-          (budgetItems.data ?? []).map((i) => ({ id: i.id as string, name: i.name as string, section_id: i.section_id as string })),
-        )}
-      />
+      // Op de telefoon doet de ronde plusknop onderin dit al.
+      <div className="max-md:hidden">
+        <AddUnexpectedCostForm
+          categories={expenseCategoriesFrom(sections)}
+          posts={expensePostsFrom(
+            sections,
+            (budgetItems.data ?? []).map((i) => ({ id: i.id as string, name: i.name as string, section_id: i.section_id as string })),
+          )}
+        />
+      </div>
     ),
     afsluiting: closing && <ClosingCard closing={closing} />,
     binnenkort: (
